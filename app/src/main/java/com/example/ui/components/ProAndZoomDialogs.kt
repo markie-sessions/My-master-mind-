@@ -27,12 +27,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -80,10 +83,14 @@ fun ProUpgradeDialog(
     statusMessage: String?,
     onSelectPlan: (Activity?, String) -> Unit,
     onRestorePurchases: () -> Unit,
+    onRedeemUnlockCode: (String) -> String?,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
+    var unlockCodeText by remember { mutableStateOf("") }
+    var unlockCodeError by remember { mutableStateOf<String?>(null) }
+    var unlockCodeSuccess by remember { mutableStateOf(false) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -261,6 +268,105 @@ fun ProUpgradeDialog(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
+                }
+
+                if (!isProUnlocked) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MastermindColors.InputBg,
+                        border = BorderStroke(1.dp, MastermindColors.Line)
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Text(
+                                text = "🔑 Have an unlock code?",
+                                color = MastermindColors.Ink,
+                                fontSize = 14.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Bought Pro on our website instead of Google Play? Type your code here — it works offline, no account needed.",
+                                color = MastermindColors.Muted,
+                                fontSize = 12.5.sp,
+                                lineHeight = 17.sp
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            OutlinedTextField(
+                                value = unlockCodeText,
+                                onValueChange = {
+                                    unlockCodeText = it
+                                    unlockCodeError = null
+                                    unlockCodeSuccess = false
+                                },
+                                singleLine = true,
+                                placeholder = {
+                                    Text(
+                                        "MMPRO-XXXXX-XXXXX-XXXXX",
+                                        color = MastermindColors.Muted.copy(alpha = 0.6f),
+                                        fontSize = 13.5.sp
+                                    )
+                                },
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedContainerColor = MastermindColors.Card,
+                                    unfocusedContainerColor = MastermindColors.Card,
+                                    focusedBorderColor = MastermindColors.Accent,
+                                    unfocusedBorderColor = MastermindColors.Line,
+                                    focusedTextColor = MastermindColors.Ink,
+                                    unfocusedTextColor = MastermindColors.Ink,
+                                    cursorColor = MastermindColors.Accent
+                                ),
+                                shape = RoundedCornerShape(9.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("unlock_code_field")
+                            )
+                            if (unlockCodeError != null) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = unlockCodeError!!,
+                                    color = MastermindColors.Accent2,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            if (unlockCodeSuccess) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "✓ Code accepted — Pro is unlocking…",
+                                    color = MastermindColors.Accent,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Button(
+                                onClick = {
+                                    val error = onRedeemUnlockCode(unlockCodeText)
+                                    if (error == null) {
+                                        unlockCodeSuccess = true
+                                        unlockCodeError = null
+                                    } else {
+                                        unlockCodeError = error
+                                        unlockCodeSuccess = false
+                                    }
+                                },
+                                enabled = unlockCodeText.isNotBlank(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("unlock_code_btn"),
+                                shape = RoundedCornerShape(9.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MastermindColors.Accent2,
+                                    contentColor = MastermindColors.Accent2DarkInk
+                                )
+                            ) {
+                                Text("Unlock Pro with Code", fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
+                            }
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))

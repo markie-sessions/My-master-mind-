@@ -27,6 +27,7 @@ import com.example.model.ProOfferPlan
 import com.example.model.SavedProject
 import com.example.model.ToolCutBuilder
 import com.example.model.ToolId
+import com.example.model.UnlockCodes
 import com.example.model.TradeCategory
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -649,6 +650,21 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
 
     fun restoreProPurchases() {
         billingManager.restorePurchases()
+    }
+
+    /**
+     * Redeems a website-sold unlock code. Returns null on success, or an
+     * error message to show the user. Validation is fully offline
+     * (see UnlockCodes); the entitlement is stored with its plan and
+     * activation time so Monthly/Yearly windows can expire.
+     */
+    fun redeemUnlockCode(rawCode: String): String? {
+        val plan = UnlockCodes.validate(rawCode)
+            ?: return "That code doesn't check out — double-check the letters and try again."
+        viewModelScope.launch {
+            repo.saveUnlockCodeEntitlement(plan, System.currentTimeMillis())
+        }
+        return null
     }
 
     fun updateCompanyProfile(profile: CompanyProfile) {

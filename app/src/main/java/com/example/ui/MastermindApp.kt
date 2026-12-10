@@ -697,6 +697,7 @@ fun MastermindApp(vm: MastermindViewModel = viewModel()) {
             statusMessage = state.billingStatusMessage,
             onSelectPlan = { act, pid -> vm.launchProPurchase(act, pid) },
             onRestorePurchases = { vm.restoreProPurchases() },
+            onRedeemUnlockCode = { code -> vm.redeemUnlockCode(code) },
             onDismiss = { vm.closeProUpgrade() }
         )
     }

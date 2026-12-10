@@ -15,6 +15,8 @@ import com.example.model.CrewCutSheet
 import com.example.model.JobsiteChecklists
 import com.example.model.PriceBook
 import com.example.model.SavedProject
+import com.example.model.UnlockCodes
+import com.example.model.UnlockPlan
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.encodeToString
@@ -36,6 +38,8 @@ class MastermindRepository(private val context: Context) {
     private val keyCompanyProfile = stringPreferencesKey("mm_company_profile")
     private val keyProUnlocked = booleanPreferencesKey("mm_pro_unlocked")
     private val keyProPlanLabel = stringPreferencesKey("mm_pro_plan_label")
+    private val keyUnlockPlan = stringPreferencesKey("mm_unlock_plan")
+    private val keyUnlockActivatedAt = longPreferencesKey("mm_unlock_activated_at")
     private val keyChecklistItems = stringPreferencesKey("mm_checklist_items")
 
     val priceBookFlow: Flow<PriceBook> = context.mastermindStore.data.map { prefs ->
@@ -87,12 +91,28 @@ class MastermindRepository(private val context: Context) {
         } ?: CompanyProfile()
     }
 
+    // Pro can come from two sources: a Google Play purchase (keyProUnlocked)
+    // or a website-sold unlock code (keyUnlockPlan + activation time).
+    // Monthly/Yearly codes stop counting once their window has passed —
+    // expiry is checked right here, every time the entitlement is read.
+    private fun codeEntitlementActive(prefs: Preferences): UnlockPlan? {
+        val plan = UnlockPlan.fromStorageKey(prefs[keyUnlockPlan]) ?: return null
+        val activatedAt = prefs[keyUnlockActivatedAt] ?: 0L
+        return if (UnlockCodes.isEntitlementActive(plan, activatedAt, System.currentTimeMillis())) plan else null
+    }
+
     val proUnlockedFlow: Flow<Boolean> = context.mastermindStore.data.map { prefs ->
-        prefs[keyProUnlocked] ?: false
+        (prefs[keyProUnlocked] ?: false) || codeEntitlementActive(prefs) != null
     }
 
     val proPlanLabelFlow: Flow<String> = context.mastermindStore.data.map { prefs ->
-        prefs[keyProPlanLabel] ?: ""
+        val playLabel = prefs[keyProPlanLabel] ?: ""
+        val codePlan = codeEntitlementActive(prefs)
+        when {
+            (prefs[keyProUnlocked] ?: false) && playLabel.isNotBlank() -> playLabel
+            codePlan != null -> codePlan.displayLabel
+            else -> playLabel
+        }
     }
 
     val checklistItemsFlow: Flow<List<ChecklistItemState>> = context.mastermindStore.data.map { prefs ->
@@ -158,6 +178,13 @@ class MastermindRepository(private val context: Context) {
         context.mastermindStore.edit { prefs ->
             prefs[keyProUnlocked] = isUnlocked
             prefs[keyProPlanLabel] = planLabel
+        }
+    }
+
+    suspend fun saveUnlockCodeEntitlement(plan: UnlockPlan, activatedAtMillis: Long) {
+        context.mastermindStore.edit { prefs ->
+            prefs[keyUnlockPlan] = plan.storageKey
+            prefs[keyUnlockActivatedAt] = activatedAtMillis
         }
     }
 
