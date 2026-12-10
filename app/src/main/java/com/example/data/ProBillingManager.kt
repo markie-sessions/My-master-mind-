@@ -360,9 +360,9 @@ class ProBillingManager(
         ProOfferPlan(
             productId = ProProductIds.SUB_YEARLY,
             title = "Pro Yearly",
-            badge = "1–2 MO FREE TRIAL",
-            priceText = "Play Store Checkout",
-            trialText = "Start free, cancel anytime in Google Play",
+            badge = "BEST VALUE",
+            priceText = "$59.99 / yr",
+            trialText = "Best value — works out to $4.99/mo",
             isSubscription = true,
             isReadyForPlayBilling = false
         ),
@@ -370,7 +370,7 @@ class ProBillingManager(
             productId = ProProductIds.SUB_MONTHLY,
             title = "Pro Monthly",
             badge = "MONTHLY",
-            priceText = "Play Store Checkout",
+            priceText = "$9.99 / mo",
             trialText = "Full Pro kit month-to-month",
             isSubscription = true,
             isReadyForPlayBilling = false
@@ -379,7 +379,7 @@ class ProBillingManager(
             productId = ProProductIds.INAPP_LIFETIME,
             title = "Lifetime Unlock (One-Time)",
             badge = "PAY ONCE",
-            priceText = "Play Store Checkout",
+            priceText = "$149.99 one-time",
             trialText = "Single one-time purchase — never renew",
             isSubscription = false,
             isReadyForPlayBilling = false

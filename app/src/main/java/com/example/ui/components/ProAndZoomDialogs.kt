@@ -261,7 +261,7 @@ fun ProUpgradeDialog(
                         text = if (billingReady) {
                             "Handled securely through Google Play Billing. Once purchased, Pro stays unlocked offline."
                         } else {
-                            "Connect via Google Play to complete purchase or restore an existing license."
+                            "Get Pro with an unlock code from our website: markie-sessions.github.io/my-mastermind. Once unlocked, Pro stays unlocked offline."
                         },
                         color = MastermindColors.Muted,
                         fontSize = 12.sp,
