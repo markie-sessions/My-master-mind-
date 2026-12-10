@@ -1,0 +1,8 @@
+{
+  "name": "My Mastermind",
+  "description": "Construction calculator and Blueprint Studio with 48 estimating tools across 16 trade tabs, scale diagrams, Quote Check, Project Basket, and Bid & Pro.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,169 @@
+package com.example.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.example.model.BasketItem
+import com.example.model.ChecklistItemState
+import com.example.model.CompanyProfile
+import com.example.model.CrewCutSheet
+import com.example.model.JobsiteChecklists
+import com.example.model.PriceBook
+import com.example.model.SavedProject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+private val Context.mastermindStore: DataStore<Preferences> by preferencesDataStore(name = "my_mastermind_prefs")
+
+class MastermindRepository(private val context: Context) {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    private val keyPriceBook = stringPreferencesKey("mm_prices")
+    private val keyBasket = stringPreferencesKey("mm_basket")
+    private val keyJobName = stringPreferencesKey("mm_job_name")
+    private val keySavedProjects = stringPreferencesKey("mm_saved_projects")
+    private val keyActiveProjectId = longPreferencesKey("mm_active_project_id")
+    private val keyLangCode = stringPreferencesKey("mm_language_code")
+    private val keyCutSheets = stringPreferencesKey("mm_cut_sheets")
+    private val keyActiveCutSheetId = longPreferencesKey("mm_active_cut_sheet_id")
+    private val keyCompanyProfile = stringPreferencesKey("mm_company_profile")
+    private val keyProUnlocked = booleanPreferencesKey("mm_pro_unlocked")
+    private val keyProPlanLabel = stringPreferencesKey("mm_pro_plan_label")
+    private val keyChecklistItems = stringPreferencesKey("mm_checklist_items")
+
+    val priceBookFlow: Flow<PriceBook> = context.mastermindStore.data.map { prefs ->
+        prefs[keyPriceBook]?.let {
+            runCatching { json.decodeFromString<PriceBook>(it) }.getOrNull()
+        } ?: PriceBook()
+    }
+
+    val savedProjectsFlow: Flow<List<SavedProject>> = context.mastermindStore.data.map { prefs ->
+        val stored = prefs[keySavedProjects]?.let {
+            runCatching { json.decodeFromString<List<SavedProject>>(it) }.getOrNull()
+        }
+        if (!stored.isNullOrEmpty()) {
+            stored
+        } else {
+            // Migrate legacy single project seamlessly
+            val legacyName = prefs[keyJobName] ?: "My project"
+            val legacyItems = prefs[keyBasket]?.let {
+                runCatching { json.decodeFromString<List<BasketItem>>(it) }.getOrNull()
+            } ?: emptyList()
+            listOf(SavedProject(id = 1L, name = legacyName, items = legacyItems))
+        }
+    }
+
+    val activeProjectIdFlow: Flow<Long> = context.mastermindStore.data.map { prefs ->
+        prefs[keyActiveProjectId] ?: 1L
+    }
+
+    val languageCodeFlow: Flow<String> = context.mastermindStore.data.map { prefs ->
+        prefs[keyLangCode] ?: run {
+            val legacyEs = prefs[booleanPreferencesKey("mm_lang_es")] ?: false
+            if (legacyEs) "es" else "en"
+        }
+    }
+
+    val cutSheetsFlow: Flow<List<CrewCutSheet>> = context.mastermindStore.data.map { prefs ->
+        prefs[keyCutSheets]?.let {
+            runCatching { json.decodeFromString<List<CrewCutSheet>>(it) }.getOrNull()
+        } ?: emptyList()
+    }
+
+    val activeCutSheetIdFlow: Flow<Long?> = context.mastermindStore.data.map { prefs ->
+        prefs[keyActiveCutSheetId]
+    }
+
+    val companyProfileFlow: Flow<CompanyProfile> = context.mastermindStore.data.map { prefs ->
+        prefs[keyCompanyProfile]?.let {
+            runCatching { json.decodeFromString<CompanyProfile>(it) }.getOrNull()
+        } ?: CompanyProfile()
+    }
+
+    val proUnlockedFlow: Flow<Boolean> = context.mastermindStore.data.map { prefs ->
+        prefs[keyProUnlocked] ?: false
+    }
+
+    val proPlanLabelFlow: Flow<String> = context.mastermindStore.data.map { prefs ->
+        prefs[keyProPlanLabel] ?: ""
+    }
+
+    val checklistItemsFlow: Flow<List<ChecklistItemState>> = context.mastermindStore.data.map { prefs ->
+        val stored = prefs[keyChecklistItems]?.let {
+            runCatching { json.decodeFromString<List<ChecklistItemState>>(it) }.getOrNull()
+        }
+        if (!stored.isNullOrEmpty()) stored else JobsiteChecklists.defaultItems()
+    }
+
+    suspend fun savePriceBook(pb: PriceBook) {
+        context.mastermindStore.edit { prefs ->
+            prefs[keyPriceBook] = json.encodeToString(pb)
+        }
+    }
+
+    suspend fun saveProjects(projects: List<SavedProject>, activeId: Long) {
+        context.mastermindStore.edit { prefs ->
+            prefs[keySavedProjects] = json.encodeToString(projects)
+            prefs[keyActiveProjectId] = activeId
+        }
+    }
+
+    suspend fun setActiveProjectId(activeId: Long) {
+        context.mastermindStore.edit { prefs ->
+            prefs[keyActiveProjectId] = activeId
+        }
+    }
+
+    suspend fun saveLanguage(code: String) {
+        context.mastermindStore.edit { prefs ->
+            prefs[keyLangCode] = code
+        }
+    }
+
+    suspend fun saveCutSheets(sheets: List<CrewCutSheet>, activeId: Long?) {
+        context.mastermindStore.edit { prefs ->
+            prefs[keyCutSheets] = json.encodeToString(sheets)
+            if (activeId != null) {
+                prefs[keyActiveCutSheetId] = activeId
+            } else {
+                prefs.remove(keyActiveCutSheetId)
+            }
+        }
+    }
+
+    suspend fun setActiveCutSheetId(activeId: Long?) {
+        context.mastermindStore.edit { prefs ->
+            if (activeId != null) {
+                prefs[keyActiveCutSheetId] = activeId
+            } else {
+                prefs.remove(keyActiveCutSheetId)
+            }
+        }
+    }
+
+    suspend fun saveCompanyProfile(profile: CompanyProfile) {
+        context.mastermindStore.edit { prefs ->
+            prefs[keyCompanyProfile] = json.encodeToString(profile)
+        }
+    }
+
+    suspend fun saveProEntitlement(isUnlocked: Boolean, planLabel: String) {
+        context.mastermindStore.edit { prefs ->
+            prefs[keyProUnlocked] = isUnlocked
+            prefs[keyProPlanLabel] = planLabel
+        }
+    }
+
+    suspend fun saveChecklistItems(items: List<ChecklistItemState>) {
+        context.mastermindStore.edit { prefs ->
+            prefs[keyChecklistItems] = json.encodeToString(items)
+        }
+    }
+}
