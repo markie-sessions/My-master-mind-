@@ -42,5 +42,5 @@ jobs:
         with:
           tag_name: v1.0
           name: My Mastermind v1.0 (Android)
-          body: First installable build of the My Mastermind Android app (61 tools). Download the .apk below and open it on your Android phone to install.
+          body: First installable build of the My Mastermind Android app (64 tools). Download the .apk below and open it on your Android phone to install.
           files: app/build/outputs/apk/release/*.apk

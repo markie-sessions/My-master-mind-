@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Mastermind — 64 Construction Calculators, Blueprint Studio &amp; Trade Academy</title>
+  <meta name="description" content="Offline-first construction calculator app with 64 trade and school calculators, Build-a-House 7-phase planner, Crew QR cut sheets in 11 languages, voice tape math, Michigan MRC/IRC checks, and Trade Academy." />
+  <meta name="keywords" content="construction calculator, framing calculator, concrete calculator, stair stringer calculator, roof rafter calculator, EMT conduit bending, Michigan residential code, trade school math, QR cut sheet, contractor estimating app" />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:title" content="My Mastermind — 64 Construction Calculators &amp; Trade Academy" />
+  <meta property="og:description" content="Offline-first framing, concrete, roofing, stair, electrical &amp; estimating tools with Crew QR cut sheets, 11 languages, and Trade School labs." />
+  <meta property="og:type" content="website" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "My Mastermind",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Android",
+    "description": "Offline-first construction calculator suite featuring 64 trade and school calculators, Build-a-House 7-phase planner, Crew QR cut sheets, 11-language support, OSHA/MIOSHA safety logs, and Trade Academy labs.",
+    "offers": [
+      { "@type": "Offer", "price": "0", "priceCurrency": "USD", "name": "Free (64 Calculators + Crew QR Scan)" },
+      { "@type": "Offer", "price": "9.99", "priceCurrency": "USD", "name": "Pro Monthly" },
+      { "@type": "Offer", "price": "59.99", "priceCurrency": "USD", "name": "Pro Yearly (1-month free trial)" },
+      { "@type": "Offer", "price": "149.99", "priceCurrency": "USD", "name": "Lifetime Unlock" }
+    ],
+    "author": {
+      "@type": "Person",
+      "name": "Mark Richard Sessions",
+      "email": "sessionsmarkie@gmail.com"
+    }
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #111418;
+      --card: #1a1f26;
+      --line: #2d3540;
+      --ink: #f4f1ea;
+      --muted: #a6adb8;
+      --accent: #f0a830;
+      --green: #4caf7d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 28px 20px 64px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 1.15rem; letter-spacing: 0.02em; }
+    .badge-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--accent); color: #14171c; display: grid; place-items: center; font-weight: 900; }
+    nav a { color: var(--muted); text-decoration: none; margin-left: 18px; font-weight: 600; font-size: 0.95rem; }
+    nav a:hover { color: var(--ink); }
+    .hero { padding: 48px 0 36px; text-align: center; }
+    .pill { display: inline-block; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(240,168,48,0.45); background: rgba(240,168,48,0.12); color: var(--accent); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+    h1 { font-size: clamp(2rem, 4.6vw, 3.2rem); line-height: 1.12; margin: 16px 0 14px; letter-spacing: -0.02em; }
+    .lead { max-width: 680px; margin: 0 auto 28px; color: var(--muted); font-size: 1.1rem; }
+    .cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn { display: inline-block; padding: 13px 22px; border-radius: 10px; font-weight: 800; text-decoration: none; font-size: 0.98rem; }
+    .btn-primary { background: var(--accent); color: #14171c; }
+    .btn-outline { border: 1px solid var(--line); color: var(--ink); background: var(--card); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 28px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+    .card h3 { margin: 0 0 8px; font-size: 1.05rem; color: var(--ink); }
+    .card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+    .section-title { font-size: 1.55rem; margin: 48px 0 8px; text-align: center; }
+    .section-sub { color: var(--muted); text-align: center; margin: 0 auto 20px; max-width: 620px; }
+    .price-card { display: flex; flex-direction: column; justify-content: space-between; }
+    .price-card.featured { border-color: var(--accent); }
+    .tag { font-size: 0.74rem; font-weight: 800; color: var(--green); letter-spacing: 0.05em; text-transform: uppercase; }
+    .price { font-size: 2rem; font-weight: 900; margin: 8px 0 4px; }
+    .small { font-size: 0.85rem; color: var(--muted); }
+    footer { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 0.9rem; }
+    footer a { color: var(--ink); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="badge-icon">MM</div>
+        <span>My Mastermind</span>
+      </div>
+      <nav>
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="mailto:sessionsmarkie@gmail.com">Support</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div class="pill">Offline-First &middot; Android &middot; 11 Languages</div>
+      <h1>64 Construction Calculators, Blueprint Studio &amp; Trade Academy</h1>
+      <p class="lead">Built for crews, contractors, estimators, and trade schools. Calculate concrete, framing, stairs, roofs, EMT conduit, flooring, and bids fast&mdash;even with zero cell signal.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#pricing">View Plans &amp; Free Tier</a>
+        <a class="btn btn-outline" href="privacy.html">Privacy Policy</a>
+      </div>
+    </section>
+
+    <section id="features">
+      <h2 class="section-title">Everything a Crew or Classroom Needs</h2>
+      <p class="section-sub">Fast planning estimates aligned with IRC, Michigan MRC (42&Prime; frost, 8&frac14;&Prime; riser / 9&Prime; tread option), 2023 NEC/MEC, 2021 IPC/MPC, MISS DIG 811, and OSHA/MIOSHA safety talks.</p>
+      <div class="grid">
+        <div class="card">
+          <h3>64 Trade &amp; School Calculators</h3>
+          <p>Slabs, footings, round columns, studs, joists (IRC Table R502.3.1), rafters, stairs, metal roofing, shingles, tile, backsplash, drywall, paint, decks, fences, EMT offsets, and job-costing.</p>
+        </div>
+        <div class="card">
+          <h3>Build-a-House 7-Phase Studio</h3>
+          <p>Generate whole-house material takeoffs, interactive elevation/floor-plan diagrams, pole-building layouts, and pinch-to-zoom blueprint inspections.</p>
+        </div>
+        <div class="card">
+          <h3>Crew QR Cut Sheets &amp; Voice Math</h3>
+          <p>Scan and share cut sheets offline via QR code across crew phones in 11 languages, with spoken tape-measure math and hands-free miter-saw readouts.</p>
+        </div>
+        <div class="card">
+          <h3>Stock Optimizer &amp; Branded PDFs</h3>
+          <p>Pack cuts into 8&rsquo;, 10&rsquo;, 12&rsquo; &amp; 16&rsquo; stock with kerf and waste %. Export quotes, change orders, warranties, and photo proof logs on your company letterhead.</p>
+        </div>
+        <div class="card">
+          <h3>Trade Academy &amp; Code Drills</h3>
+          <p>Six classroom shop labs, custom instructor worksheet &amp; answer-key PDFs, X-Y slope/geometry graphing, practice quizzes, and Spot-the-Violation code drills.</p>
+        </div>
+        <div class="card">
+          <h3>Safety Logs &amp; Home-Screen Widget</h3>
+          <p>Daily OSHA/MIOSHA tailgate briefings with crew sign-offs, cure timers for concrete/thinset/paint, and an instant jobsite pulse widget.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing">
+      <h2 class="section-title">Simple, Fair Pricing</h2>
+      <p class="section-sub">All 64 trade &amp; school calculators, Digital Level, House Studio, X-Y Lab, and Crew QR Scan stay free forever. Local currency prices apply automatically via Google Play.</p>
+      <div class="grid">
+        <div class="card price-card">
+          <div>
+            <div class="tag">Free Forever</div>
+            <div class="price">$0</div>
+            <p class="small">All 64 calculators, House Studio, Digital Level, X-Y Algebra Lab, Crew QR Scan, and Student Worksheets.</p>
+          </div>
+        </div>
+        <div class="card price-card featured">
+          <div>
+            <div class="tag">Best Value &middot; Save 50%</div>
+            <div class="price">$59.99<span class="small"> / yr</span></div>
+            <p class="small">1-month free trial, then $59.99/yr (~$5.00/mo). Unlocks Voice Cuts, Stock Optimizer, Letterhead PDFs, Answer Keys &amp; unlimited saved jobs. Auto-renews; cancel anytime in Google Play.</p>
+          </div>
+        </div>
+        <div class="card price-card">
+          <div>
+            <div class="tag">Flexible Monthly</div>
+            <div class="price">$9.99<span class="small"> / mo</span></div>
+            <p class="small">Full Pro contractor &amp; instructor kit month-to-month (~$0.33/day). Auto-renews; cancel anytime in Google Play.</p>
+          </div>
+        </div>
+        <div class="card price-card">
+          <div>
+            <div class="tag">Pay Once &middot; Own Forever</div>
+            <div class="price">$149.99</div>
+            <p class="small">Single one-time purchase via Google Play. Breaks even in 2.5 years vs. Yearly&mdash;zero renewals.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div>&copy; 2026 My Mastermind &middot; A Mark Richard Sessions project</div>
+      <div>
+        <a href="privacy.html">Privacy Policy</a> &nbsp;&middot;&nbsp;
+        <a href="mailto:sessionsmarkie@gmail.com">sessionsmarkie@gmail.com</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
