@@ -1,5 +1,15 @@
 package com.example.ui.calculators
 
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.net.Uri
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +30,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -30,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,18 +53,25 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import com.example.data.ReceiptScanUiState
 import com.example.model.ChecklistItemState
+import com.example.model.CrewTimeLog
 import com.example.model.JobExpense
+import com.example.model.FieldUiCopy
 import com.example.model.JobsiteChecklists
+import com.example.model.Localization
 import com.example.model.ProLimits
 import com.example.model.SavedProject
 import com.example.model.ToolId
 import com.example.model.formatInt
 import com.example.model.formatNumber
+import com.example.ui.components.LocalLanguageCode
 import com.example.ui.components.LocalProAccess
 import com.example.ui.components.SelectField
 import com.example.ui.components.ToolCard
 import com.example.ui.theme.MastermindColors
+import com.example.util.CrewCutSpeech
 import com.example.util.PrintAndShare
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -76,9 +95,27 @@ fun JobsiteChecklistTool(
 ) {
     val context = LocalContext.current
     val pro = LocalProAccess.current
+    val langCode = LocalLanguageCode.current
     val phases = JobsiteChecklists.PHASES
     var phaseIdx by rememberSaveable { mutableIntStateOf(0) }
     var customTxt by rememberSaveable { mutableStateOf("") }
+    var voiceStatusMsg by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val voicePunchLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        if (res.resultCode == Activity.RESULT_OK) {
+            val spoken = res.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                ?.trim()
+            if (!spoken.isNullOrBlank()) {
+                val activeP = phases[phaseIdx.coerceIn(0, phases.lastIndex)]
+                onAddCustomItem(activeP, spoken.replaceFirstChar { it.uppercase() })
+                voiceStatusMsg = "${FieldUiCopy.text("VOICE_ADDED", langCode)} $spoken"
+            }
+        }
+    }
 
     val activePhase = phases[phaseIdx.coerceIn(0, phases.lastIndex)]
     val phaseItems = items.filter { it.phase == activePhase }
@@ -129,9 +166,9 @@ fun JobsiteChecklistTool(
         ) {
             Text(
                 text = if (doneCount == totalCount && totalCount > 0) {
-                    "✅ Ready for Inspection ($doneCount/$totalCount)"
+                    "${FieldUiCopy.text("READY_INSP", langCode)} ($doneCount/$totalCount)"
                 } else {
-                    "Checked: $doneCount of $totalCount"
+                    "${FieldUiCopy.text("CHECKED_LBL", langCode)} $doneCount / $totalCount"
                 },
                 color = if (doneCount == totalCount && totalCount > 0) MastermindColors.Accent2 else MastermindColors.Ink,
                 fontWeight = FontWeight.ExtraBold,
@@ -144,7 +181,7 @@ fun JobsiteChecklistTool(
                     shape = RoundedCornerShape(8.dp),
                     border = BorderStroke(1.dp, MastermindColors.Line)
                 ) {
-                    Text("↺ Reset", color = MastermindColors.Muted, fontSize = 12.5.sp)
+                    Text("↺ ${FieldUiCopy.text("RESET_BTN", langCode)}", color = MastermindColors.Muted, fontSize = 12.5.sp)
                 }
             }
         }
@@ -219,7 +256,7 @@ fun JobsiteChecklistTool(
             OutlinedTextField(
                 value = customTxt,
                 onValueChange = { customTxt = it },
-                label = { Text("+ Add punch / inspection item") },
+                label = { Text(FieldUiCopy.text("ADD_PUNCH_HINT", langCode)) },
                 singleLine = true,
                 colors = fieldColors,
                 shape = RoundedCornerShape(9.dp),
@@ -241,8 +278,38 @@ fun JobsiteChecklistTool(
                     contentColor = MastermindColors.Accent2DarkInk
                 )
             ) {
-                Text("Add", fontWeight = FontWeight.ExtraBold)
+                Text(FieldUiCopy.text("ADD_BTN", langCode), fontWeight = FontWeight.ExtraBold)
             }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+        OutlinedButton(
+            onClick = {
+                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, CrewCutSpeech.ttsLocale(langCode).toLanguageTag())
+                    putExtra(RecognizerIntent.EXTRA_PROMPT, FieldUiCopy.text("SPEAK_PUNCH", langCode))
+                }
+                runCatching { voicePunchLauncher.launch(intent) }
+                    .onFailure { voiceStatusMsg = FieldUiCopy.text("VOICE_UNAVAILABLE", langCode) }
+            },
+            shape = RoundedCornerShape(9.dp),
+            border = BorderStroke(1.dp, MastermindColors.BlueprintBlue),
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
+                .testTag("checklist_voice_punch_btn")
+        ) {
+            Text(
+                text = "${FieldUiCopy.text("SPEAK_PUNCH", langCode)} ($activePhase)",
+                color = MastermindColors.BlueprintBlue,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp
+            )
+        }
+        if (!voiceStatusMsg.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(voiceStatusMsg!!, color = MastermindColors.Accent2, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -294,6 +361,7 @@ fun JobsiteChecklistTool(
 
 /* ==================== 2. RECEIPT & JOB PROFIT TRACKER ==================== */
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun JobExpenseTrackerTool(
     expanded: Boolean,
@@ -303,7 +371,12 @@ fun JobExpenseTrackerTool(
     basketTotalDollars: Double,
     onBidAmountChange: (String) -> Unit,
     onAddExpense: (vendor: String, category: String, amount: Double) -> Unit,
-    onDeleteExpense: (Long) -> Unit
+    onDeleteExpense: (Long) -> Unit,
+    onAddCrewLog: (crewName: String, workers: Int, hours: Double, loadedRate: Double, note: String) -> Unit = { _, _, _, _, _ -> },
+    onDeleteCrewLog: (Long) -> Unit = {},
+    receiptScanState: ReceiptScanUiState = ReceiptScanUiState.Idle,
+    onScanReceiptPhoto: (Bitmap) -> Unit = {},
+    onClearReceiptScanState: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val pro = LocalProAccess.current
@@ -313,10 +386,19 @@ fun JobExpenseTrackerTool(
     var amountTxt by rememberSaveable { mutableStateOf("") }
     var catIdx by rememberSaveable { mutableIntStateOf(0) }
 
+    var crewLabelTxt by rememberSaveable { mutableStateOf("Framing / Field Crew") }
+    var workersTxt by rememberSaveable { mutableStateOf("3") }
+    var hoursTxt by rememberSaveable { mutableStateOf("8") }
+    var rateTxt by rememberSaveable { mutableStateOf("35") }
+    var crewNoteTxt by rememberSaveable { mutableStateOf("") }
+
     val expenses = activeProject.expenses
+    val crewLogs = activeProject.crewLogs
     val spentReceipts = expenses.sumOf { it.amount }
+    val totalCrewLabor = crewLogs.sumOf { it.totalLaborCost }
+    val totalCrewManHours = crewLogs.sumOf { it.workers * it.hours }
     val bidVal = activeProject.quotedBidAmount.toDoubleOrNull() ?: 0.0
-    val effectiveCost = spentReceipts
+    val effectiveCost = spentReceipts + totalCrewLabor
     val netProfit = bidVal - effectiveCost
     val marginPct = if (bidVal > 0.0) (netProfit / bidVal) * 100.0 else 0.0
     val atFreeExpenseCap = !pro.isProUnlocked && expenses.size >= ProLimits.FREE_MAX_EXPENSES_PER_JOB
@@ -338,7 +420,7 @@ fun JobExpenseTrackerTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = null,
-        noteText = "Log yard receipts the second you leave the counter so nothing vanishes in the truck console. Free tracks up to 2 receipts per job; Pro removes all limits + prints Job Cost PDFs.",
+        noteText = "Log yard receipts & daily crew hours on the jobsite so true net profit never vanishes. Free tracks up to 2 receipts per job + crew hours; Pro removes limits & prints Job Cost PDFs.",
         onAddToBasket = null
     ) {
         Text(
@@ -387,7 +469,7 @@ fun JobExpenseTrackerTool(
                         val sign = if (netProfit < 0) "-" else ""
                         "${sign}$${formatInt(kotlin.math.abs(netProfit).roundToInt())} left (${formatNumber(marginPct, 1)}% margin)"
                     } else {
-                        "Spent so far: $${formatNumber(spentReceipts, 2)} (enter Quoted Bid above to see margin)"
+                        "Total Cost Logged: $${formatNumber(effectiveCost, 2)} (enter Quoted Bid above to see margin)"
                     },
                     color = MastermindColors.Ink,
                     fontWeight = FontWeight.ExtraBold,
@@ -395,8 +477,8 @@ fun JobExpenseTrackerTool(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Receipts logged: $${formatNumber(spentReceipts, 2)}" +
-                        (if (basketTotalDollars > 0.0) " · Basket price-book est: $${formatInt(basketTotalDollars.roundToInt())}" else ""),
+                    text = "Receipts: $${formatNumber(spentReceipts, 2)} · Crew Labor: $${formatNumber(totalCrewLabor, 2)} (${formatNumber(totalCrewManHours, 1)} man-hrs)" +
+                        (if (basketTotalDollars > 0.0) " · Basket est: $${formatInt(basketTotalDollars.roundToInt())}" else ""),
                     color = MastermindColors.Muted,
                     fontSize = 12.5.sp
                 )
@@ -411,6 +493,216 @@ fun JobExpenseTrackerTool(
             fontSize = 13.5.sp
         )
         Spacer(modifier = Modifier.height(6.dp))
+
+        var pendingReceiptCamera by remember { mutableStateOf(false) }
+        var receiptHelperMsg by remember { mutableStateOf<String?>(null) }
+
+        val snapReceiptLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.TakePicturePreview()
+        ) { bmp: Bitmap? ->
+            if (bmp != null) {
+                receiptHelperMsg = null
+                onScanReceiptPhoto(bmp)
+            }
+        }
+
+        val receiptCameraPermLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission()
+        ) { granted ->
+            if (granted && pendingReceiptCamera) {
+                pendingReceiptCamera = false
+                runCatching { snapReceiptLauncher.launch(null) }
+                    .onFailure { receiptHelperMsg = "Camera unavailable — tap Pick Receipt instead." }
+            } else {
+                pendingReceiptCamera = false
+                if (!granted) receiptHelperMsg = "Camera permission denied — tap Pick Receipt to choose a photo."
+            }
+        }
+
+        val pickReceiptLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.PickVisualMedia()
+        ) { uri: Uri? ->
+            if (uri != null) {
+                val bmp = decodeProofBitmap(context, uri, 1280)
+                if (bmp != null) {
+                    receiptHelperMsg = null
+                    onScanReceiptPhoto(bmp)
+                } else {
+                    receiptHelperMsg = "Could not load receipt image."
+                }
+            }
+        }
+
+        val voiceExpenseLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.StartActivityForResult()
+        ) { res ->
+            if (res.resultCode == Activity.RESULT_OK) {
+                val spoken = res.data
+                    ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                    ?.firstOrNull()
+                    ?.trim()
+                if (!spoken.isNullOrBlank()) {
+                    val amountMatch = Regex("""\$?\s*(\d+(?:\.\d{1,2})?)""").find(spoken)
+                    if (amountMatch != null) {
+                        amountTxt = amountMatch.groupValues[1]
+                        val cleanVendor = spoken.replace(amountMatch.value, "")
+                            .replace(Regex("\\b(dollars?|bucks?|cents?)\\b", RegexOption.IGNORE_CASE), "")
+                            .trim()
+                        if (cleanVendor.isNotBlank()) vendorTxt = cleanVendor
+                    } else {
+                        vendorTxt = spoken
+                    }
+                }
+            }
+        }
+
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Button(
+                onClick = {
+                    if (atFreeExpenseCap) {
+                        pro.onRequirePro()
+                    } else {
+                        val hasPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                            PackageManager.PERMISSION_GRANTED
+                        if (hasPerm) {
+                            runCatching { snapReceiptLauncher.launch(null) }
+                                .onFailure { receiptHelperMsg = "Camera unavailable — tap Pick Receipt instead." }
+                        } else {
+                            pendingReceiptCamera = true
+                            receiptCameraPermLauncher.launch(Manifest.permission.CAMERA)
+                        }
+                    }
+                },
+                shape = RoundedCornerShape(9.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MastermindColors.Accent,
+                    contentColor = MastermindColors.AccentDarkInk
+                ),
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("snap_receipt_ai_btn")
+            ) {
+                Text(Localization.ui("AI_RECEIPT_SNAP", LocalLanguageCode.current), fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
+            }
+            OutlinedButton(
+                onClick = {
+                    if (atFreeExpenseCap) {
+                        pro.onRequirePro()
+                    } else {
+                        pickReceiptLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }
+                },
+                shape = RoundedCornerShape(9.dp),
+                border = BorderStroke(1.dp, MastermindColors.Accent2),
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("pick_receipt_ai_btn")
+            ) {
+                Text(Localization.ui("AI_RECEIPT_PICK", LocalLanguageCode.current), color = MastermindColors.Accent2, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+            }
+            OutlinedButton(
+                onClick = {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_PROMPT, "Say vendor and amount, e.g. Home Depot 148.50")
+                    }
+                    runCatching { voiceExpenseLauncher.launch(intent) }
+                        .onFailure { receiptHelperMsg = "Voice keyboard unavailable here — type expense below." }
+                },
+                shape = RoundedCornerShape(9.dp),
+                border = BorderStroke(1.dp, MastermindColors.Line),
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("voice_expense_btn")
+            ) {
+                Text(Localization.ui("VOICE_EXPENSE", LocalLanguageCode.current), color = MastermindColors.Ink, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+            }
+        }
+
+        if (!receiptHelperMsg.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(receiptHelperMsg!!, color = MastermindColors.Accent, fontSize = 12.sp)
+        }
+
+        when (receiptScanState) {
+            ReceiptScanUiState.Idle -> Unit
+            ReceiptScanUiState.Scanning -> {
+                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(9.dp),
+                    color = MastermindColors.InputBg,
+                    border = BorderStroke(1.dp, MastermindColors.Accent)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.defaultMinSize(minWidth = 20.dp, minHeight = 20.dp), color = MastermindColors.Accent, strokeWidth = 2.5.dp)
+                        Text("🤖 Reading receipt vendor, category & total…", color = MastermindColors.Ink, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+            is ReceiptScanUiState.Success -> {
+                val rec = receiptScanState.receipt
+                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("receipt_ai_success_card"),
+                    shape = RoundedCornerShape(9.dp),
+                    color = MastermindColors.InputBg,
+                    border = BorderStroke(1.dp, MastermindColors.Accent2)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "✅ Auto-logged ${rec.vendor} — $${formatNumber(rec.amount, 2)}",
+                                color = MastermindColors.Accent2,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 13.sp
+                            )
+                            Text(
+                                "${rec.category}${if (rec.note.isNotBlank()) " · ${rec.note}" else ""}",
+                                color = MastermindColors.Muted,
+                                fontSize = 12.sp
+                            )
+                        }
+                        OutlinedButton(onClick = onClearReceiptScanState, modifier = Modifier.defaultMinSize(minHeight = 40.dp)) {
+                            Text("OK", fontSize = 11.5.sp)
+                        }
+                    }
+                }
+            }
+            is ReceiptScanUiState.Error -> {
+                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(9.dp),
+                    color = MastermindColors.InputBg,
+                    border = BorderStroke(1.dp, MastermindColors.CoralError)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(receiptScanState.message, color = MastermindColors.CoralError, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        OutlinedButton(onClick = onClearReceiptScanState, modifier = Modifier.defaultMinSize(minHeight = 40.dp)) {
+                            Text("Dismiss", fontSize = 11.5.sp)
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -471,8 +763,139 @@ fun JobExpenseTrackerTool(
             }
         }
 
+        Spacer(modifier = Modifier.height(12.dp))
+        HorizontalDivider(color = MastermindColors.Line)
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            "⏱️ Daily Crew Hours Log (feeds live profit margin)",
+            color = MastermindColors.Accent,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 13.5.sp
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedTextField(
+                value = workersTxt,
+                onValueChange = { workersTxt = it.filter { ch -> ch.isDigit() } },
+                label = { Text("Workers") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                colors = fieldColors,
+                shape = RoundedCornerShape(9.dp),
+                modifier = Modifier.weight(0.85f).testTag("crew_log_workers_input")
+            )
+            OutlinedTextField(
+                value = hoursTxt,
+                onValueChange = { hoursTxt = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                label = { Text("Hrs each") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                colors = fieldColors,
+                shape = RoundedCornerShape(9.dp),
+                modifier = Modifier.weight(0.9f).testTag("crew_log_hours_input")
+            )
+            OutlinedTextField(
+                value = rateTxt,
+                onValueChange = { rateTxt = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                label = { Text("Loaded $/hr") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                colors = fieldColors,
+                shape = RoundedCornerShape(9.dp),
+                modifier = Modifier.weight(1.1f).testTag("crew_log_rate_input")
+            )
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = crewNoteTxt,
+                onValueChange = { crewNoteTxt = it },
+                label = { Text("Phase / Task Note (optional)") },
+                placeholder = { Text(crewLabelTxt, color = MastermindColors.Muted) },
+                singleLine = true,
+                colors = fieldColors,
+                shape = RoundedCornerShape(9.dp),
+                modifier = Modifier.weight(1f)
+            )
+            Button(
+                onClick = {
+                    val w = workersTxt.toIntOrNull()?.coerceAtLeast(1) ?: 1
+                    val h = hoursTxt.toDoubleOrNull()?.coerceAtLeast(0.5) ?: 8.0
+                    val r = rateTxt.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 35.0
+                    onAddCrewLog(crewLabelTxt, w, h, r, crewNoteTxt)
+                    crewNoteTxt = ""
+                },
+                shape = RoundedCornerShape(9.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MastermindColors.Accent,
+                    contentColor = MastermindColors.AccentDarkInk
+                ),
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 52.dp)
+                    .testTag("add_crew_shift_btn")
+            ) {
+                Text("+ Log Shift", fontWeight = FontWeight.ExtraBold)
+            }
+        }
+
+        if (crewLogs.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            crewLogs.forEach { log: CrewTimeLog ->
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 3.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    color = MastermindColors.InputBg,
+                    border = BorderStroke(1.dp, MastermindColors.Accent.copy(alpha = 0.45f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "${log.workers} workers × ${formatNumber(log.hours, 1)} hrs @ $${formatNumber(log.loadedRate, 0)}/hr",
+                                color = MastermindColors.Ink,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.5.sp
+                            )
+                            Text(
+                                "${log.dateLabel}${if (log.note.isNotBlank()) " · ${log.note}" else " · ${log.crewName}"}",
+                                color = MastermindColors.Muted,
+                                fontSize = 12.sp
+                            )
+                        }
+                        Text(
+                            "$${formatNumber(log.totalLaborCost, 2)}",
+                            color = MastermindColors.Accent2,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 14.5.sp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        OutlinedButton(
+                            onClick = { onDeleteCrewLog(log.id) },
+                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, MastermindColors.Line)
+                        ) {
+                            Text("✕", color = MastermindColors.CoralError, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+
         if (expenses.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             expenses.forEach { exp: JobExpense ->
                 Surface(
                     modifier = Modifier
@@ -512,7 +935,9 @@ fun JobExpenseTrackerTool(
                     }
                 }
             }
+        }
 
+        if (expenses.isNotEmpty() || crewLogs.isNotEmpty()) {
             Spacer(modifier = Modifier.height(10.dp))
             HorizontalDivider(color = MastermindColors.Line)
             Spacer(modifier = Modifier.height(10.dp))
@@ -526,16 +951,23 @@ fun JobExpenseTrackerTool(
                         val rowsHtml = expenses.joinToString("") { exp ->
                             "<tr><td>${PrintAndShare.escapeHtml(exp.vendor)}</td><td>${PrintAndShare.escapeHtml(exp.category)} (${PrintAndShare.escapeHtml(exp.dateLabel)})</td><td class='val'>$${formatNumber(exp.amount, 2)}</td></tr>"
                         }
+                        val laborHtml = if (crewLogs.isNotEmpty()) {
+                            "<h3>Crew Labor Time Logs (${formatNumber(totalCrewManHours, 1)} man-hours)</h3><table>" +
+                                crewLogs.joinToString("") { log ->
+                                    "<tr><td>${log.workers} workers × ${formatNumber(log.hours, 1)}h @ $${formatNumber(log.loadedRate, 0)}/h</td><td>${PrintAndShare.escapeHtml(log.note.ifBlank { log.crewName })} (${PrintAndShare.escapeHtml(log.dateLabel)})</td><td class='val'>$${formatNumber(log.totalLaborCost, 2)}</td></tr>"
+                                } + "</table>"
+                        } else ""
                         val bidSummary = if (bidVal > 0.0) {
-                            "<p><b>Quoted Bid:</b> $${formatNumber(bidVal, 2)} &nbsp;·&nbsp; <b>Receipts Total:</b> $${formatNumber(spentReceipts, 2)} &nbsp;·&nbsp; <b>Net Remaining:</b> $${formatNumber(netProfit, 2)} (${formatNumber(marginPct, 1)}%)</p>"
+                            "<p><b>Quoted Bid:</b> $${formatNumber(bidVal, 2)} &nbsp;·&nbsp; <b>Receipts:</b> $${formatNumber(spentReceipts, 2)} &nbsp;·&nbsp; <b>Crew Labor:</b> $${formatNumber(totalCrewLabor, 2)} &nbsp;·&nbsp; <b>Net Remaining:</b> $${formatNumber(netProfit, 2)} (${formatNumber(marginPct, 1)}%)</p>"
                         } else {
-                            "<p><b>Total Receipts Logged:</b> $${formatNumber(spentReceipts, 2)}</p>"
+                            "<p><b>Receipts:</b> $${formatNumber(spentReceipts, 2)} &nbsp;·&nbsp; <b>Crew Labor:</b> $${formatNumber(totalCrewLabor, 2)} &nbsp;·&nbsp; <b>Total Logged Cost:</b> $${formatNumber(effectiveCost, 2)}</p>"
                         }
                         val html = """
                             $letterhead
-                            <h2>JOB COST &amp; EXPENSE LEDGER — $escJob</h2>
+                            <h2>JOB COST &amp; PROFIT LEDGER — $escJob</h2>
                             $bidSummary
-                            <table>$rowsHtml</table>
+                            ${if (expenses.isNotEmpty()) "<h3>Material &amp; Sub Receipts</h3><table>$rowsHtml</table>" else ""}
+                            $laborHtml
                             <div class="foot">My Mastermind · a Mark Richard Sessions project.</div>
                         """.trimIndent()
                         PrintAndShare.printHtml(context, "Job_Costs_$escJob", html)

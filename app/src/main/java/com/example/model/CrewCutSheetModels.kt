@@ -294,9 +294,9 @@ object ToolCutBuilder {
                 }
             }
             "Rafter" in toolTitle -> {
-                val rLen = Regex("""Common rafter:\s*([\d.]+)\s*ft""").find(answerPlain)?.groupValues?.get(1)
-                val rQty = Regex("""(\d+)\s*rafters""").find(answerPlain)?.groupValues?.get(1)?.toIntOrNull()
-                val ridge = Regex("""Ridge board:\s*([\d.]+)\s*ft""").find(answerPlain)?.groupValues?.get(1)
+                val rLen = Regex("""Rafter line length\s*([\d.]+)\s*ft""").find(answerPlain)?.groupValues?.get(1)
+                val rQty = Regex("""Rafters:\s*(\d+)""").find(answerPlain)?.groupValues?.get(1)?.toIntOrNull()
+                val ridge = Regex("""Ridge board:\s*([^\n·]+?)\s*lin ft""").find(answerPlain)?.groupValues?.get(1)?.trim()
                 val joists = Regex("""Ceiling joists:\s*(\d+)\s*at\s*([\d.]+)\s*ft""").find(answerPlain)
                 material = "Roof framing lumber"
                 instructions = "Cut 1st pattern rafter and test fit on plates before gang-cutting the rest. Subtract 1/2 ridge thickness at plumb cut."
@@ -345,7 +345,7 @@ object ToolCutBuilder {
             }
             "Deck Builder" in toolTitle -> {
                 val boards = Regex("""Decking:\s*(\d+)\s*boards\s*at\s*([\d.]+)\s*ft""").find(answerPlain)
-                val joists = Regex("""Joists:\s*(\d+)\s*at\s*([\d.]+)\s*ft""").find(answerPlain)
+                val joists = Regex("""Joists:\s*(\d+)\s*(?:2×\d+\s*)?at\s*[\d.]+\s*in\s*o\.c\.,\s*([\d.]+)\s*ft""").find(answerPlain)
                 val posts = Regex("""Posts:\s*(\d+)""").find(answerPlain)?.groupValues?.get(1)?.toIntOrNull()
                 if (boards != null) {
                     cuts += CutItem(now + 1, "Decking Boards", "${boards.groupValues[2]} ft", boards.groupValues[1].toIntOrNull() ?: 1, "90° Square", "1/8\" gap between boards")

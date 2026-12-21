@@ -1,6 +1,6 @@
 {
   "name": "My Mastermind",
-  "description": "Construction calculator and Blueprint Studio with 48 estimating tools across 16 trade tabs, scale diagrams, Quote Check, Project Basket, and Bid & Pro.",
+  "description": "Offline-first 64-tool construction calculator, Build-a-House 7-phase planner, Blueprint Studio, 11-language Crew QR & voice cuts, AI receipt & pre-inspection vision, client signatures, warranty PDFs, OSHA safety logs, Trade Academy & home-screen widget.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

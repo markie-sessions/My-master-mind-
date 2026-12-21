@@ -130,7 +130,7 @@ fun ConduitBendOffsetTool(
     }
     val bendSpacingIn = when (modeIdx) {
         0 -> riseIn * angleSpec.mult
-        1 -> riseIn * (if (saddleIdx == 0) 2.5 else 3.7)
+        1 -> riseIn * (if (saddleIdx == 0) 2.5 else 3.86)
         else -> 0.0
     }
     val mark1In = when (modeIdx) {

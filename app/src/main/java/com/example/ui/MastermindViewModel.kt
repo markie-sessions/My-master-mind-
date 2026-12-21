@@ -2,49 +2,73 @@ package com.example.ui
 
 import android.app.Activity
 import android.app.Application
+import android.content.Context
 import android.graphics.Bitmap
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.CloudCrewSyncManager
+import com.example.data.FieldInspectUiState
 import com.example.data.JobsiteAiAssistants
 import com.example.data.MastermindRepository
 import com.example.data.MaterialPhotoAiMatcher
 import com.example.data.PhotoScanMode
 import com.example.data.ProBillingManager
+import com.example.data.ReceiptScanUiState
 import com.example.data.SnapScanUiState
+import com.example.model.AcademyProgress
 import com.example.model.BasketItem
+import com.example.model.BuildHousePlanState
 import com.example.model.ChecklistItemState
 import com.example.model.CompanyProfile
 import com.example.model.CrewCutSheet
 import com.example.model.CrewQrCodec
+import com.example.model.CrewTimeLog
 import com.example.model.CutItem
 import com.example.model.JobExpense
 import com.example.model.JobPhotoEntry
-import com.example.ui.calculators.JobPhotoStorage
+import com.example.model.JobTimerEntry
+import com.example.model.Localization
 import com.example.model.MaterialEstimator
 import com.example.model.PriceBook
 import com.example.model.ProOfferPlan
+import com.example.model.ProgressInvoice
+import com.example.model.SafetySignOff
 import com.example.model.SavedProject
 import com.example.model.ToolCutBuilder
 import com.example.model.ToolId
 import com.example.model.UnlockCodes
 import com.example.model.TradeCategory
+import com.example.model.UserRole
+import com.example.model.WorkspaceTab
+import com.example.model.nextBasketDeliveryStatus
+import com.example.ui.calculators.CloudSyncUiState
+import com.example.ui.calculators.JobPhotoStorage
+import com.google.firebase.firestore.FirebaseFirestoreException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class MastermindUiState(
+    val activeTab: WorkspaceTab = WorkspaceTab.BUILD,
+    val activeRole: UserRole = UserRole.BUILDER,
+    val showAllTradesInBuild: Boolean = false,
+    val activePlanTool: ToolId = ToolId.BLUEPRINT_HOUSE,
+    val activeJobHubSection: Int = 0,
+    val settingsSheetOpen: Boolean = false,
     val activeTrade: TradeCategory = TradeCategory.CONCRETE,
     val tradeMenuOpen: Boolean = false,
-    val expandedTools: Set<ToolId> = setOf(ToolId.CONCRETE_SLAB),
+    val expandedTools: Set<ToolId> = setOf(ToolId.CONCRETE_SLAB, ToolId.WORKFORCE_LAB),
     val searchQuery: String = "",
     val languageCode: String = "en",
     val savedProjects: List<SavedProject> = listOf(SavedProject(1L, "My project")),
@@ -71,7 +95,15 @@ data class MastermindUiState(
     val voiceBasketBusy: Boolean = false,
     val voiceBasketStatus: String? = null,
     val crewTranslateBusy: Boolean = false,
-    val crewTranslateError: String? = null
+    val crewTranslateError: String? = null,
+    val cloudSync: CloudSyncUiState = CloudSyncUiState(),
+    val pinnedTools: List<ToolId> = emptyList(),
+    val academyProgress: AcademyProgress = AcademyProgress(),
+    val quickTapeMathOpen: Boolean = false,
+    val inviteQrOpen: Boolean = false,
+    val buildHouseState: BuildHousePlanState = BuildHousePlanState(),
+    val receiptScanState: ReceiptScanUiState = ReceiptScanUiState.Idle,
+    val fieldInspectState: FieldInspectUiState = FieldInspectUiState.Idle
 ) {
     val isSpanish: Boolean
         get() = languageCode == "es"
@@ -83,10 +115,14 @@ data class MastermindUiState(
 
     val basketItems: List<BasketItem>
         get() = activeProject.items
+
+    val effectiveBuildHouseState: BuildHousePlanState
+        get() = activeProject.housePlan ?: buildHouseState
 }
 
 class MastermindViewModel(application: Application) : AndroidViewModel(application) {
     private val repo = MastermindRepository(application.applicationContext)
+    private val cloudSyncManager = CloudCrewSyncManager(application.applicationContext)
 
     private val billingManager = ProBillingManager(application.applicationContext) { unlocked, label ->
         viewModelScope.launch {
@@ -94,18 +130,15 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    init {
-        billingManager.startConnection()
-    }
+    private var cloudObserverJob: Job? = null
 
-    override fun onCleared() {
-        super.onCleared()
-        billingManager.destroy()
-    }
-
+    private val _showAllTradesInBuild = MutableStateFlow(false)
+    private val _activePlanTool = MutableStateFlow(ToolId.BLUEPRINT_HOUSE)
+    private val _activeJobHubSection = MutableStateFlow(0)
+    private val _settingsSheetOpen = MutableStateFlow(false)
     private val _activeTrade = MutableStateFlow(TradeCategory.CONCRETE)
     private val _tradeMenuOpen = MutableStateFlow(false)
-    private val _expandedTools = MutableStateFlow(setOf(ToolId.CONCRETE_SLAB))
+    private val _expandedTools = MutableStateFlow(setOf(ToolId.CONCRETE_SLAB, ToolId.WORKFORCE_LAB))
     private val _searchQuery = MutableStateFlow("")
     private val _scannerOpen = MutableStateFlow(false)
     private val _zoomedQrSheet = MutableStateFlow<CrewCutSheet?>(null)
@@ -120,8 +153,24 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
     private val _voiceBasketStatus = MutableStateFlow<String?>(null)
     private val _crewTranslateBusy = MutableStateFlow(false)
     private val _crewTranslateError = MutableStateFlow<String?>(null)
+    private val _cloudSyncState = MutableStateFlow(CloudSyncUiState())
+    private val _quickTapeMathOpen = MutableStateFlow(false)
+    private val _inviteQrOpen = MutableStateFlow(false)
+    private val _receiptScanState = MutableStateFlow<ReceiptScanUiState>(ReceiptScanUiState.Idle)
+    private val _fieldInspectState = MutableStateFlow<FieldInspectUiState>(FieldInspectUiState.Idle)
     private val photoAiMatcher by lazy { MaterialPhotoAiMatcher() }
     private val jobsiteAi by lazy { JobsiteAiAssistants() }
+
+    init {
+        billingManager.startConnection()
+        observeCloudAuth()
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        cloudObserverJob?.cancel()
+        billingManager.destroy()
+    }
 
     private data class RepoSnapshot(
         val languageCode: String,
@@ -262,12 +311,85 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
         )
     }
 
+    private data class WorkspaceSnapshot(
+        val activeTab: WorkspaceTab,
+        val activeRole: UserRole,
+        val showAllTradesInBuild: Boolean,
+        val activePlanTool: ToolId,
+        val activeJobHubSection: Int,
+        val settingsSheetOpen: Boolean,
+        val cloudSync: CloudSyncUiState,
+        val pinnedTools: List<ToolId>,
+        val academyProgress: AcademyProgress,
+        val quickTapeMathOpen: Boolean,
+        val inviteQrOpen: Boolean,
+        val buildHouseState: BuildHousePlanState
+    )
+
+    private val workspacePartA = combine(
+        repo.workspaceTabFlow,
+        repo.userRoleFlow,
+        _showAllTradesInBuild,
+        _activePlanTool,
+        _quickTapeMathOpen
+    ) { tabId, roleId, showAll, planTool, tapeOpen ->
+        val tab = WorkspaceTab.entries.firstOrNull { it.id == tabId } ?: WorkspaceTab.BUILD
+        val role = UserRole.entries.firstOrNull { it.id == roleId } ?: UserRole.BUILDER
+        listOf<Any>(tab, role, showAll, planTool, tapeOpen)
+    }
+
+    private val workspacePartB = combine(
+        _activeJobHubSection,
+        _settingsSheetOpen,
+        _cloudSyncState,
+        repo.pinnedToolsFlow,
+        repo.academyProgressFlow
+    ) { jobHubSection, settingsOpen, cloud, pinnedNames, academyProg ->
+        val pinned = pinnedNames.mapNotNull { name -> ToolId.entries.firstOrNull { it.name == name } }
+        listOf<Any>(jobHubSection, settingsOpen, cloud, pinned, academyProg)
+    }
+
+    private val workspaceFlow = combine(
+        workspacePartA,
+        workspacePartB,
+        _inviteQrOpen,
+        repo.buildHouseStateFlow
+    ) { partA, partB, inviteOpen, buildHouse ->
+        @Suppress("UNCHECKED_CAST")
+        WorkspaceSnapshot(
+            activeTab = partA[0] as WorkspaceTab,
+            activeRole = partA[1] as UserRole,
+            showAllTradesInBuild = partA[2] as Boolean,
+            activePlanTool = partA[3] as ToolId,
+            quickTapeMathOpen = partA[4] as Boolean,
+            activeJobHubSection = partB[0] as Int,
+            settingsSheetOpen = partB[1] as Boolean,
+            cloudSync = partB[2] as CloudSyncUiState,
+            pinnedTools = partB[3] as List<ToolId>,
+            academyProgress = partB[4] as AcademyProgress,
+            inviteQrOpen = inviteOpen,
+            buildHouseState = buildHouse
+        )
+    }
+
+    private val fieldProAiFlow = combine(_receiptScanState, _fieldInspectState) { receipt, inspect ->
+        receipt to inspect
+    }
+
     val uiState: StateFlow<MastermindUiState> = combine(
         uiControlsFlow,
         repoSnapshotFlow,
-        snapControlsFlow
-    ) { ui, rp, snap ->
+        snapControlsFlow,
+        workspaceFlow,
+        fieldProAiFlow
+    ) { ui, rp, snap, ws, fieldAi ->
         MastermindUiState(
+            activeTab = ws.activeTab,
+            activeRole = ws.activeRole,
+            showAllTradesInBuild = ws.showAllTradesInBuild,
+            activePlanTool = ws.activePlanTool,
+            activeJobHubSection = ws.activeJobHubSection,
+            settingsSheetOpen = ws.settingsSheetOpen,
             activeTrade = ui.activeTrade,
             tradeMenuOpen = ui.tradeMenuOpen,
             expandedTools = ui.expandedTools,
@@ -297,13 +419,85 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
             voiceBasketBusy = snap.voiceBasketBusy,
             voiceBasketStatus = snap.voiceBasketStatus,
             crewTranslateBusy = snap.crewTranslateBusy,
-            crewTranslateError = snap.crewTranslateError
+            crewTranslateError = snap.crewTranslateError,
+            cloudSync = ws.cloudSync,
+            pinnedTools = ws.pinnedTools,
+            academyProgress = ws.academyProgress,
+            quickTapeMathOpen = ws.quickTapeMathOpen,
+            inviteQrOpen = ws.inviteQrOpen,
+            buildHouseState = ws.buildHouseState,
+            receiptScanState = fieldAi.first,
+            fieldInspectState = fieldAi.second
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = MastermindUiState()
     )
+
+    fun setWorkspaceTab(tab: WorkspaceTab) {
+        viewModelScope.launch {
+            repo.saveWorkspaceTab(tab.id)
+        }
+        if (tab == WorkspaceTab.ACADEMY && ToolId.WORKFORCE_LAB !in _expandedTools.value) {
+            _expandedTools.value = _expandedTools.value + ToolId.WORKFORCE_LAB
+        }
+    }
+
+    fun setUserRole(role: UserRole) {
+        viewModelScope.launch {
+            repo.saveUserRole(role.id)
+            when (role) {
+                UserRole.SCHOOL -> {
+                    repo.saveWorkspaceTab(WorkspaceTab.ACADEMY.id)
+                    _expandedTools.value = _expandedTools.value + ToolId.WORKFORCE_LAB
+                }
+                UserRole.HOMEOWNER -> {
+                    if (_activeTrade.value !in role.curatedTrades()) {
+                        selectTrade(TradeCategory.QUOTE_CHECK)
+                    }
+                    if (uiState.value.activeTab == WorkspaceTab.ACADEMY) {
+                        repo.saveWorkspaceTab(WorkspaceTab.BUILD.id)
+                    }
+                }
+                UserRole.BUILDER -> {
+                    if (_activeTrade.value !in role.curatedTrades()) {
+                        selectTrade(TradeCategory.FRAMING)
+                    }
+                }
+            }
+        }
+        _showAllTradesInBuild.value = false
+    }
+
+    fun toggleShowAllTradesInBuild() {
+        _showAllTradesInBuild.value = !_showAllTradesInBuild.value
+    }
+
+    fun selectPlanTool(planTool: ToolId) {
+        _activePlanTool.value = planTool
+        _expandedTools.value = _expandedTools.value + planTool
+    }
+
+    fun selectJobHubSection(sectionIdx: Int) {
+        _activeJobHubSection.value = sectionIdx.coerceIn(0, 4)
+        val expandSet = when (sectionIdx) {
+            0 -> setOf(ToolId.PROJECT_BASKET, ToolId.PRICE_BOOK, ToolId.MID_JOB_SHORT)
+            1 -> setOf(ToolId.CREW_QR)
+            2 -> setOf(ToolId.LABOR_BID, ToolId.JOB_EXPENSES, ToolId.SHORT_LOAD_PACK, ToolId.PERMIT_FROST_811)
+            3 -> setOf(ToolId.JOBSITE_CHECKLIST, ToolId.JOB_PHOTO_LOG)
+            else -> emptySet()
+        }
+        _expandedTools.value = _expandedTools.value + expandSet
+    }
+
+    fun openSettingsSheet() {
+        _settingsSheetOpen.value = true
+    }
+
+    fun closeSettingsSheet() {
+        _settingsSheetOpen.value = false
+    }
 
     fun selectTrade(trade: TradeCategory) {
         _activeTrade.value = trade
@@ -351,15 +545,103 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
     fun clearSearchAndReset() {
         _searchQuery.value = ""
         _activeTrade.value = TradeCategory.CONCRETE
-        _expandedTools.value = setOf(ToolId.CONCRETE_SLAB)
+        _expandedTools.value = setOf(ToolId.CONCRETE_SLAB, ToolId.WORKFORCE_LAB)
         _tradeMenuOpen.value = false
     }
 
     fun jumpToTool(tool: ToolId) {
-        _activeTrade.value = tool.trade
         _expandedTools.value = _expandedTools.value + tool
         _searchQuery.value = ""
         _tradeMenuOpen.value = false
+        val targetTab = when (tool) {
+            ToolId.BUILD_A_HOUSE,
+            ToolId.BLUEPRINT_HOUSE,
+            ToolId.BLUEPRINT_POLE_BARN,
+            ToolId.BLUEPRINT_LANDSCAPING,
+            ToolId.KITCHEN_CUPBOARD_INSTALL -> {
+                _activePlanTool.value = tool
+                WorkspaceTab.PLANS
+            }
+            ToolId.PROJECT_BASKET,
+            ToolId.PRICE_BOOK,
+            ToolId.MID_JOB_SHORT -> {
+                _activeJobHubSection.value = 0
+                WorkspaceTab.JOB_HUB
+            }
+            ToolId.CREW_QR -> {
+                _activeJobHubSection.value = 1
+                WorkspaceTab.JOB_HUB
+            }
+            ToolId.LABOR_BID,
+            ToolId.JOB_EXPENSES,
+            ToolId.SHORT_LOAD_PACK,
+            ToolId.PERMIT_FROST_811 -> {
+                _activeJobHubSection.value = 2
+                WorkspaceTab.JOB_HUB
+            }
+            ToolId.JOBSITE_CHECKLIST,
+            ToolId.JOB_PHOTO_LOG -> {
+                _activeJobHubSection.value = 3
+                WorkspaceTab.JOB_HUB
+            }
+            ToolId.WORKFORCE_LAB,
+            ToolId.DIGITAL_LEVEL_PITCH,
+            ToolId.TAPE_MATH_SPACER,
+            ToolId.UNIT_CONVERTER,
+            ToolId.FIELD_REFERENCE -> WorkspaceTab.ACADEMY
+            else -> {
+                _activeTrade.value = tool.trade
+                WorkspaceTab.BUILD
+            }
+        }
+        viewModelScope.launch {
+            repo.saveWorkspaceTab(targetTab.id)
+        }
+    }
+
+    fun syncDesignTakeoffToProject(
+        sourceTitle: String,
+        lines: List<Pair<String, String>>,
+        cutSheet: CrewCutSheet?
+    ) {
+        val current = uiState.value
+        val activeProj = current.activeProject
+        val activeId = activeProj.id
+        val prefix = "$sourceTitle — "
+        val baseTime = System.currentTimeMillis()
+        val newItems = lines.mapIndexed { idx, (label, detail) ->
+            val fullTitle = "$prefix$label"
+            val estCost = MaterialEstimator.estimateCost(fullTitle, detail, current.priceBook)
+            BasketItem(
+                id = baseTime + idx * 10L + (0..9).random(),
+                title = fullTitle,
+                text = detail,
+                costText = estCost
+            )
+        }
+        val filteredExisting = activeProj.items.filterNot { it.title.startsWith(prefix) }
+        val updatedProjects = current.savedProjects.map { proj ->
+            if (proj.id == activeId) proj.copy(items = filteredExisting + newItems) else proj
+        }
+
+        val updatedSheets = if (cutSheet != null) {
+            val remaining = current.cutSheets.filterNot { it.sourceTool == cutSheet.sourceTool }
+            listOf(cutSheet) + remaining
+        } else {
+            current.cutSheets
+        }
+        val nextSheetId = cutSheet?.id ?: current.activeCutSheetId
+
+        viewModelScope.launch {
+            repo.saveProjects(updatedProjects, activeId)
+            if (cutSheet != null) {
+                repo.saveCutSheets(updatedSheets, nextSheetId)
+            }
+        }
+        _qrStatusBanner.value = buildString {
+            append("✅ Synced ${newItems.size} takeoff lines from $sourceTitle into \"${activeProj.name}\"")
+            if (cutSheet != null) append(" + Crew QR Cut Sheet!")
+        }
     }
 
     fun setLanguage(code: String) {
@@ -421,13 +703,144 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
 
     fun toggleBasketItemChecked(id: Long) {
         updateActiveProjectItems { items ->
-            items.map { if (it.id == id) it.copy(checked = !it.checked) else it }
+            items.map {
+                if (it.id == id) {
+                    val nextChecked = !it.checked
+                    it.copy(
+                        checked = nextChecked,
+                        deliveryStatus = if (nextChecked) "delivered" else "needed"
+                    )
+                } else it
+            }
+        }
+    }
+
+    fun cycleBasketItemDelivery(id: Long) {
+        updateActiveProjectItems { items ->
+            items.map { item ->
+                if (item.id == id) {
+                    val nextStatus = nextBasketDeliveryStatus(item.deliveryStatus)
+                    item.copy(
+                        deliveryStatus = nextStatus,
+                        checked = nextStatus == "delivered"
+                    )
+                } else item
+            }
         }
     }
 
     fun resetBasketCartChecks() {
         updateActiveProjectItems { items ->
-            items.map { it.copy(checked = false) }
+            items.map { it.copy(checked = false, deliveryStatus = "needed") }
+        }
+    }
+
+    fun togglePinTool(tool: ToolId) {
+        val current = uiState.value.pinnedTools
+        val updated = if (tool in current) {
+            current.filterNot { it == tool }
+        } else {
+            (listOf(tool) + current).take(12)
+        }
+        viewModelScope.launch {
+            repo.savePinnedTools(updated.map { it.name })
+        }
+    }
+
+    fun openQuickTapeMath() {
+        _quickTapeMathOpen.value = true
+    }
+
+    fun closeQuickTapeMath() {
+        _quickTapeMathOpen.value = false
+    }
+
+    fun openInviteQr() {
+        _inviteQrOpen.value = true
+    }
+
+    fun closeInviteQr() {
+        _inviteQrOpen.value = false
+    }
+
+    fun recordQuizAnswer(isCorrect: Boolean) {
+        val cur = uiState.value.academyProgress
+        val next = cur.copy(
+            quizTotal = cur.quizTotal + 1,
+            quizCorrect = cur.quizCorrect + if (isCorrect) 1 else 0
+        )
+        viewModelScope.launch {
+            repo.saveAcademyProgress(next)
+        }
+    }
+
+    fun markXyChallengeSolved(challengeIdx: Int) {
+        val cur = uiState.value.academyProgress
+        if (challengeIdx in cur.solvedChallenges) return
+        val next = cur.copy(solvedChallenges = (cur.solvedChallenges + challengeIdx).distinct().sorted())
+        viewModelScope.launch {
+            repo.saveAcademyProgress(next)
+        }
+    }
+
+    fun resetAcademyProgress() {
+        viewModelScope.launch {
+            repo.saveAcademyProgress(AcademyProgress())
+        }
+    }
+
+    fun updateBuildHouseState(transform: (BuildHousePlanState) -> BuildHousePlanState) {
+        val current = uiState.value
+        val activeProj = current.activeProject
+        val baseHouse = activeProj.housePlan ?: current.buildHouseState
+        val next = transform(baseHouse)
+        val updatedProjects = current.savedProjects.map { proj ->
+            if (proj.id == activeProj.id) proj.copy(housePlan = next) else proj
+        }
+        viewModelScope.launch {
+            repo.saveProjects(updatedProjects, activeProj.id)
+            if (activeProj.id == current.savedProjects.firstOrNull()?.id) {
+                repo.saveBuildHouseState(next)
+            }
+        }
+    }
+
+    fun selectHousePhase(phaseIdx: Int) {
+        updateBuildHouseState { it.copy(currentPhaseIdx = phaseIdx.coerceIn(0, 6)) }
+    }
+
+    fun toggleHousePhaseDone(phaseIdx: Int) {
+        updateBuildHouseState { st ->
+            val current = st.phaseCompleted[phaseIdx] == true
+            val updatedMap = st.phaseCompleted.toMutableMap().apply { put(phaseIdx, !current) }
+            st.copy(phaseCompleted = updatedMap)
+        }
+    }
+
+    fun setHousePhaseBudgetOverride(phaseIdx: Int, amountText: String) {
+        val cleaned = amountText.filter { it.isDigit() || it == '.' }
+        updateBuildHouseState { st ->
+            val updatedMap = st.phaseBudgetOverrides.toMutableMap().apply {
+                if (cleaned.isBlank()) remove(phaseIdx) else put(phaseIdx, cleaned)
+            }
+            st.copy(phaseBudgetOverrides = updatedMap)
+        }
+    }
+
+    fun setHousePhaseNote(phaseIdx: Int, note: String) {
+        updateBuildHouseState { st ->
+            val updatedMap = st.phaseNotes.toMutableMap().apply {
+                if (note.isBlank()) remove(phaseIdx) else put(phaseIdx, note)
+            }
+            st.copy(phaseNotes = updatedMap)
+        }
+    }
+
+    fun toggleHousePermitCheck(checkId: String) {
+        updateBuildHouseState { st ->
+            val list = st.permitChecksDone
+            val updated = if (checkId in list) list.filterNot { it == checkId } else list + checkId
+            st.copy(permitChecksDone = updated)
         }
     }
 
@@ -455,6 +868,277 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
         val activeId = current.activeProject.id
         val updated = current.savedProjects.map { proj ->
             if (proj.id == activeId) proj.copy(expenses = proj.expenses.filterNot { it.id == expenseId }) else proj
+        }
+        viewModelScope.launch {
+            repo.saveProjects(updated, activeId)
+        }
+    }
+
+    fun clearReceiptScanState() {
+        _receiptScanState.value = ReceiptScanUiState.Idle
+    }
+
+    fun scanReceiptPhoto(bitmap: Bitmap) {
+        if (_receiptScanState.value is ReceiptScanUiState.Scanning) return
+        viewModelScope.launch {
+            _receiptScanState.value = ReceiptScanUiState.Scanning
+            try {
+                val parsed = jobsiteAi.analyzeReceiptPhoto(bitmap)
+                var createdId: Long? = null
+                if (parsed.amount > 0.0) {
+                    val current = uiState.value
+                    val activeId = current.activeProject.id
+                    val dateStr = parsed.dateLabel.takeIf {
+                        it.isNotBlank() && !it.equals("Unknown", ignoreCase = true)
+                    } ?: SimpleDateFormat("MMM d", Locale.US).format(Date())
+                    val newId = System.currentTimeMillis() + (0..999).random()
+                    val labelVendor = buildString {
+                        append(parsed.vendor)
+                        if (parsed.note.isNotBlank()) {
+                            append(" (${parsed.note.take(40)})")
+                        }
+                    }
+                    val expense = JobExpense(
+                        id = newId,
+                        vendor = labelVendor,
+                        category = parsed.category,
+                        amount = parsed.amount,
+                        dateLabel = dateStr
+                    )
+                    val updated = current.savedProjects.map { proj ->
+                        if (proj.id == activeId) proj.copy(expenses = listOf(expense) + proj.expenses) else proj
+                    }
+                    repo.saveProjects(updated, activeId)
+                    createdId = newId
+                }
+                _receiptScanState.value = ReceiptScanUiState.Success(parsed, createdId)
+            } catch (e: TimeoutCancellationException) {
+                Log.e("MastermindVM", "Receipt scan timed out", e)
+                _receiptScanState.value = ReceiptScanUiState.Error("Receipt scan timed out. Try a clearer close-up.")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("MastermindVM", "Receipt scan failed", e)
+                _receiptScanState.value = ReceiptScanUiState.Error(
+                    e.localizedMessage ?: "Could not read receipt. Try brighter lighting."
+                )
+            }
+        }
+    }
+
+    fun clearFieldInspectState() {
+        _fieldInspectState.value = FieldInspectUiState.Idle
+    }
+
+    fun runAiPreInspection(bitmap: Bitmap, phaseTag: String) {
+        if (_fieldInspectState.value is FieldInspectUiState.Inspecting) return
+        val lang = uiState.value.languageCode
+        viewModelScope.launch {
+            _fieldInspectState.value = FieldInspectUiState.Inspecting
+            try {
+                val result = jobsiteAi.inspectFieldPhoto(bitmap, phaseTag, lang)
+                _fieldInspectState.value = FieldInspectUiState.Success(result)
+            } catch (e: TimeoutCancellationException) {
+                Log.e("MastermindVM", "AI pre-inspection timed out", e)
+                _fieldInspectState.value = FieldInspectUiState.Error("Pre-inspection check timed out. Try again with steady signal.")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("MastermindVM", "AI pre-inspection failed", e)
+                _fieldInspectState.value = FieldInspectUiState.Error(
+                    e.localizedMessage ?: "Could not inspect photo."
+                )
+            }
+        }
+    }
+
+    fun saveClientSignature(base64: String) {
+        val current = uiState.value
+        val activeId = current.activeProject.id
+        val updated = current.savedProjects.map { proj ->
+            if (proj.id == activeId) proj.copy(clientSignatureBase64 = base64) else proj
+        }
+        viewModelScope.launch {
+            repo.saveProjects(updated, activeId)
+        }
+    }
+
+    fun addSafetySignOff(topicTitle: String, tradeTag: String, crewNames: String, notes: String) {
+        val current = uiState.value
+        val activeId = current.activeProject.id
+        val dateStr = SimpleDateFormat("MMM d, yyyy · h:mm a", Locale.US).format(Date())
+        val entry = SafetySignOff(
+            id = System.currentTimeMillis() + (0..999).random(),
+            topicTitle = topicTitle,
+            tradeTag = tradeTag,
+            crewNames = crewNames.trim().ifBlank { "Site Crew" },
+            dateLabel = dateStr,
+            notes = notes.trim()
+        )
+        val updated = current.savedProjects.map { proj ->
+            if (proj.id == activeId) proj.copy(safetySignOffs = listOf(entry) + proj.safetySignOffs) else proj
+        }
+        viewModelScope.launch {
+            repo.saveProjects(updated, activeId)
+        }
+    }
+
+    fun deleteSafetySignOff(signOffId: Long) {
+        val current = uiState.value
+        val activeId = current.activeProject.id
+        val updated = current.savedProjects.map { proj ->
+            if (proj.id == activeId) {
+                proj.copy(safetySignOffs = proj.safetySignOffs.filterNot { it.id == signOffId })
+            } else proj
+        }
+        viewModelScope.launch {
+            repo.saveProjects(updated, activeId)
+        }
+    }
+
+    fun addJobTimer(title: String, category: String, targetHours: Double, note: String) {
+        val current = uiState.value
+        val activeId = current.activeProject.id
+        val now = System.currentTimeMillis()
+        val entry = JobTimerEntry(
+            id = now + (0..999).random(),
+            title = title.trim().ifBlank { category },
+            category = category,
+            startedAtMillis = now,
+            targetHours = targetHours.coerceAtLeast(0.5),
+            note = note.trim()
+        )
+        val updated = current.savedProjects.map { proj ->
+            if (proj.id == activeId) proj.copy(timers = listOf(entry) + proj.timers) else proj
+        }
+        viewModelScope.launch {
+            repo.saveProjects(updated, activeId)
+        }
+    }
+
+    fun deleteJobTimer(timerId: Long) {
+        val current = uiState.value
+        val activeId = current.activeProject.id
+        val updated = current.savedProjects.map { proj ->
+            if (proj.id == activeId) {
+                proj.copy(timers = proj.timers.filterNot { it.id == timerId })
+            } else proj
+        }
+        viewModelScope.launch {
+            repo.saveProjects(updated, activeId)
+        }
+    }
+
+    fun addCrewTimeLog(crewName: String, workers: Int, hours: Double, loadedRate: Double, note: String) {
+        val current = uiState.value
+        val activeId = current.activeProject.id
+        val dateStr = SimpleDateFormat("MMM d", Locale.US).format(Date())
+        val entry = CrewTimeLog(
+            id = System.currentTimeMillis() + (0..999).random(),
+            dateLabel = dateStr,
+            crewName = crewName.trim().ifBlank { "Crew Shift" },
+            workers = workers.coerceAtLeast(1),
+            hours = hours.coerceAtLeast(0.5),
+            loadedRate = loadedRate.coerceAtLeast(0.0),
+            note = note.trim()
+        )
+        val updated = current.savedProjects.map { proj ->
+            if (proj.id == activeId) proj.copy(crewLogs = listOf(entry) + proj.crewLogs) else proj
+        }
+        viewModelScope.launch {
+            repo.saveProjects(updated, activeId)
+        }
+    }
+
+    fun deleteCrewTimeLog(logId: Long) {
+        val current = uiState.value
+        val activeId = current.activeProject.id
+        val updated = current.savedProjects.map { proj ->
+            if (proj.id == activeId) proj.copy(crewLogs = proj.crewLogs.filterNot { it.id == logId }) else proj
+        }
+        viewModelScope.launch {
+            repo.saveProjects(updated, activeId)
+        }
+    }
+
+    fun addProgressInvoice(
+        title: String,
+        milestoneType: String,
+        amount: Double,
+        dueDateLabel: String,
+        notes: String
+    ) {
+        val current = uiState.value
+        val activeId = current.activeProject.id
+        val dateStr = SimpleDateFormat("MMM d, yyyy", Locale.US).format(Date())
+        val inv = ProgressInvoice(
+            id = System.currentTimeMillis() + (0..999).random(),
+            title = title.trim().ifBlank { milestoneType },
+            milestoneType = milestoneType,
+            amount = amount.coerceAtLeast(0.0),
+            paidAmount = 0.0,
+            status = "unpaid",
+            dueDateLabel = dueDateLabel.trim().ifBlank { "Due on receipt" },
+            notes = notes.trim(),
+            createdLabel = dateStr
+        )
+        val updated = current.savedProjects.map { proj ->
+            if (proj.id == activeId) proj.copy(invoices = listOf(inv) + proj.invoices) else proj
+        }
+        viewModelScope.launch {
+            repo.saveProjects(updated, activeId)
+        }
+    }
+
+    fun cycleProgressInvoiceStatus(invoiceId: Long) {
+        val current = uiState.value
+        val activeId = current.activeProject.id
+        val updated = current.savedProjects.map { proj ->
+            if (proj.id == activeId) {
+                proj.copy(invoices = proj.invoices.map { inv ->
+                    if (inv.id == invoiceId) {
+                        when (inv.status) {
+                            "unpaid" -> inv.copy(status = "partial", paidAmount = (inv.amount * 0.5))
+                            "partial" -> inv.copy(status = "paid", paidAmount = inv.amount)
+                            else -> inv.copy(status = "unpaid", paidAmount = 0.0)
+                        }
+                    } else inv
+                })
+            } else proj
+        }
+        viewModelScope.launch {
+            repo.saveProjects(updated, activeId)
+        }
+    }
+
+    fun deleteProgressInvoice(invoiceId: Long) {
+        val current = uiState.value
+        val activeId = current.activeProject.id
+        val updated = current.savedProjects.map { proj ->
+            if (proj.id == activeId) proj.copy(invoices = proj.invoices.filterNot { it.id == invoiceId }) else proj
+        }
+        viewModelScope.launch {
+            repo.saveProjects(updated, activeId)
+        }
+    }
+
+    fun updateActiveProjectClientInfo(
+        clientName: String,
+        clientPhone: String,
+        jobAddress: String,
+        gateNote: String
+    ) {
+        val current = uiState.value
+        val activeId = current.activeProject.id
+        val updated = current.savedProjects.map { proj ->
+            if (proj.id == activeId) {
+                proj.copy(
+                    clientName = clientName,
+                    clientPhone = clientPhone,
+                    jobAddress = jobAddress,
+                    gateNote = gateNote
+                )
+            } else proj
         }
         viewModelScope.launch {
             repo.saveProjects(updated, activeId)
@@ -493,7 +1177,12 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
         val current = uiState.value
         val nextNum = current.savedProjects.size + 1
         val name = initialName.trim().ifBlank { "Job #$nextNum" }
-        val newProj = SavedProject(id = System.currentTimeMillis(), name = name, items = emptyList())
+        val newProj = SavedProject(
+            id = System.currentTimeMillis(),
+            name = name,
+            items = emptyList(),
+            housePlan = BuildHousePlanState()
+        )
         viewModelScope.launch {
             repo.saveProjects(current.savedProjects + newProj, newProj.id)
         }
@@ -556,8 +1245,9 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
         }
         viewModelScope.launch {
             repo.saveCutSheets(updated, sheet.id)
+            repo.saveWorkspaceTab(WorkspaceTab.JOB_HUB.id)
         }
-        _activeTrade.value = TradeCategory.CREW_QR
+        _activeJobHubSection.value = 1
         _expandedTools.value = _expandedTools.value + ToolId.CREW_QR
         _tradeMenuOpen.value = false
         if (banner != null) {
@@ -873,19 +1563,21 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun translateActiveCutSheet(sheetId: Long, toSpanish: Boolean) {
+        translateActiveCutSheet(sheetId, if (toSpanish) "es" else "en")
+    }
+
+    fun translateActiveCutSheet(sheetId: Long, targetLangCode: String) {
         val target = uiState.value.cutSheets.firstOrNull { it.id == sheetId } ?: return
         if (_crewTranslateBusy.value) return
+        val langOpt = Localization.SUPPORTED_LANGUAGES.firstOrNull { it.code == targetLangCode }
+        val langName = langOpt?.let { "${it.flag} ${it.nativeName}" } ?: targetLangCode.uppercase()
         viewModelScope.launch {
             _crewTranslateBusy.value = true
             _crewTranslateError.value = null
             try {
-                val translated = jobsiteAi.translateCrewCutSheet(target, toSpanish)
+                val translated = jobsiteAi.translateCrewCutSheet(target, targetLangCode)
                 updateCutSheet(translated)
-                _qrStatusBanner.value = if (toSpanish) {
-                    "🌎 Translated \"${translated.title}\" to Jobsite Spanish — QR updated!"
-                } else {
-                    "🌎 Translated \"${translated.title}\" to English — QR updated!"
-                }
+                _qrStatusBanner.value = "🌎 Translated \"${translated.title}\" to $langName — QR updated!"
             } catch (e: TimeoutCancellationException) {
                 Log.e("MastermindVM", "Crew cut-sheet translation timed out", e)
                 _crewTranslateError.value = "Translation timed out. Check signal and try again."
@@ -934,5 +1626,194 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             repo.saveProjects(updated, activeId)
         }
+    }
+
+    /* ==================== OPT-IN CLOUD CREW SYNC ==================== */
+
+    private fun observeCloudAuth() {
+        viewModelScope.launch {
+            cloudSyncManager.authStateFlow().collect { user ->
+                cloudObserverJob?.cancel()
+                cloudObserverJob = null
+                if (user == null) {
+                    _cloudSyncState.value = CloudSyncUiState()
+                } else {
+                    _cloudSyncState.value = _cloudSyncState.value.copy(
+                        signedInUid = user.uid,
+                        signedInEmail = user.email ?: user.displayName ?: "Google Account",
+                        isSigningIn = false,
+                        errorMessage = null
+                    )
+                    cloudObserverJob = launch {
+                        launch {
+                            cloudSyncManager.observeCloudProjects(user.uid)
+                                .catch { err ->
+                                    val fsErr = generateSequence(err) { it.cause }
+                                        .filterIsInstance<FirebaseFirestoreException>()
+                                        .firstOrNull()
+                                    if (fsErr == null && err is CancellationException) throw err
+                                    val root = fsErr ?: err
+                                    _cloudSyncState.value = _cloudSyncState.value.copy(
+                                        errorMessage = root.localizedMessage ?: "Failed to sync cloud jobs."
+                                    )
+                                }
+                                .collect { cloudProjs ->
+                                    _cloudSyncState.value = _cloudSyncState.value.copy(cloudProjects = cloudProjs)
+                                }
+                        }
+                        launch {
+                            cloudSyncManager.observeCloudCutSheets(user.uid)
+                                .catch { err ->
+                                    val fsErr = generateSequence(err) { it.cause }
+                                        .filterIsInstance<FirebaseFirestoreException>()
+                                        .firstOrNull()
+                                    if (fsErr == null && err is CancellationException) throw err
+                                    val root = fsErr ?: err
+                                    _cloudSyncState.value = _cloudSyncState.value.copy(
+                                        errorMessage = root.localizedMessage ?: "Failed to sync cloud cut sheets."
+                                    )
+                                }
+                                .collect { cloudSheets ->
+                                    _cloudSyncState.value = _cloudSyncState.value.copy(cloudCutSheets = cloudSheets)
+                                }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun attemptSilentCloudSignIn(context: Context) {
+        if (_cloudSyncState.value.signedInUid != null) return
+        cloudSyncManager.attemptAutoSignIn(
+            context = context,
+            onAuthSuccess = {},
+            onUnauthenticated = {},
+            scope = viewModelScope
+        )
+    }
+
+    fun signInToCloud(context: Context) {
+        _cloudSyncState.value = _cloudSyncState.value.copy(
+            isSigningIn = true,
+            errorMessage = null,
+            statusMessage = null
+        )
+        cloudSyncManager.onGoogleSignInClicked(
+            context = context,
+            onAuthSuccess = {
+                _cloudSyncState.value = _cloudSyncState.value.copy(
+                    isSigningIn = false,
+                    statusMessage = "✓ Connected to Google Cloud Sync."
+                )
+            },
+            onAuthError = { msg ->
+                _cloudSyncState.value = _cloudSyncState.value.copy(
+                    isSigningIn = false,
+                    errorMessage = msg
+                )
+            },
+            scope = viewModelScope,
+            onAuthCancelled = {
+                _cloudSyncState.value = _cloudSyncState.value.copy(isSigningIn = false)
+            }
+        )
+    }
+
+    fun signOutFromCloud(context: Context) {
+        viewModelScope.launch {
+            cloudObserverJob?.cancel()
+            cloudObserverJob = null
+            cloudSyncManager.signOut(context)
+            _cloudSyncState.value = CloudSyncUiState(
+                statusMessage = "Signed out. All jobs remain safely saved offline on this device."
+            )
+        }
+    }
+
+    fun pushLocalToCloud() {
+        val current = uiState.value
+        if (_cloudSyncState.value.signedInUid == null || _cloudSyncState.value.isSyncing) return
+        viewModelScope.launch {
+            _cloudSyncState.value = _cloudSyncState.value.copy(
+                isSyncing = true,
+                errorMessage = null,
+                statusMessage = null
+            )
+            val projRes = cloudSyncManager.pushProjectsToCloud(current.savedProjects)
+            val sheetRes = cloudSyncManager.pushCutSheetsToCloud(current.cutSheets)
+            val pCount = projRes.getOrNull()
+            val sCount = sheetRes.getOrNull()
+            if (projRes.isFailure || sheetRes.isFailure) {
+                val err = projRes.exceptionOrNull() ?: sheetRes.exceptionOrNull()
+                _cloudSyncState.value = _cloudSyncState.value.copy(
+                    isSyncing = false,
+                    errorMessage = err?.localizedMessage ?: "Cloud backup failed."
+                )
+            } else {
+                _cloudSyncState.value = _cloudSyncState.value.copy(
+                    isSyncing = false,
+                    statusMessage = "☁️ Backed up ${pCount ?: 0} job${if (pCount == 1) "" else "s"} & ${sCount ?: 0} cut sheet${if (sCount == 1) "" else "s"} to Cloud."
+                )
+            }
+        }
+    }
+
+    fun mergeCloudToLocal() {
+        val current = uiState.value
+        val cloudProjs = _cloudSyncState.value.cloudProjects
+        val cloudSheets = _cloudSyncState.value.cloudCutSheets
+        if (cloudProjs.isEmpty() && cloudSheets.isEmpty()) return
+
+        viewModelScope.launch {
+            val localProjsById = current.savedProjects.associateBy { it.id }.toMutableMap()
+            for (cp in cloudProjs) {
+                val existing = localProjsById[cp.id]
+                localProjsById[cp.id] = if (existing != null) {
+                    cp.copy(
+                        photoLog = existing.photoLog,
+                        housePlan = cp.housePlan ?: existing.housePlan,
+                        clientSignatureBase64 = cp.clientSignatureBase64.ifBlank { existing.clientSignatureBase64 },
+                        clientName = cp.clientName.ifBlank { existing.clientName },
+                        clientPhone = cp.clientPhone.ifBlank { existing.clientPhone },
+                        jobAddress = cp.jobAddress.ifBlank { existing.jobAddress },
+                        gateNote = cp.gateNote.ifBlank { existing.gateNote },
+                        invoices = cp.invoices.ifEmpty { existing.invoices },
+                        crewLogs = cp.crewLogs.ifEmpty { existing.crewLogs },
+                        safetySignOffs = cp.safetySignOffs.ifEmpty { existing.safetySignOffs },
+                        timers = cp.timers.ifEmpty { existing.timers }
+                    )
+                } else {
+                    cp
+                }
+            }
+            val mergedProjs = localProjsById.values.toList()
+            val activeProjId = if (mergedProjs.any { it.id == current.activeProjectId }) {
+                current.activeProjectId
+            } else {
+                mergedProjs.first().id
+            }
+
+            val localSheetsById = current.cutSheets.associateBy { it.id }.toMutableMap()
+            for (cs in cloudSheets) {
+                localSheetsById[cs.id] = cs
+            }
+            val mergedSheets = localSheetsById.values.sortedByDescending { it.createdAtMillis }
+            val activeSheetId = current.activeCutSheetId ?: mergedSheets.firstOrNull()?.id
+
+            repo.saveProjects(mergedProjs, activeProjId)
+            repo.saveCutSheets(mergedSheets, activeSheetId)
+
+            _cloudSyncState.value = _cloudSyncState.value.copy(
+                statusMessage = "⬇️ Merged ${cloudProjs.size} cloud job${if (cloudProjs.size == 1) "" else "s"} & ${cloudSheets.size} cut sheet${if (cloudSheets.size == 1) "" else "s"} onto this device."
+            )
+        }
+    }
+
+    fun clearCloudMessages() {
+        _cloudSyncState.value = _cloudSyncState.value.copy(
+            statusMessage = null,
+            errorMessage = null
+        )
     }
 }

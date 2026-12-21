@@ -52,8 +52,8 @@ fun ConcreteSlabTool(
     val w = TapeMeasureParser.parseOrZero(wTxt, true)
     val t = TapeMeasureParser.parseOrZero(tTxt, false)
     val yardsW = (l * w * (t / 12.0)) / 27.0 * 1.10
-    val bags80 = ceilDiv(yardsW, 0.0222)
-    val bags60 = ceilDiv(yardsW, 0.0185)
+    val bags80 = ceilDiv(yardsW, 0.60 / 27.0)
+    val bags60 = ceilDiv(yardsW, 0.45 / 27.0)
 
     val ans = if (l > 0 && w > 0 && t > 0) {
         val lbs = bags80 * 80
@@ -359,19 +359,23 @@ fun FenceRunTool(
     var depthIdx by rememberSaveable { mutableIntStateOf(0) }
 
     val styleOpts = listOf("Pre-built panels", "Pickets (5.5 in wide)")
-    val depthOpts = listOf("24 in — standard", "36 in — frost depth")
+    val depthOpts = listOf("24 in — standard", "36 in — frost depth", "42 in — MI frost (MRC R403.1.4)")
 
     val l = TapeMeasureParser.parseOrZero(lTxt, true)
     val s = TapeMeasureParser.parseOrZero(sTxt, true)
     val gap = TapeMeasureParser.parseOrZero(gapTxt, false)
     val isPanel = styleIdx == 0
-    val isFrost = depthIdx == 1
 
     val ans = if (l > 0 && s > 0) {
         val sections = ceilDiv(l, s)
         val posts = sections + 1
         val rails = sections * 2
-        val bags = posts * (if (isFrost) 4 else 2)
+        val bagsPerPost = when (depthIdx) {
+            2 -> 5
+            1 -> 4
+            else -> 2
+        }
+        val bags = posts * bagsPerPost
         val perSec = floorDiv(s * 12.0, 5.5 + gap)
         styledAnswer {
             text("For a $lTxt ft run in $sTxt ft sections: ").accent("$posts posts").text(" · ")
@@ -391,7 +395,7 @@ fun FenceRunTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
-        noteText = "Posts = one per section + 1 to close the run. Post concrete figured at two 50-lb bags per post (standard 8 in × 24 in hole) — a 36 in frost-depth hole takes 3–4 bags per post.",
+        noteText = "Posts = one per section + 1 to close the run. Post concrete: 2×50-lb bags (24 in), 4 bags (36 in frost), or 5 bags (42 in Michigan statewide frost, MRC R403.1.4).",
         onAddToBasket = onAddToBasket
     ) {
         InputRow {
@@ -572,7 +576,7 @@ fun PaverPatioTool(
     var wTxt by rememberSaveable { mutableStateOf("10") }
     var sizeIdx by rememberSaveable { mutableIntStateOf(0) }
     val sizeOpts = listOf("16×16 in patio stone", "12×12 in patio stone", "Brick paver 4×8 in")
-    val sizeVals = listOf(1.78, 0.89, 0.22)
+    val sizeVals = listOf(1.78, 1.0, 0.22)
 
     val l = TapeMeasureParser.parseOrZero(lTxt, true)
     val w = TapeMeasureParser.parseOrZero(wTxt, true)
@@ -724,28 +728,32 @@ fun DeckBuilderTool(
     var wTxt by rememberSaveable { mutableStateOf("12") }
     var hTxt by rememberSaveable { mutableStateOf("3") }
     var spaceIdx by rememberSaveable { mutableIntStateOf(0) }
+    var footingIdx by rememberSaveable { mutableIntStateOf(1) }
 
     val spaceOpts = listOf("16 in o.c.", "12 in o.c. (diagonal / composite)", "24 in o.c.")
     val spaceVals = listOf(16.0, 12.0, 24.0)
+    val footingOpts = listOf("36 in — standard frost (4 bags)", "42 in — MI frost MRC R403.1.4 (5 bags)")
 
     val l = TapeMeasureParser.parseOrZero(lTxt, true)
     val w = TapeMeasureParser.parseOrZero(wTxt, true)
     val h = TapeMeasureParser.parseOrZero(hTxt, true)
     val sp = spaceVals[spaceIdx]
+    val bagsPerHole = if (footingIdx == 1) 5 else 4
+    val footingDepthIn = if (footingIdx == 1) 42 else 36
 
     val ans = if (l > 0 && w > 0) {
         val rows = ceilDiv(w * 12.0, 5.625)
         val boards = kotlin.math.ceil(rows * 1.05).toInt()
         val joists = ceilDiv(l, sp / 12.0) + 1
         val posts = (ceilDiv(l, 6.0) + 1) * 2
-        val bags = posts * 4
+        val bags = posts * bagsPerHole
         val screws = rows * joists * 2
         val screwBox = max(1, ceilDiv(screws.toDouble(), 350.0))
         styledAnswer {
             text("Decking: ").alt("$boards boards").text(" at $lTxt ft ($rows rows + waste)")
             newline().text("• Joists: ").alt("$joists").text(" 2×8 at ${sp.toInt()} in o.c., $wTxt ft long · Ledger: ")
                 .bold("$lTxt lin ft").text(" · Beams: ").alt("${formatNumber(4 * l, 0)} lin ft").text(" (2 lines, doubled)")
-            newline().text("• Posts: ").alt("$posts").text(" 4×4 or 6×6 · Footing concrete: ").alt("$bags bags").text(" of 80 lb (4 a hole)")
+            newline().text("• Posts: ").alt("$posts").text(" 4×4 or 6×6 · Footing concrete: ").alt("$bags bags").text(" of 80 lb ($bagsPerHole a hole, $footingDepthIn in frost)")
             if (h > 2.5) {
                 val railLF = l + 2 * w
                 val bal = ceilDiv(railLF * 12.0, 5.0)
@@ -763,7 +771,7 @@ fun DeckBuilderTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
-        noteText = "5/4 decking at 5.5 in wide with a ⅛ in gap. Footings figured as 12 in holes, 36 in deep (frost). Railing figured when deck > 30 in high.",
+        noteText = "5/4 decking at 5.5 in wide with a ⅛ in gap. Footings: 12 in holes (42 in Michigan statewide frost depth per MRC R403.1.4 takes 5×80-lb bags). Railing (36 in residential) figured when deck > 30 in high.",
         onAddToBasket = onAddToBasket
     ) {
         InputRow {
@@ -773,6 +781,9 @@ fun DeckBuilderTool(
         InputRow {
             Box(Modifier.weight(1f)) { TapeMeasureField("Height above ground (ft)", hTxt, { hTxt = it }, isFeetField = true) }
             Box(Modifier.weight(1.3f)) { SelectField("Joist spacing", spaceOpts, spaceIdx, { spaceIdx = it }) }
+        }
+        InputRow {
+            Box(Modifier.weight(1f)) { SelectField("Footing frost depth", footingOpts, footingIdx, { footingIdx = it }) }
         }
         BlueprintCanvasBox(760f / 330f) {
             if (l > 0 && w > 0) {

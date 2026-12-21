@@ -28,6 +28,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,11 +52,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.example.data.FieldInspectUiState
 import com.example.model.JobPhotoEntry
+import com.example.model.Localization
 import com.example.model.ProLimits
 import com.example.model.SavedProject
 import com.example.model.ToolId
+import com.example.ui.components.LocalLanguageCode
 import com.example.ui.components.LocalProAccess
+import com.example.ui.components.PhotoMarkupDialog
 import com.example.ui.components.TapeMeasureField
 import com.example.ui.components.ToolCard
 import com.example.ui.theme.MastermindColors
@@ -81,7 +88,10 @@ fun PhotoProofLogTool(
     isSpanish: Boolean,
     activeProject: SavedProject,
     onSavePhoto: (Bitmap, String, String) -> Unit,
-    onDeletePhoto: (Long) -> Unit
+    onDeletePhoto: (Long) -> Unit,
+    fieldInspectState: FieldInspectUiState = FieldInspectUiState.Idle,
+    onRunAiPreInspect: (Bitmap, String) -> Unit = { _, _ -> },
+    onClearAiPreInspect: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val pro = LocalProAccess.current
@@ -89,16 +99,22 @@ fun PhotoProofLogTool(
 
     var phaseIdx by rememberSaveable { mutableIntStateOf(0) }
     var captionTxt by rememberSaveable { mutableStateOf("") }
+    var openRedlineOnCapture by rememberSaveable { mutableStateOf(true) }
     var pendingCameraAction by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    var markupTarget by remember { mutableStateOf<Pair<Bitmap, String>?>(null) }
 
     val atFreePhotoCap = !pro.isProUnlocked && photos.size >= ProLimits.FREE_MAX_JOB_PHOTOS
 
-    fun persistBitmap(bmp: Bitmap) {
-        val tag = PHOTO_PHASE_TAGS[phaseIdx]
-        val cap = captionTxt.trim().ifBlank { "$tag inspection proof" }
-        onSavePhoto(bmp, tag, cap)
-        captionTxt = ""
+    fun handleCapturedBitmap(bmp: Bitmap) {
+        if (openRedlineOnCapture) {
+            markupTarget = bmp to captionTxt.trim()
+        } else {
+            val tag = PHOTO_PHASE_TAGS[phaseIdx]
+            val cap = captionTxt.trim().ifBlank { "$tag inspection proof" }
+            onSavePhoto(bmp, tag, cap)
+            captionTxt = ""
+        }
         errorMsg = null
     }
 
@@ -106,7 +122,7 @@ fun PhotoProofLogTool(
         contract = ActivityResultContracts.TakePicturePreview()
     ) { bmp: Bitmap? ->
         if (bmp != null) {
-            persistBitmap(bmp)
+            handleCapturedBitmap(bmp)
         }
     }
 
@@ -131,20 +147,36 @@ fun PhotoProofLogTool(
         if (uri != null) {
             val bmp = decodeProofBitmap(context, uri, 1080)
             if (bmp != null) {
-                persistBitmap(bmp)
+                handleCapturedBitmap(bmp)
             } else {
                 errorMsg = "Could not load selected image."
             }
         }
     }
 
+    markupTarget?.let { (srcBmp, initialCap) ->
+        PhotoMarkupDialog(
+            sourceBitmap = srcBmp,
+            initialCaption = initialCap,
+            onSaveAnnotatedBitmap = { annotated, stampCaption ->
+                val tag = PHOTO_PHASE_TAGS[phaseIdx]
+                val finalCap = stampCaption.ifBlank { captionTxt.trim().ifBlank { "$tag inspection proof" } }
+                onSavePhoto(annotated, tag, finalCap)
+                captionTxt = ""
+                markupTarget = null
+            },
+            onDismiss = { markupTarget = null }
+        )
+    }
+
+    val langCode = LocalLanguageCode.current
     ToolCard(
         tool = ToolId.JOB_PHOTO_LOG,
         isExpanded = expanded,
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = null,
-        noteText = "Proof before walls get closed up or concrete pours. Saved locally per job with timestamps — never lose pre-cover proof.",
+        noteText = "Proof before walls get closed up or concrete pours. Redline callouts with your finger or run an AI Pre-Inspect check before calling the city inspector.",
         onAddToBasket = null
     ) {
         Text(
@@ -189,7 +221,29 @@ fun PhotoProofLogTool(
             onValueChange = { captionTxt = it },
             modifier = Modifier.fillMaxWidth()
         )
-        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { openRedlineOnCapture = !openRedlineOnCapture }
+                .padding(vertical = 4.dp)
+        ) {
+            Checkbox(
+                checked = openRedlineOnCapture,
+                onCheckedChange = { openRedlineOnCapture = it },
+                colors = CheckboxDefaults.colors(
+                    checkedColor = MastermindColors.Accent,
+                    checkmarkColor = MastermindColors.AccentDarkInk
+                )
+            )
+            Text(
+                text = Localization.ui("REDLINE_AUTO_TOGGLE", langCode),
+                color = MastermindColors.Ink,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+        Spacer(modifier = Modifier.height(6.dp))
 
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -255,6 +309,100 @@ fun PhotoProofLogTool(
             Text(errorMsg!!, color = MastermindColors.CoralError, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
 
+        // AI Pre-Inspection Verdict Card
+        when (fieldInspectState) {
+            FieldInspectUiState.Idle -> Unit
+            FieldInspectUiState.Inspecting -> {
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    color = MastermindColors.InputBg,
+                    border = BorderStroke(1.dp, MastermindColors.Accent)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.defaultMinSize(minWidth = 22.dp, minHeight = 22.dp), color = MastermindColors.Accent, strokeWidth = 2.5.dp)
+                        Text("🤖 Running IRC/NEC pre-inspection review on your photo…", color = MastermindColors.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+            is FieldInspectUiState.Error -> {
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    color = MastermindColors.InputBg,
+                    border = BorderStroke(1.dp, MastermindColors.CoralError)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(fieldInspectState.message, color = MastermindColors.CoralError, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
+                        OutlinedButton(onClick = onClearAiPreInspect, modifier = Modifier.defaultMinSize(minHeight = 40.dp)) {
+                            Text("Dismiss", fontSize = 11.5.sp)
+                        }
+                    }
+                }
+            }
+            is FieldInspectUiState.Success -> {
+                val res = fieldInspectState.result
+                val badgeColor = when (res.overallStatus) {
+                    "PASS_LOOKS_GOOD" -> MastermindColors.Accent2
+                    "RED_FLAG_FIX_FIRST" -> MastermindColors.CoralError
+                    else -> MastermindColors.Accent
+                }
+                val badgeText = when (res.overallStatus) {
+                    "PASS_LOOKS_GOOD" -> "✅ LOOKS READY FOR INSPECTION"
+                    "RED_FLAG_FIX_FIRST" -> "🚩 RED FLAGS — FIX BEFORE INSPECTOR"
+                    else -> "⚠️ DOUBLE-CHECK ITEMS BEFORE CALLING"
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("photo_ai_inspect_result"),
+                    shape = RoundedCornerShape(11.dp),
+                    color = MastermindColors.InputBg,
+                    border = BorderStroke(1.5.dp, badgeColor)
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(badgeText, color = badgeColor, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
+                            OutlinedButton(onClick = onClearAiPreInspect, modifier = Modifier.defaultMinSize(minHeight = 36.dp)) {
+                                Text("✕", fontSize = 12.sp)
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(res.summary, color = MastermindColors.Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        if (res.flags.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text("Verify / Watch For:", color = MastermindColors.Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            res.flags.forEach { flag ->
+                                Text("• $flag", color = MastermindColors.Ink, fontSize = 12.5.sp, lineHeight = 17.sp)
+                            }
+                        }
+                        if (res.passedItems.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text("Looks Good:", color = MastermindColors.Accent2, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            res.passedItems.forEach { ok ->
+                                Text("✓ $ok", color = MastermindColors.Muted, fontSize = 12.sp, lineHeight = 17.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if (photos.isEmpty()) {
             Spacer(modifier = Modifier.height(10.dp))
             Text(
@@ -310,6 +458,32 @@ fun PhotoProofLogTool(
                                     .clip(RoundedCornerShape(9.dp))
                                     .border(1.dp, MastermindColors.Line, RoundedCornerShape(9.dp))
                             )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = { onRunAiPreInspect(bmp, entry.phaseTag) },
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(1.dp, MastermindColors.Accent),
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("photo_ai_inspect_btn")
+                                ) {
+                                    Text(Localization.ui("AI_PRE_INSPECT", langCode), color = MastermindColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                                OutlinedButton(
+                                    onClick = { markupTarget = bmp to entry.caption },
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(1.dp, MastermindColors.Accent2),
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("photo_redline_copy_btn")
+                                ) {
+                                    Text(Localization.ui("REDLINE_COPY", langCode), color = MastermindColors.Accent2, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(entry.caption, color = MastermindColors.Ink, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
@@ -385,7 +559,7 @@ object JobPhotoStorage {
     }
 }
 
-private fun decodeProofBitmap(context: Context, uri: Uri, maxDim: Int): Bitmap? {
+internal fun decodeProofBitmap(context: Context, uri: Uri, maxDim: Int): Bitmap? {
     return runCatching {
         val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, boundsOpts) }

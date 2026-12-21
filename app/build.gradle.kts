@@ -80,6 +80,14 @@ dependencies {
     implementation(libs.play.billing.ktx)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.ai)
+    implementation(libs.firebase.firestore)
+    implementation("com.google.firebase:firebase-auth") {
+        version { strictly("24.0.1") }
+    }
     implementation(libs.firebase.appcheck.recaptcha)
     implementation(libs.firebase.appcheck.debug)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
+    testImplementation(libs.junit)
 }

@@ -58,6 +58,7 @@ import com.example.model.TapeMeasureParser
 import com.example.model.ToolId
 import com.example.model.ceilDiv
 import com.example.model.formatInt
+import com.example.ui.components.LocalLanguageCode
 import com.example.model.formatNumber
 import com.example.ui.components.AnswerDisplay
 import com.example.ui.components.BlueprintCanvasBox
@@ -65,6 +66,7 @@ import com.example.ui.components.BlueprintZoomDialog
 import com.example.ui.components.InputRow
 import com.example.ui.components.LocalProAccess
 import com.example.ui.components.LocalSendCutSheetToCrewQr
+import com.example.ui.components.LocalSyncTakeoffToProject
 import com.example.ui.components.SelectField
 import com.example.ui.components.TapeMeasureField
 import com.example.ui.components.ToolCard
@@ -82,7 +84,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 // Colors for native Canvas drawing (shared between Compose live view & PDF print export)
-private object BpPaintColors {
+internal object BpPaintColors {
     val amber = android.graphics.Color.parseColor("#E8A33D")
     val amberSoft = android.graphics.Color.argb(46, 232, 163, 61)
     val amberGrid = android.graphics.Color.argb(102, 232, 163, 61)
@@ -99,7 +101,7 @@ private object BpPaintColors {
     val bg = android.graphics.Color.parseColor("#14161A")
 }
 
-private fun strokePaint(color: Int, width: Float = 3f, dashed: Boolean = false): Paint =
+internal fun strokePaint(color: Int, width: Float = 3f, dashed: Boolean = false): Paint =
     Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.color = color
         style = Paint.Style.STROKE
@@ -107,13 +109,13 @@ private fun strokePaint(color: Int, width: Float = 3f, dashed: Boolean = false):
         if (dashed) pathEffect = DashPathEffect(floatArrayOf(10f, 7f), 0f)
     }
 
-private fun fillPaint(color: Int): Paint =
+internal fun fillPaint(color: Int): Paint =
     Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.color = color
         style = Paint.Style.FILL
     }
 
-private fun textPaint(color: Int, size: Float, bold: Boolean = true, align: Paint.Align = Paint.Align.CENTER): Paint =
+internal fun textPaint(color: Int, size: Float, bold: Boolean = true, align: Paint.Align = Paint.Align.CENTER): Paint =
     Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.color = color
         textSize = size
@@ -122,7 +124,7 @@ private fun textPaint(color: Int, size: Float, bold: Boolean = true, align: Pain
     }
 
 @Composable
-private fun NativeBlueprintCanvas(
+internal fun NativeBlueprintCanvas(
     aspectRatio: Float,
     zoomTitle: String? = null,
     drawBlock: (Canvas) -> Unit
@@ -185,7 +187,7 @@ private fun NativeBlueprintCanvas(
 }
 
 @Composable
-private fun PacketSurface(
+internal fun PacketSurface(
     title: String,
     subtitle: String,
     rows: List<Pair<String, String>>,
@@ -644,7 +646,39 @@ fun BlueprintPoleBuildingTool(
 
         AnswerDisplay(ans)
 
-        Spacer(modifier = Modifier.height(14.dp))
+        val poleSync = LocalSyncTakeoffToProject.current
+        val poleSheet = androidx.compose.runtime.remember(data) {
+            val now = System.currentTimeMillis()
+            CrewCutSheet(
+                id = now,
+                title = "${l.toInt()}×${w.toInt()} Pole Building",
+                sourceTool = "Blueprint Studio — Pole Building",
+                material = "Posts ${data.postLen}' · ${data.trusses} trusses · ${data.roofPanels} roof panels",
+                instructions = "Bay spacing ${sp.toInt()} ft OC. Set posts plumb, level girts at 24\" OC, purlins 24\" OC. Front door ${doorTxt} ft centered.",
+                cuts = listOf(
+                    CutItem(now + 1, "6×6 Pressure-Treated Posts", "${data.postLen} ft (set 4' deep)", data.posts, "90° Square", "Check frost depth"),
+                    CutItem(now + 2, "Wall Girts (2×6×${sp.toInt()}')", "${sp.toInt()} ft bays", data.girtBoards, "90° Square", "24 in OC rows"),
+                    CutItem(now + 3, "Roof Purlins (2×4×${sp.toInt()}')", "${sp.toInt()} ft", data.purlinBoards, "90° Square", "24 in OC"),
+                    CutItem(now + 4, "Roof Metal Panels", "${formatNumber(slopeLen, 1)} ft slope", data.roofPanels, "Check Spec", "Overlap 1 rib")
+                )
+            )
+        }
+        if (valid && poleSync != null) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Button(
+                onClick = { poleSync("${l.toInt()}×${w.toInt()} Pole Building", packetRows.take(6), poleSheet) },
+                modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 50.dp),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MastermindColors.Accent,
+                    contentColor = MastermindColors.AccentDarkInk
+                )
+            ) {
+                Text("🧺 Sync Pole Building → Basket & Cut List", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
         Button(
             onClick = { if (valid) showPacket = !showPacket },
             modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp),
@@ -654,7 +688,7 @@ fun BlueprintPoleBuildingTool(
                 contentColor = MastermindColors.Accent2DarkInk
             )
         ) {
-            Text(Localization.btn("📋 GENERATE FULL BLUEPRINT PACKET", isSpanish), fontWeight = FontWeight.ExtraBold, fontSize = 15.5.sp)
+            Text(Localization.btn("📋 GENERATE FULL BLUEPRINT PACKET", LocalLanguageCode.current), fontWeight = FontWeight.ExtraBold, fontSize = 15.5.sp)
         }
 
         AnimatedVisibility(visible = showPacket && valid) {
@@ -662,22 +696,6 @@ fun BlueprintPoleBuildingTool(
             val sub = "Eaves $hTxt ft · Ridge ${formatNumber(ridge, 1)} ft · Roof $pitchTxt/12 · Posts at ${sp.toInt()} ft" +
                 (if (door > 0) " · Front door $doorTxt ft" else "") +
                 " · Generated $today with My Mastermind"
-            val poleSheet = androidx.compose.runtime.remember(data, sub) {
-                val now = System.currentTimeMillis()
-                CrewCutSheet(
-                    id = now,
-                    title = "${l.toInt()}×${w.toInt()} Pole Building",
-                    sourceTool = "Blueprint Studio — Pole Building",
-                    material = "Posts ${data.postLen}' · ${data.trusses} trusses · ${data.roofPanels} roof panels",
-                    instructions = "Bay spacing ${sp.toInt()} ft OC. Set posts plumb, level girts at 24\" OC, purlins 24\" OC. Front door ${doorTxt} ft centered.",
-                    cuts = listOf(
-                        CutItem(now + 1, "6×6 Pressure-Treated Posts", "${data.postLen} ft (set 4' deep)", data.posts, "90° Square", "Check frost depth"),
-                        CutItem(now + 2, "Wall Girts (2×6×12')", "12 ft bays", data.girtBoards, "90° Square", "24 in OC rows"),
-                        CutItem(now + 3, "Roof Purlins (2×4×12')", "12 ft", data.purlinBoards, "90° Square", "24 in OC"),
-                        CutItem(now + 4, "Roof Metal Panels", "${formatNumber(slopeLen, 1)} ft slope", data.roofPanels, "Check Spec", "Overlap 1 rib")
-                    )
-                )
-            }
             PacketSurface(
                 title = "BLUEPRINT PACKET — ${l.toInt()}×${w.toInt()} Pole Building",
                 subtitle = sub,
@@ -713,449 +731,6 @@ fun BlueprintPoleBuildingTool(
                     "Front Elevation" to ((760f / 360f) to { c -> drawPoleFront(c, data) }),
                     "Side Elevation" to ((760f / 330f) to { c -> drawPoleSide(c, data) }),
                     "Roof Plan" to ((760f / 330f) to { c -> drawPoleRoof(c, data) })
-                )
-            )
-        }
-    }
-}
-
-/* ==================== 2. HOUSE BLUEPRINT STUDIO ==================== */
-
-private data class HouseBpData(
-    val L: Double, val W: Double, val stories: Int, val ceilH: Double, val wallH: Double,
-    val pitch: Double, val roof: String, val win: Int, val door: Int,
-    val rise: Double, val slopeLen: Double, val roofArea: Double,
-    val lotL: Double, val lotW: Double, val setF: Double,
-    val rows: List<Pair<String, String>>
-)
-
-private fun drawHousePlan(c: Canvas, d: HouseBpData) {
-    val s = min(620f / d.L.toFloat(), 290f / d.W.toFloat())
-    val w = d.L.toFloat() * s
-    val h = d.W.toFloat() * s
-    val x = (760f - w) / 2f
-    val y = 44f
-    c.drawRect(x, y, x + w, y + h, strokePaint(BpPaintColors.amber, 3f))
-    val pWall = strokePaint(BpPaintColors.muted, 2f)
-    c.drawLine(x + w * 0.55f, y, x + w * 0.55f, y + h * 0.52f, pWall)
-    c.drawLine(x + w * 0.55f, y + h * 0.52f, x + w, y + h * 0.52f, pWall)
-    c.drawLine(x + w * 0.55f, y + h * 0.52f, x + w * 0.55f, y + h, pWall)
-    c.drawLine(x + w * 0.78f, y + h * 0.52f, x + w * 0.78f, y + h, pWall)
-    val pRoom = textPaint(BpPaintColors.ink, 15f)
-    c.drawText("LIVING", x + w * 0.27f, y + h * 0.30f, pRoom)
-    c.drawText("KITCHEN", x + w * 0.27f, y + h * 0.72f, pRoom)
-    c.drawText("BED 1", x + w * 0.77f, y + h * 0.28f, pRoom)
-    c.drawText("BED 2", x + w * 0.66f, y + h * 0.78f, pRoom)
-    c.drawText("BATH", x + w * 0.89f, y + h * 0.78f, pRoom)
-    c.drawLine(x + w * 0.22f, y + h, x + w * 0.34f, y + h, strokePaint(BpPaintColors.green, 4f))
-    c.drawText("entry", x + w * 0.28f, y + h + 30f, textPaint(BpPaintColors.green, 14f))
-    val nw = max(1, ceilDiv(d.win.toDouble(), 2.0))
-    val pBlue = strokePaint(BpPaintColors.blue, 4f)
-    for (i in 0 until nw) {
-        val px = (i + 1) * (w / (nw + 1))
-        c.drawLine(x + px - 9f, y, x + px + 9f, y, pBlue)
-    }
-    val pDim = textPaint(BpPaintColors.ink, 17f)
-    c.drawText("${d.L.toInt()} ft", x + w / 2f, y - 16f, pDim)
-    c.save()
-    c.translate(x - 18f, y + h / 2f)
-    c.rotate(-90f)
-    c.drawText("${d.W.toInt()} ft", 0f, 0f, pDim)
-    c.restore()
-    c.drawText("schematic layout for scale — blue ticks are windows, green is the entry", 380f, 416f, textPaint(BpPaintColors.muted, 14f, false))
-}
-
-private fun drawHouseElev(c: Canvas, d: HouseBpData, lenFt: Double, isEnd: Boolean, drawDoor: Boolean) {
-    val sc = min(600f / lenFt.toFloat(), 200f / d.wallH.toFloat())
-    val w2 = lenFt.toFloat() * sc
-    val h2 = d.wallH.toFloat() * sc
-    val gy = 300f
-    val x2 = (760f - w2) / 2f
-    val top = gy - h2
-    c.drawLine(30f, gy, 730f, gy, strokePaint(BpPaintColors.muted, 2f))
-    val pAmber = strokePaint(BpPaintColors.amber, 3f)
-    c.drawRect(x2, top, x2 + w2, top + h2, pAmber)
-    val pStory = strokePaint(BpPaintColors.amberGrid, 1f)
-    for (st in 1 until d.stories) {
-        val ly = top + (d.ceilH.toFloat() * sc) * st
-        c.drawLine(x2, ly, x2 + w2, ly, pStory)
-    }
-    val rH = (if (isEnd) d.rise.toFloat() else d.rise.toFloat() * 0.45f) * sc
-    val roofPath = Path()
-    if (isEnd && d.roof == "gable") {
-        roofPath.moveTo(x2 - 12f, top)
-        roofPath.lineTo(x2 + w2 / 2f, top - rH)
-        roofPath.lineTo(x2 + w2 + 12f, top)
-    } else if (isEnd) {
-        roofPath.moveTo(x2 - 12f, top)
-        roofPath.lineTo(x2 + w2 * 0.18f, top - rH)
-        roofPath.lineTo(x2 + w2 * 0.82f, top - rH)
-        roofPath.lineTo(x2 + w2 + 12f, top)
-    } else {
-        roofPath.moveTo(x2 - 12f, top)
-        roofPath.lineTo(x2 + w2 + 12f, top - min(rH, h2 * 0.4f))
-        roofPath.lineTo(x2 + w2 + 12f, top)
-        roofPath.close()
-    }
-    c.drawPath(roofPath, pAmber)
-    val nw = if (isEnd) max(1, (d.win / 6.0).roundToInt()) else max(1, (d.win / 3.0).roundToInt())
-    val pWinFill = fillPaint(BpPaintColors.blueSoft)
-    val pWinStroke = strokePaint(BpPaintColors.blue, 2f)
-    for (st in 0 until d.stories) {
-        val wy = gy - (st + 0.35f) * (d.ceilH.toFloat() * sc) - 26f
-        for (i in 0 until nw) {
-            val wx = x2 + (i + 1) * (w2 / (nw + 1)) - 16f
-            c.drawRect(wx, wy, wx + 32f, wy + 44f, pWinFill)
-            c.drawRect(wx, wy, wx + 32f, wy + 44f, pWinStroke)
-        }
-    }
-    if (drawDoor) {
-        c.drawRect(x2 + w2 / 2f - 20f, 300f - 84f, x2 + w2 / 2f + 20f, 300f, fillPaint(BpPaintColors.greenSoft))
-        c.drawRect(x2 + w2 / 2f - 20f, 300f - 84f, x2 + w2 / 2f + 20f, 300f, strokePaint(BpPaintColors.green, 2f))
-    }
-    val ridgeNote = if (isEnd) " · ridge ≈ ${formatNumber(d.wallH + d.rise, 1)} ft" else ""
-    c.drawText("${lenFt.toInt()} ft wide · walls ${d.wallH.toInt()} ft$ridgeNote", 380f, 336f, textPaint(BpPaintColors.ink, 16f))
-}
-
-private fun drawHouseRoof(c: Canvas, d: HouseBpData) {
-    val s = min(620f / d.L.toFloat(), 220f / d.W.toFloat())
-    val w = d.L.toFloat() * s
-    val h = d.W.toFloat() * s
-    val x = (760f - w) / 2f
-    val y = 40f
-    c.drawRect(x, y, x + w, y + h, strokePaint(BpPaintColors.amber, 3f))
-    val pLine = strokePaint(BpPaintColors.amber, 2f)
-    if (d.roof == "gable") {
-        c.drawLine(x, y + h / 2f, x + w, y + h / 2f, pLine)
-    } else {
-        val inset = h / 2f
-        c.drawLine(x + inset, y + h / 2f, x + w - inset, y + h / 2f, pLine)
-        c.drawLine(x, y, x + inset, y + h / 2f, pLine)
-        c.drawLine(x + inset, y + h / 2f, x, y + h, pLine)
-        c.drawLine(x + w, y, x + w - inset, y + h / 2f, pLine)
-        c.drawLine(x + w - inset, y + h / 2f, x + w, y + h, pLine)
-    }
-    c.drawText(
-        "${d.roof} roof · slope length ${formatNumber(d.slopeLen, 1)} ft · ${formatNumber(d.roofArea, 0)} sq ft",
-        380f, y + h + 30f, textPaint(BpPaintColors.ink, 16f)
-    )
-}
-
-private fun drawHouseSite(c: Canvas, d: HouseBpData) {
-    val s = min(660f / d.lotL.toFloat(), 300f / d.lotW.toFloat())
-    val w = d.lotL.toFloat() * s
-    val h = d.lotW.toFloat() * s
-    val x = (760f - w) / 2f
-    val y = 30f
-    c.drawRect(x, y, x + w, y + h, strokePaint(BpPaintColors.muted, 2f))
-    val si = 10f * s
-    val sf2 = d.setF.toFloat() * s
-    val sr = 25f * s
-    c.drawRect(x + si, y + sr, x + w - si, y + h - sf2, strokePaint(BpPaintColors.amberGrid, 2f, dashed = true))
-    val hw = d.L.toFloat() * s
-    val hh = d.W.toFloat() * s
-    val hx = x + (w - hw) / 2f
-    val hy = y + h - sf2 - hh
-    c.drawRect(hx, hy, hx + hw, hy + hh, fillPaint(BpPaintColors.amberSoft))
-    c.drawRect(hx, hy, hx + hw, hy + hh, strokePaint(BpPaintColors.amber, 3f))
-    c.drawText("HOUSE ${d.L.toInt()}×${d.W.toInt()}", hx + hw / 2f, hy + hh / 2f + 5f, textPaint(BpPaintColors.ink, 16f))
-    c.drawText("dashed = buildable area inside setbacks (front ${d.setF.toInt()} ft · sides 10 ft · rear 25 ft)", 380f, y + h + 26f, textPaint(BpPaintColors.muted, 13.5f, false))
-    c.drawText("— STREET —", 380f, y + h + 52f, textPaint(BpPaintColors.ink, 17f))
-    c.drawText("N ↑", x + w - 16f, y - 10f, textPaint(BpPaintColors.ink, 16f))
-}
-
-private fun drawHouseFound(c: Canvas, d: HouseBpData) {
-    val s = min(620f / d.L.toFloat(), 270f / d.W.toFloat())
-    val w = d.L.toFloat() * s
-    val h = d.W.toFloat() * s
-    val x = (760f - w) / 2f
-    val y = 36f
-    c.drawRect(x, y, x + w, y + h, strokePaint(BpPaintColors.amber, 3f))
-    c.drawRect(x + 9f, y + 9f, x + w - 9f, y + h - 9f, strokePaint(BpPaintColors.amberGrid, 2f))
-    val pHatch = strokePaint(BpPaintColors.mutedSoft, 1f)
-    var px = x + 14f
-    while (px < x + w - 10f) {
-        c.drawLine(px, y + h - 9f, px + 10f, y + 9f, pHatch)
-        px += 18f
-    }
-    val pInk = textPaint(BpPaintColors.ink, 15.5f)
-    c.drawText("outer line = footing edge (16 in) · inner line = 8 in wall · slab inside", 380f, y + h + 28f, pInk)
-    c.drawText("${d.L.toInt()} ft", x + w / 2f, y - 14f, pInk)
-}
-
-private fun drawHouseSection(c: Canvas, d: HouseBpData) {
-    val gy = 320f
-    val sc = min(420f / d.W.toFloat(), 210f / (d.wallH + d.rise).toFloat())
-    val wPx = d.W.toFloat() * sc
-    val x0 = (760f - wPx) / 2f
-    val wallPx = d.wallH.toFloat() * sc
-    val risePx = d.rise.toFloat() * sc
-    c.drawLine(40f, gy, 720f, gy, strokePaint(BpPaintColors.muted, 2f))
-    c.drawRect(x0 + wPx / 2f - 34f, gy, x0 + wPx / 2f + 34f, gy + 30f, fillPaint(BpPaintColors.brown))
-    val pAmber = strokePaint(BpPaintColors.amber, 3f)
-    val wallPath = Path().apply {
-        moveTo(x0, gy)
-        lineTo(x0, gy - wallPx)
-        lineTo(x0 + wPx, gy - wallPx)
-        lineTo(x0 + wPx, gy)
-    }
-    c.drawPath(wallPath, pAmber)
-    c.drawLine(x0, gy - 4f, x0 + wPx, gy - 4f, pAmber)
-    val roofPath = Path()
-    if (d.roof == "gable") {
-        roofPath.moveTo(x0 - 12f, gy - wallPx)
-        roofPath.lineTo(x0 + wPx / 2f, gy - wallPx - risePx)
-        roofPath.lineTo(x0 + wPx + 12f, gy - wallPx)
-    } else {
-        roofPath.moveTo(x0 - 12f, gy - wallPx)
-        roofPath.lineTo(x0 + wPx * 0.2f, gy - wallPx - risePx)
-        roofPath.lineTo(x0 + wPx * 0.8f, gy - wallPx - risePx)
-        roofPath.lineTo(x0 + wPx + 12f, gy - wallPx)
-    }
-    c.drawPath(roofPath, pAmber)
-    val pFloor = strokePaint(BpPaintColors.amberGrid, 1f)
-    for (st in 1 until d.stories) {
-        val ly = gy - (d.ceilH.toFloat() * sc) * st
-        c.drawLine(x0, ly, x0 + wPx, ly, pFloor)
-    }
-    val pLeft = textPaint(BpPaintColors.ink, 14f, true, Paint.Align.LEFT)
-    c.drawText("ridge ≈ ${formatNumber(d.wallH + d.rise, 1)} ft", x0 + wPx + 18f, gy - wallPx - risePx + 4f, pLeft)
-    c.drawText("walls ${d.wallH.toInt()} ft", x0 + wPx + 18f, gy - wallPx / 2f, pLeft)
-    c.drawText("slab 4 in on grade", x0 + wPx + 18f, gy - 2f, pLeft)
-    c.drawText("footing — below frost", x0 + wPx + 18f, gy + 22f, pLeft)
-    c.drawText("cut through the ${d.W.toInt()} ft width", 380f, 386f, textPaint(BpPaintColors.ink, 15f))
-}
-
-@Composable
-fun BlueprintHouseTool(
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    isSpanish: Boolean
-) {
-    val context = LocalContext.current
-    val pro = LocalProAccess.current
-    var lTxt by rememberSaveable { mutableStateOf("40") }
-    var wTxt by rememberSaveable { mutableStateOf("28") }
-    var storiesIdx by rememberSaveable { mutableIntStateOf(0) }
-    var ceilTxt by rememberSaveable { mutableStateOf("9") }
-    var pitchTxt by rememberSaveable { mutableStateOf("6") }
-    var roofIdx by rememberSaveable { mutableIntStateOf(0) }
-    var winTxt by rememberSaveable { mutableStateOf("12") }
-    var doorTxt by rememberSaveable { mutableStateOf("2") }
-    var lotLTxt by rememberSaveable { mutableStateOf("120") }
-    var lotWTxt by rememberSaveable { mutableStateOf("80") }
-    var setFTxt by rememberSaveable { mutableStateOf("25") }
-    var showPacket by rememberSaveable { mutableStateOf(false) }
-
-    val storiesOpts = listOf("1 story", "2 stories")
-    val roofOpts = listOf("Gable", "Hip")
-
-    val l = TapeMeasureParser.parseOrZero(lTxt, true)
-    val w = TapeMeasureParser.parseOrZero(wTxt, true)
-    val stories = storiesIdx + 1
-    val ceilH = max(1.0, TapeMeasureParser.parseOrZero(ceilTxt, true))
-    val pitch = TapeMeasureParser.parseOrZero(pitchTxt, false)
-    val roof = if (roofIdx == 0) "gable" else "hip"
-    val win = TapeMeasureParser.parseOrZero(winTxt, false).toInt()
-    val door = TapeMeasureParser.parseOrZero(doorTxt, false).toInt()
-    val lotL = max(10.0, TapeMeasureParser.parseOrZero(lotLTxt, true))
-    val lotW = max(10.0, TapeMeasureParser.parseOrZero(lotWTxt, true))
-    val setF = TapeMeasureParser.parseOrZero(setFTxt, true)
-
-    val valid = l > 0 && w > 0
-    val wallH = stories * ceilH
-    val p = 2.0 * (l + w)
-    val sf = sqrt(1.0 + (pitch / 12.0) * (pitch / 12.0))
-    val rise = (w / 2.0) * (pitch / 12.0)
-    val gableArea = if (roof == "gable") w * rise else 0.0
-    val gross = p * wallH + gableArea
-    val open = win * 15.0 + door * 21.0
-    val net = max(0.0, gross - open)
-    val studsPerStory = ceilDiv(p, 16.0 / 12.0) + 8
-    val studs = studsPerStory * stories + (win + door) * 2
-    val plates = p * 3.0 * stories
-    val partLF = (l + w) * 2.2 * stories
-    val partStuds = ceilDiv(partLF, 16.0 / 12.0) * stories
-    val sheath = ceilDiv(gross * 1.08, 32.0)
-    val wrap = max(1, ceilDiv(gross, 850.0))
-    val slopeLen = (w / 2.0 + 1.0) * sf
-    val roofArea = (l + 2.0) * slopeLen * 2.0
-    val squares = roofArea / 100.0
-    val bundles = ceilDiv(squares * 1.10 * 3.0, 1.0)
-    val under = max(1, ceilDiv(roofArea, 900.0))
-    val pairs = ceilDiv(l, 16.0 / 12.0) + 1
-    val rafterStock = ceilDiv(slopeLen, 2.0) * 2
-    val floorsUp = stories - 1
-    val joistsF = if (floorsUp > 0) (ceilDiv(l, 16.0 / 12.0) + 1) * floorsUp else 0
-    val subSheets = if (floorsUp > 0) ceilDiv(l * w * 1.05, 32.0) * floorsUp else 0
-    val slab = (l * w * (4.0 / 12.0)) / 27.0 * 1.10
-    val footing = p * 0.033 * 1.10
-    val sidingSq = net / 100.0
-    val battRolls = ceilDiv(net, 40.0)
-    val atticBags = ceilDiv(l * w, 23.0)
-    val dryArea = p * wallH + partLF * wallH * 2.0 + l * w * stories
-    val drySheets = ceilDiv(dryArea * 1.10, 32.0)
-    val floorSq = l * w * stories * 1.10
-    val paintGal = ceilDiv((p * wallH + partLF * wallH * 2.0) * 2.0, 350.0)
-
-    val rows = listOf(
-        "Foundation — slab 4 in" to "${formatNumber(slab, 1)} cu yd concrete",
-        "Foundation — perimeter footing" to "${formatNumber(footing, 1)} cu yd concrete",
-        "Wall studs 2×4/2×6, 16 in o.c." to "$studs studs + $partStuds partition studs",
-        "Plates (top + bottom)" to "${formatNumber(plates, 0)} lin ft",
-        "Wall sheathing 4×8" to "$sheath sheets",
-        "House wrap 9×100" to "$wrap rolls",
-        "Rafters" to "${pairs * 2} at $rafterStock ft · ridge ${l.toInt()} lin ft",
-        "Roofing" to "${formatNumber(squares, 1)} squares · $bundles bundles · $under underlayment rolls",
-        "Siding" to "${formatNumber(sidingSq, 1)} squares (net of openings)",
-        "Insulation — wall batts" to "$battRolls rolls · attic blown-in $atticBags bags (R-38)",
-        "Floor systems (upper floors)" to (if (floorsUp > 0) "$joistsF joists · $subSheets subfloor sheets" else "none — slab on grade"),
-        "Drywall 4×8" to "$drySheets sheets",
-        "Flooring" to "${formatNumber(floorSq, 0)} sq ft with waste",
-        "Paint (2 coats, walls)" to "$paintGal gallons",
-        "Windows / exterior doors" to "$win windows · $door doors (order counts)"
-    )
-
-    val d = HouseBpData(l, w, stories, ceilH, wallH, pitch, roof, win, door, rise, slopeLen, roofArea, lotL, lotW, setF, rows)
-
-    val ans = if (valid) {
-        styledAnswer {
-            bold("Whole-house rollup — $lTxt×$wTxt ft, $stories stor${if (stories > 1) "ies" else "y"}, $pitchTxt/12 $roof roof:")
-            rows.forEach { (k, v) ->
-                newline().text("• $k: ").alt(v)
-            }
-        }
-    } else styledAnswer { text("Enter the house size.") }
-
-    ToolCard(
-        tool = ToolId.BLUEPRINT_HOUSE,
-        isExpanded = expanded,
-        onToggleExpand = onToggle,
-        isSpanish = isSpanish,
-        answerPlain = ans.plain,
-        noteText = "Rollup assumptions: slab-on-grade with perimeter footing, studs at 16 in o.c., openings at 15 sq ft/window and 21/door.",
-        onAddToBasket = null
-    ) {
-        InputRow {
-            Box(Modifier.weight(1f)) { TapeMeasureField("Length (ft)", lTxt, { lTxt = it }, isFeetField = true) }
-            Box(Modifier.weight(1f)) { TapeMeasureField("Width (ft)", wTxt, { wTxt = it }, isFeetField = true) }
-            Box(Modifier.weight(1f)) { SelectField("Stories", storiesOpts, storiesIdx, { storiesIdx = it }) }
-        }
-        InputRow {
-            Box(Modifier.weight(1f)) { TapeMeasureField("Ceiling/story (ft)", ceilTxt, { ceilTxt = it }, isFeetField = true) }
-            Box(Modifier.weight(1f)) { TapeMeasureField("Roof pitch (x/12)", pitchTxt, { pitchTxt = it }) }
-            Box(Modifier.weight(1f)) { SelectField("Roof style", roofOpts, roofIdx, { roofIdx = it }) }
-        }
-        InputRow {
-            Box(Modifier.weight(1f)) { TapeMeasureField("Windows", winTxt, { winTxt = it }) }
-            Box(Modifier.weight(1f)) { TapeMeasureField("Exterior doors", doorTxt, { doorTxt = it }) }
-        }
-
-        if (valid) {
-            val headings = listOf(
-                "Floor Plan (top view — schematic room layout)" to ((760f / 430f) to { c: Canvas -> drawHousePlan(c, d) }),
-                "Front Elevation" to ((760f / 360f) to { c: Canvas -> drawHouseElev(c, d, d.L, false, true) }),
-                "Back Elevation" to ((760f / 360f) to { c: Canvas -> drawHouseElev(c, d, d.L, false, false) }),
-                "Left End Elevation" to ((760f / 360f) to { c: Canvas -> drawHouseElev(c, d, d.W, true, false) }),
-                "Right End Elevation" to ((760f / 360f) to { c: Canvas -> drawHouseElev(c, d, d.W, true, false) }),
-                "Roof Plan" to ((760f / 330f) to { c: Canvas -> drawHouseRoof(c, d) })
-            )
-            headings.forEach { (lbl, spec) ->
-                Text(lbl, style = MaterialTheme.typography.titleMedium, color = MastermindColors.Ink, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
-                NativeBlueprintCanvas(spec.first, zoomTitle = "House — $lbl", drawBlock = spec.second)
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-            InputRow {
-                Box(Modifier.weight(1f)) { TapeMeasureField("Lot length (ft)", lotLTxt, { lotLTxt = it }, isFeetField = true) }
-                Box(Modifier.weight(1f)) { TapeMeasureField("Lot width (ft)", lotWTxt, { lotWTxt = it }, isFeetField = true) }
-                Box(Modifier.weight(1f)) { TapeMeasureField("Front setback (ft)", setFTxt, { setFTxt = it }, isFeetField = true) }
-            }
-
-            Text("Site Plan (house on the lot)", style = MaterialTheme.typography.titleMedium, color = MastermindColors.Ink, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
-            NativeBlueprintCanvas(760f / 430f, zoomTitle = "House — Site Plan") { drawHouseSite(it, d) }
-
-            Text("Foundation Plan", style = MaterialTheme.typography.titleMedium, color = MastermindColors.Ink, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
-            NativeBlueprintCanvas(760f / 380f, zoomTitle = "House — Foundation Plan") { drawHouseFound(it, d) }
-
-            Text("Building Section (cut through the house)", style = MaterialTheme.typography.titleMedium, color = MastermindColors.Ink, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
-            NativeBlueprintCanvas(760f / 400f, zoomTitle = "House — Building Section") { drawHouseSection(it, d) }
-        }
-
-        AnswerDisplay(ans)
-
-        Spacer(modifier = Modifier.height(14.dp))
-        Button(
-            onClick = { if (valid) showPacket = !showPacket },
-            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp),
-            shape = RoundedCornerShape(10.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MastermindColors.Accent2,
-                contentColor = MastermindColors.Accent2DarkInk
-            )
-        ) {
-            Text(Localization.btn("📋 GENERATE HOUSE BLUEPRINT PACKET", isSpanish), fontWeight = FontWeight.ExtraBold, fontSize = 15.5.sp)
-        }
-
-        AnimatedVisibility(visible = showPacket && valid) {
-            val today = SimpleDateFormat("MMMM d, yyyy", Locale.US).format(Date())
-            val sub = "$stories stor${if (stories > 1) "ies" else "y"} · Walls ${wallH.toInt()} ft · Roof $pitchTxt/12 $roof · Ridge ≈ ${formatNumber(wallH + rise, 1)} ft · Generated $today"
-            val houseSheet = androidx.compose.runtime.remember(d, sub) {
-                val now = System.currentTimeMillis()
-                CrewCutSheet(
-                    id = now,
-                    title = "${l.toInt()}×${w.toInt()} House Framing",
-                    sourceTool = "Blueprint Studio — House",
-                    material = "$stories story · ${ceilH.toInt()} ft ceilings · $roof roof ($pitchTxt/12)",
-                    instructions = "Walls ${wallH.toInt()} ft (${stories}×${ceilH.toInt()} ft). Check window/door rough openings on floor plan before cutting cripples & headers.",
-                    cuts = listOf(
-                        CutItem(now + 1, "Wall Studs (16\" OC)", "${ceilH.toInt()} ft (less plates)", ceilDiv(2 * (l + w) * 12.0 / 16.0 * stories, 1.0), "90° Square", "Crown studs same way"),
-                        CutItem(now + 2, "Floor Joists (${w.toInt()}' span)", "${w.toInt()} ft", ceilDiv(l * 12.0 / 16.0 * stories, 1.0), "90° Square", "16 in OC"),
-                        CutItem(now + 3, "Rafters / Slope ($pitchTxt/12)", "${formatNumber(d.slopeLen, 1)} ft", ceilDiv(l * 12.0 / 24.0 * 2, 1.0), "Plumb + Seat", "Match overhang tail")
-                    )
-                )
-            }
-            PacketSurface(
-                title = "BLUEPRINT PACKET — ${l.toInt()}×${w.toInt()} House",
-                subtitle = sub,
-                rows = rows,
-                footnote = "Planning takeoff only — verify structure, snow load and code locally before building. My Mastermind · a Mark Richard Sessions project.",
-                printButtonText = "🖨️ Print / Save Packet as PDF",
-                crewSheet = houseSheet,
-                onPrint = { qrB64 ->
-                    val imgs = listOf(
-                        "Floor Plan" to PrintAndShare.bitmapToBase64Png(760, 430) { drawHousePlan(it, d) },
-                        "Front Elevation" to PrintAndShare.bitmapToBase64Png(760, 360) { drawHouseElev(it, d, d.L, false, true) },
-                        "Back Elevation" to PrintAndShare.bitmapToBase64Png(760, 360) { drawHouseElev(it, d, d.L, false, false) },
-                        "Left End Elevation" to PrintAndShare.bitmapToBase64Png(760, 360) { drawHouseElev(it, d, d.W, true, false) },
-                        "Right End Elevation" to PrintAndShare.bitmapToBase64Png(760, 360) { drawHouseElev(it, d, d.W, true, false) },
-                        "Roof Plan" to PrintAndShare.bitmapToBase64Png(760, 330) { drawHouseRoof(it, d) },
-                        "Site Plan" to PrintAndShare.bitmapToBase64Png(760, 430) { drawHouseSite(it, d) },
-                        "Foundation Plan" to PrintAndShare.bitmapToBase64Png(760, 380) { drawHouseFound(it, d) },
-                        "Building Section" to PrintAndShare.bitmapToBase64Png(760, 400) { drawHouseSection(it, d) }
-                    )
-                    val qrHtml = if (qrB64 != null) "<div style='text-align:center;margin:12px 0;'><img style='width:160px;height:160px;background:#fff;padding:6px;border:1px solid #333;' src='data:image/png;base64,$qrB64' /><div style='font-size:11px;color:#555;'>Snap with My Mastermind Crew QR to load cuts &amp; instructions</div></div>" else ""
-                    val escSub = PrintAndShare.escapeHtml(sub)
-                    val letterhead = PrintAndShare.letterheadHtml(pro.companyProfile, pro.isProUnlocked)
-                    val html = """
-                        $letterhead
-                        <h2>BLUEPRINT PACKET — ${l.toInt()}×${w.toInt()} House</h2>
-                        <div class="meta">$escSub</div>
-                        ${imgs.joinToString("") { "<h3>${PrintAndShare.escapeHtml(it.first)}</h3><img src='data:image/png;base64,${it.second}' />" }}
-                        <h3>Whole-House Materials List</h3>
-                        <table>${rows.joinToString("") { "<tr><td>${PrintAndShare.escapeHtml(it.first)}</td><td class='val'>${PrintAndShare.escapeHtml(it.second)}</td></tr>" }}</table>
-                        $qrHtml
-                        <div class="foot">My Mastermind · a Mark Richard Sessions project.</div>
-                    """.trimIndent()
-                    PrintAndShare.printHtml(context, "House_Blueprint_Packet", html)
-                },
-                drawings = listOf(
-                    "Floor Plan" to ((760f / 430f) to { c -> drawHousePlan(c, d) }),
-                    "Front Elevation" to ((760f / 360f) to { c -> drawHouseElev(c, d, d.L, false, true) }),
-                    "Roof Plan" to ((760f / 330f) to { c -> drawHouseRoof(c, d) }),
-                    "Site Plan" to ((760f / 430f) to { c -> drawHouseSite(c, d) }),
-                    "Foundation Plan" to ((760f / 380f) to { c -> drawHouseFound(c, d) }),
-                    "Building Section" to ((760f / 400f) to { c -> drawHouseSection(c, d) })
                 )
             )
         }
@@ -1322,7 +897,38 @@ fun BlueprintLandscapingTool(
 
         AnswerDisplay(ans)
 
-        Spacer(modifier = Modifier.height(14.dp))
+        val lsSync = LocalSyncTakeoffToProject.current
+        val lsSheet = androidx.compose.runtime.remember(d) {
+            val now = System.currentTimeMillis()
+            CrewCutSheet(
+                id = now,
+                title = "Lot & Fence — $lotLTxt×$lotWTxt",
+                sourceTool = "Blueprint Studio — Landscaping",
+                material = "Patio $patioLTxt×$patioWTxt · Driveway $driveWTxt ft wide",
+                instructions = "Call 811 before digging. 25 ft front setback. Beds ${bedWTxt} ft wide front & back. Set perimeter posts at 8 ft OC.",
+                cuts = listOfNotNull(
+                    if (includeFence) CutItem(now + 1, "Fence Posts (4×4×8')", "8 ft", posts, "90° Square", "Set 24-30\" deep in concrete") else null,
+                    if (includeFence) CutItem(now + 2, "Fence Panels / Rails", "8 ft bay", sections, "90° Square", "Step or slope to grade") else null,
+                    CutItem(now + 3, "Patio Border / Edging", "${formatNumber(2 * (d.pL + d.pW), 0)} lin ft", 1, "45° Miter", "Stake tight to compacted base")
+                )
+            )
+        }
+        if (valid && lsSync != null) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Button(
+                onClick = { lsSync("Landscaping ($lotLTxt×$lotWTxt)", rows, lsSheet) },
+                modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 50.dp),
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MastermindColors.Accent,
+                    contentColor = MastermindColors.AccentDarkInk
+                )
+            ) {
+                Text("🧺 Sync Landscaping → Basket & Cut List", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
         Button(
             onClick = { if (valid) showPacket = !showPacket },
             modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp),
@@ -1332,27 +938,12 @@ fun BlueprintLandscapingTool(
                 contentColor = MastermindColors.Accent2DarkInk
             )
         ) {
-            Text(Localization.btn("📋 GENERATE LANDSCAPING PACKET", isSpanish), fontWeight = FontWeight.ExtraBold, fontSize = 15.5.sp)
+            Text(Localization.btn("📋 GENERATE LANDSCAPING PACKET", LocalLanguageCode.current), fontWeight = FontWeight.ExtraBold, fontSize = 15.5.sp)
         }
 
         AnimatedVisibility(visible = showPacket && valid) {
             val today = SimpleDateFormat("MMMM d, yyyy", Locale.US).format(Date())
             val sub = "House $hLTxt×$hWTxt · Driveway $driveWTxt ft wide · Patio $patioLTxt×$patioWTxt · Generated $today"
-            val lsSheet = androidx.compose.runtime.remember(d, sub) {
-                val now = System.currentTimeMillis()
-                CrewCutSheet(
-                    id = now,
-                    title = "Lot & Fence — $lotLTxt×$lotWTxt",
-                    sourceTool = "Blueprint Studio — Landscaping",
-                    material = "Patio $patioLTxt×$patioWTxt · Driveway $driveWTxt ft wide",
-                    instructions = "Call 811 before digging. 25 ft front setback. Beds ${bedWTxt} ft wide front & back. Set perimeter posts at 8 ft OC.",
-                    cuts = listOfNotNull(
-                        if (includeFence) CutItem(now + 1, "Fence Posts (4×4×8')", "8 ft", posts, "90° Square", "Set 24-30\" deep in concrete") else null,
-                        if (includeFence) CutItem(now + 2, "Fence Panels / Rails", "8 ft bay", sections, "90° Square", "Step or slope to grade") else null,
-                        CutItem(now + 3, "Patio Border / Edging", "${formatNumber(2 * (d.pL + d.pW), 0)} lin ft", 1, "45° Miter", "Stake tight to compacted base")
-                    )
-                )
-            }
             PacketSurface(
                 title = "LANDSCAPING PACKET — $lotLTxt×$lotWTxt Lot",
                 subtitle = sub,

@@ -213,8 +213,8 @@ fun FieldReferenceTool(
             "12 AWG Copper · 20A Breaker" to "Kitchen, bath, garage, outdoor GFCI (20A max)",
             "10 AWG Copper · 30A Breaker" to "Dryer, 240V water heater, 30A RV/subpanel",
             "8 AWG Copper · 40A Breaker" to "Ranges/ovens, 40A EV or mini-split",
-            "6 AWG Copper · 50–60A" to "50A stove/welder, 60A subpanel / EV charger",
-            "2 AWG AL / 3 AWG CU · 100A" to "100A house or detached shop subpanel",
+            "6 AWG CU · 55A NM / 65A THHN" to "50A stove/welder; 60A subpanel in conduit",
+            "1 AWG AL / 3 AWG CU · 100A" to "100A subpanel (2 AWG AL for dwelling main)",
             "4/0 AL / 2/0 CU · 200A" to "200A main service entrance conductors",
             "Voltage Drop Rule" to "Bump wire 1 gauge size if run exceeds ~100 ft"
         )
@@ -244,7 +244,7 @@ fun FieldReferenceTool(
             "Rule of Thumb Slope" to "1/4\" bubble just touching the high line on level",
             "Copper Nominal Size" to "OD is always 1/8\" larger than ID (1/2\" = 5/8\" OD)",
             "PEX-A vs PEX-B" to "A = expansion rings (more freeze tolerant) · B = crimp/cinch",
-            "4\" Cleanout Max Spacing" to "Every 100 ft on mains & every 135°+ change of turn"
+            "4\" Cleanout Max Spacing" to "Every 100 ft on mains & >45° turns (1 covers turns within 40 ft, MPC/IPC 708.1.4)"
         )
         else -> listOf(
             "Standard 80-lb Concrete" to "~3 qt water/bag · adds 0.60 cu ft/bag (45 bags/yd)",
@@ -263,7 +263,7 @@ fun FieldReferenceTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = null,
-        noteText = "Planning & field-verification guidelines — always verify specific local AHJ inspector requirements on structural/MEP work.",
+        noteText = "Planning guidelines aligned with IRC/MRC, 2023 NEC/MEC, and 2021 IPC/MPC — always verify local AHJ inspector requirements on structural/MEP work.",
         onAddToBasket = null
     ) {
         FlowRow(

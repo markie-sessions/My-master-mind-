@@ -297,6 +297,16 @@ class ProBillingManager(
         } ?: offers.firstOrNull()
     }
 
+    private fun formatBillingPeriod(isoPeriod: String): String = when (isoPeriod.uppercase()) {
+        "P1W", "P7D" -> "7-day"
+        "P2W", "P14D" -> "2-week"
+        "P1M", "P30D" -> "1-month"
+        "P3M" -> "3-month"
+        "P6M" -> "6-month"
+        "P1Y" -> "1-year"
+        else -> isoPeriod
+    }
+
     private fun rebuildPlanList() {
         val yearly = productDetailsMap[ProProductIds.SUB_YEARLY]
         val monthly = productDetailsMap[ProProductIds.SUB_MONTHLY]
@@ -313,12 +323,21 @@ class ProBillingManager(
             val phases = offer?.pricingPhases?.pricingPhaseList.orEmpty()
             val paidPhase = phases.lastOrNull()
             val freePhase = phases.firstOrNull { it.priceAmountMicros == 0L }
-            val trialLabel = if (freePhase != null) "Includes free trial (${freePhase.billingPeriod})" else ""
+            val priceFmt = paidPhase?.formattedPrice
+            val trialLabel = when {
+                freePhase != null && priceFmt != null ->
+                    "${formatBillingPeriod(freePhase.billingPeriod)} free trial, then $priceFmt/yr · auto-renews, cancel anytime"
+                freePhase != null ->
+                    "Includes ${formatBillingPeriod(freePhase.billingPeriod)} free trial · auto-renews, cancel anytime"
+                priceFmt != null ->
+                    "Auto-renews yearly at $priceFmt · best value, cancel anytime"
+                else -> "Auto-renews yearly · cancel anytime"
+            }
             built += ProOfferPlan(
                 productId = ProProductIds.SUB_YEARLY,
                 title = "Pro Yearly",
-                badge = "BEST VALUE · TRIAL",
-                priceText = paidPhase?.formattedPrice?.let { "$it / yr" } ?: "View price in Play",
+                badge = if (freePhase != null) "BEST VALUE · SAVE 50% · FREE TRIAL" else "BEST VALUE · SAVE 50%",
+                priceText = priceFmt?.let { "$it / yr" } ?: "View price in Play",
                 trialText = trialLabel,
                 isSubscription = true,
                 offerToken = offer?.offerToken,
@@ -327,14 +346,23 @@ class ProBillingManager(
         }
         if (monthly != null) {
             val offer = pickBestSubscriptionOffer(monthly)
-            val paidPhase = offer?.pricingPhases?.pricingPhaseList?.lastOrNull()
-            val freePhase = offer?.pricingPhases?.pricingPhaseList?.firstOrNull { it.priceAmountMicros == 0L }
+            val phases = offer?.pricingPhases?.pricingPhaseList.orEmpty()
+            val paidPhase = phases.lastOrNull()
+            val freePhase = phases.firstOrNull { it.priceAmountMicros == 0L }
+            val priceFmt = paidPhase?.formattedPrice
+            val monthlyLabel = when {
+                freePhase != null && priceFmt != null ->
+                    "${formatBillingPeriod(freePhase.billingPeriod)} free trial, then $priceFmt/mo · auto-renews, cancel anytime"
+                priceFmt != null ->
+                    "Auto-renews monthly at $priceFmt · flexible, cancel anytime"
+                else -> "Auto-renews monthly · cancel anytime"
+            }
             built += ProOfferPlan(
                 productId = ProProductIds.SUB_MONTHLY,
                 title = "Pro Monthly",
-                badge = "FLEXIBLE",
-                priceText = paidPhase?.formattedPrice?.let { "$it / mo" } ?: "View price in Play",
-                trialText = if (freePhase != null) "Includes free trial" else "",
+                badge = "FLEXIBLE MONTHLY",
+                priceText = priceFmt?.let { "$it / mo" } ?: "View price in Play",
+                trialText = monthlyLabel,
                 isSubscription = true,
                 offerToken = offer?.offerToken,
                 isReadyForPlayBilling = offer?.offerToken != null
@@ -345,9 +373,9 @@ class ProBillingManager(
             built += ProOfferPlan(
                 productId = ProProductIds.INAPP_LIFETIME,
                 title = "Lifetime Unlock (One-Time)",
-                badge = "PAY ONCE",
+                badge = "PAY ONCE · OWN FOREVER",
                 priceText = price,
-                trialText = "Pay once, own Pro forever — never pay a renewal fee.",
+                trialText = "Single one-time payment — own Pro forever with zero renewals.",
                 isSubscription = false,
                 offerToken = null,
                 isReadyForPlayBilling = true
@@ -360,27 +388,27 @@ class ProBillingManager(
         ProOfferPlan(
             productId = ProProductIds.SUB_YEARLY,
             title = "Pro Yearly",
-            badge = "BEST VALUE",
+            badge = "BEST VALUE · SAVE 50% · 1-MO TRIAL",
             priceText = "$59.99 / yr",
-            trialText = "Best value — works out to $4.99/mo",
+            trialText = "1-month free trial, then $59.99/yr (~$5.00/mo) · auto-renews, cancel anytime",
             isSubscription = true,
             isReadyForPlayBilling = false
         ),
         ProOfferPlan(
             productId = ProProductIds.SUB_MONTHLY,
             title = "Pro Monthly",
-            badge = "MONTHLY",
+            badge = "FLEXIBLE MONTHLY",
             priceText = "$9.99 / mo",
-            trialText = "Full Pro kit month-to-month",
+            trialText = "Full Pro kit month-to-month (~$0.33/day) · auto-renews, cancel anytime",
             isSubscription = true,
             isReadyForPlayBilling = false
         ),
         ProOfferPlan(
             productId = ProProductIds.INAPP_LIFETIME,
             title = "Lifetime Unlock (One-Time)",
-            badge = "PAY ONCE",
-            priceText = "$149.99 one-time",
-            trialText = "Single one-time purchase — never renew",
+            badge = "PAY ONCE · OWN FOREVER",
+            priceText = "$149.99",
+            trialText = "Pays for itself in 2.5 yrs vs. Yearly — zero renewals, own forever",
             isSubscription = false,
             isReadyForPlayBilling = false
         )

@@ -1,0 +1,165 @@
+{
+  "entities": {
+    "CloudProject": {
+      "title": "CloudProject",
+      "description": "Synced construction project containing basket material lines, expenses, client details, progress invoices, crew time logs, OSHA safety sign-offs, cure timers, client signature, Build-a-House plan, and quoted bid amount.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID"
+        },
+        "localId": {
+          "type": "integer",
+          "description": "Stable client project timestamp ID"
+        },
+        "name": {
+          "type": "string",
+          "description": "Project title (1-120 chars)"
+        },
+        "quotedBidAmount": {
+          "type": "string",
+          "description": "Quoted customer bid string (0-40 chars)"
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded material basket lines including deliveryStatus (up to 150 items)"
+        },
+        "expenses": {
+          "type": "array",
+          "description": "Bounded jobsite expense receipts (up to 150 entries)"
+        },
+        "clientName": {
+          "type": "string",
+          "description": "Optional client contact name (0-120 chars)"
+        },
+        "clientPhone": {
+          "type": "string",
+          "description": "Optional client phone number (0-40 chars)"
+        },
+        "jobAddress": {
+          "type": "string",
+          "description": "Optional jobsite street address (0-220 chars)"
+        },
+        "gateNote": {
+          "type": "string",
+          "description": "Optional gate code or site access note (0-300 chars)"
+        },
+        "invoices": {
+          "type": "array",
+          "description": "Optional progress draw invoices (up to 100 entries)"
+        },
+        "crewLogs": {
+          "type": "array",
+          "description": "Optional crew labor time logs (up to 200 entries)"
+        },
+        "safetySignOffs": {
+          "type": "array",
+          "description": "Optional OSHA tailgate safety sign-off logs (up to 150 entries)"
+        },
+        "timers": {
+          "type": "array",
+          "description": "Optional cure/recoat countdown timers (up to 50 entries)"
+        },
+        "clientSignatureBase64": {
+          "type": "string",
+          "description": "Optional base64 PNG client signature (0-120000 chars)"
+        },
+        "housePlanJson": {
+          "type": "string",
+          "description": "Optional serialized Build-a-House plan state JSON (0-30000 chars)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "localId",
+        "name",
+        "quotedBidAmount",
+        "items",
+        "expenses",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudCutSheet": {
+      "title": "CloudCutSheet",
+      "description": "Synced Crew QR cut sheet with framing/cupboard instructions and bounded cut rows.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID"
+        },
+        "localId": {
+          "type": "integer",
+          "description": "Stable client cut sheet timestamp ID"
+        },
+        "title": {
+          "type": "string",
+          "description": "Cut sheet title (1-140 chars)"
+        },
+        "sourceTool": {
+          "type": "string",
+          "description": "Originating calculator or blueprint tool (0-100 chars)"
+        },
+        "material": {
+          "type": "string",
+          "description": "Material summary (0-140 chars)"
+        },
+        "instructions": {
+          "type": "string",
+          "description": "Crew instructions (0-1500 chars)"
+        },
+        "cuts": {
+          "type": "array",
+          "description": "Bounded cut list rows (up to 80 cuts)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "localId",
+        "title",
+        "sourceTool",
+        "material",
+        "instructions",
+        "cuts",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": {
+        "$ref": "#/entities/CloudProject"
+      },
+      "description": "Per-user synced project baskets, bids, invoices, crew logs, safety logs, timers, signatures, Build-a-House plans, and expenses."
+    },
+    "/users/{userId}/cutSheets/{sheetId}": {
+      "schema": {
+        "$ref": "#/entities/CloudCutSheet"
+      },
+      "description": "Per-user synced Crew QR cut sheets."
+    }
+  }
+}

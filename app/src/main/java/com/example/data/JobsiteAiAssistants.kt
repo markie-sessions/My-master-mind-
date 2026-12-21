@@ -1,7 +1,9 @@
 package com.example.data
 
+import android.graphics.Bitmap
 import android.util.Log
 import com.example.model.CrewCutSheet
+import com.example.model.Localization
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
@@ -19,10 +21,13 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
+import kotlin.math.max
+import kotlin.math.roundToInt
 
 private const val TAG = "JobsiteAiAssistants"
 private const val PRIMARY_TIMEOUT_MS = 25_000L
 private const val FALLBACK_TIMEOUT_MS = 35_000L
+private const val MAX_AI_IMAGE_DIM = 1280
 
 private val TRANSIENT_HTTP_REGEX = Regex("\\b(?:429|503|504)\\b")
 private val NON_TRANSIENT_HTTP_REGEX = Regex("\\b(?:400|401|403)\\b")
@@ -42,6 +47,35 @@ data class ParsedMaterialItem(
     val title: String,
     val detailLine: String
 )
+
+data class ParsedReceipt(
+    val vendor: String,
+    val category: String,
+    val amount: Double,
+    val dateLabel: String,
+    val note: String
+)
+
+sealed interface ReceiptScanUiState {
+    data object Idle : ReceiptScanUiState
+    data object Scanning : ReceiptScanUiState
+    data class Success(val receipt: ParsedReceipt, val loggedExpenseId: Long?) : ReceiptScanUiState
+    data class Error(val message: String) : ReceiptScanUiState
+}
+
+data class FieldInspectionAiResult(
+    val overallStatus: String,
+    val passedItems: List<String>,
+    val flags: List<String>,
+    val summary: String
+)
+
+sealed interface FieldInspectUiState {
+    data object Idle : FieldInspectUiState
+    data object Inspecting : FieldInspectUiState
+    data class Success(val result: FieldInspectionAiResult) : FieldInspectUiState
+    data class Error(val message: String) : FieldInspectUiState
+}
 
 class JobsiteAiAssistants {
 
@@ -73,6 +107,37 @@ class JobsiteAiAssistants {
                     )
                 )
             )
+        )
+    )
+
+    private val receiptSchema = Schema.obj(
+        properties = mapOf(
+            "vendor" to Schema.string(description = "Store or supplier name, e.g. 'Home Depot', 'Lowe's', '84 Lumber', 'White Cap'"),
+            "category" to Schema.enumeration(
+                values = listOf("Materials", "Subcontractor", "Tool Rental", "Permit / Dump", "Fuel / Misc"),
+                description = "Best expense category for construction bookkeeping"
+            ),
+            "amount" to Schema.double(description = "Total final receipt dollar amount paid, e.g. 248.91"),
+            "dateLabel" to Schema.string(description = "Short receipt date like 'Dec 15' or 'Today'"),
+            "note" to Schema.string(description = "Short summary of key items purchased")
+        )
+    )
+
+    private val inspectSchema = Schema.obj(
+        properties = mapOf(
+            "overallStatus" to Schema.enumeration(
+                values = listOf("PASS_LOOKS_GOOD", "CAUTION_CHECK_ITEMS", "RED_FLAG_FIX_FIRST"),
+                description = "Pre-inspection readiness verdict based on visible construction work"
+            ),
+            "passedItems" to Schema.array(
+                items = Schema.string(),
+                description = "Up to 5 things that look properly built or aligned in the photo"
+            ),
+            "flags" to Schema.array(
+                items = Schema.string(),
+                description = "Up to 5 common IRC/NEC/IPC/jobsite issues, missing hardware, nail plates, GFCI/straps, slope, or code items to double-check before inspection"
+            ),
+            "summary" to Schema.string(description = "Concise 1-2 sentence foreman takeaway")
         )
     )
 
@@ -114,6 +179,17 @@ class JobsiteAiAssistants {
         }
     }
 
+    private fun downscaleForUpload(source: Bitmap): Bitmap {
+        val w = source.width
+        val h = source.height
+        val longest = max(w, h)
+        if (longest <= MAX_AI_IMAGE_DIM) return source
+        val ratio = MAX_AI_IMAGE_DIM.toFloat() / longest.toFloat()
+        val newW = max(1, (w * ratio).roundToInt())
+        val newH = max(1, (h * ratio).roundToInt())
+        return Bitmap.createScaledBitmap(source, newW, newH, true)
+    }
+
     private val primaryBasketModel by lazy {
         Firebase.ai.generativeModel(
             modelName = "gemini-4-hydrogen",
@@ -148,7 +224,7 @@ class JobsiteAiAssistants {
             generationConfig = jsonConfig(translateSchema, ThinkingLevel.LOW),
             systemInstruction = content {
                 text(
-                    "You are a bilingual construction superintendent fluent in American English and Mexican/Latin American jobsite Spanish. " +
+                    "You are a multilingual construction superintendent fluent in jobsite carpentry, concrete, MEP, and finish trades across English, Spanish, French, German, Portuguese, Vietnamese, Chinese, Tagalog, Polish, Italian, and Japanese. " +
                         "Translate cut sheets cleanly for the saw crew while keeping EVERY exact inch, fraction, feet measurement, quantity, and degree number 100% unchanged."
                 )
             }
@@ -161,8 +237,62 @@ class JobsiteAiAssistants {
             generationConfig = jsonConfig(translateSchema, ThinkingLevel.MINIMAL),
             systemInstruction = content {
                 text(
-                    "You are a bilingual construction superintendent fluent in American English and Mexican/Latin American jobsite Spanish. " +
+                    "You are a multilingual construction superintendent fluent in jobsite carpentry, concrete, MEP, and finish trades across English, Spanish, French, German, Portuguese, Vietnamese, Chinese, Tagalog, Polish, Italian, and Japanese. " +
                         "Translate cut sheets cleanly for the saw crew while keeping EVERY exact inch, fraction, feet measurement, quantity, and degree number 100% unchanged."
+                )
+            }
+        )
+    }
+
+    private val primaryReceiptModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-4-hydrogen",
+            generationConfig = jsonConfig(receiptSchema, ThinkingLevel.LOW),
+            systemInstruction = content {
+                text(
+                    "You are a construction bookkeeper reading supply-house, hardware, tool rental, and fuel receipts. " +
+                        "Extract the store/vendor name, best construction expense category, final total dollar amount paid (after tax), short date, and a brief note of main items. " +
+                        "If blurry or partial, read the largest clearly printed TOTAL."
+                )
+            }
+        )
+    }
+
+    private val fallbackReceiptModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-3.5-flash-lite",
+            generationConfig = jsonConfig(receiptSchema, ThinkingLevel.MINIMAL),
+            systemInstruction = content {
+                text(
+                    "You are a construction bookkeeper reading supply-house, hardware, tool rental, and fuel receipts. " +
+                        "Extract the store/vendor name, best construction expense category, final total dollar amount paid (after tax), short date, and a brief note of main items. " +
+                        "If blurry or partial, read the largest clearly printed TOTAL."
+                )
+            }
+        )
+    }
+
+    private val primaryInspectModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-4-hydrogen",
+            generationConfig = jsonConfig(inspectSchema, ThinkingLevel.LOW),
+            systemInstruction = content {
+                text(
+                    "You are a veteran municipal building & trade pre-inspector helping contractors spot IRC/NEC/IPC framing, rebar, plumbing, electrical, deck ledger, stair, and finish red flags BEFORE calling the city inspector. " +
+                        "Be practical, specific, and honest about what is visible versus what cannot be verified from a single photo. Do not claim final official approval—give actionable pre-inspection checklist items."
+                )
+            }
+        )
+    }
+
+    private val fallbackInspectModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-3.5-flash-lite",
+            generationConfig = jsonConfig(inspectSchema, ThinkingLevel.MINIMAL),
+            systemInstruction = content {
+                text(
+                    "You are a veteran municipal building & trade pre-inspector helping contractors spot IRC/NEC/IPC framing, rebar, plumbing, electrical, deck ledger, stair, and finish red flags BEFORE calling the city inspector. " +
+                        "Be practical, specific, and honest about what is visible versus what cannot be verified from a single photo. Do not claim final official approval—give actionable pre-inspection checklist items."
                 )
             }
         )
@@ -197,8 +327,102 @@ class JobsiteAiAssistants {
         return out
     }
 
-    suspend fun translateCrewCutSheet(sheet: CrewCutSheet, toSpanish: Boolean): CrewCutSheet {
-        val targetLang = if (toSpanish) "Jobsite Spanish (Español de obra)" else "American English"
+    suspend fun analyzeReceiptPhoto(rawBitmap: Bitmap): ParsedReceipt {
+        val scaled = downscaleForUpload(rawBitmap)
+        val userPrompt = content {
+            image(scaled)
+            text(
+                "Extract vendor name, expense category, final paid total amount, dateLabel, and a brief note of purchased items from this jobsite receipt."
+            )
+        }
+        val rawJson = runWithFallback(primaryReceiptModel, fallbackReceiptModel) { model ->
+            val sb = StringBuilder()
+            model.generateContentStream(userPrompt).collect { chunk ->
+                val d = chunk.text
+                if (!d.isNullOrEmpty()) sb.append(d)
+            }
+            sb.toString()
+        }
+        if (rawJson.isBlank()) throw IllegalStateException("Receipt scanner returned an empty response.")
+        val root = JSONObject(rawJson)
+        val vendor = root.optString("vendor", "Supply House").trim().ifEmpty { "Supply House" }
+        val category = root.optString("category", "Materials").trim().ifEmpty { "Materials" }
+        val amount = root.optDouble("amount", 0.0).let { if (it.isNaN() || it < 0.0) 0.0 else it }
+        val dateLabel = root.optString("dateLabel", "").trim()
+        val note = root.optString("note", "").trim()
+        return ParsedReceipt(
+            vendor = vendor,
+            category = category,
+            amount = amount,
+            dateLabel = dateLabel,
+            note = note
+        )
+    }
+
+    suspend fun inspectFieldPhoto(
+        rawBitmap: Bitmap,
+        phaseTag: String,
+        langCode: String
+    ): FieldInspectionAiResult {
+        val scaled = downscaleForUpload(rawBitmap)
+        val langOpt = Localization.SUPPORTED_LANGUAGES.firstOrNull { it.code == langCode }
+        val langLabel = langOpt?.let { "${it.name} (${it.nativeName})" } ?: "English"
+        val userPrompt = content {
+            image(scaled)
+            text(
+                "Respond in $langLabel. Phase tag: \"$phaseTag\".\n" +
+                    "Perform a practical contractor pre-inspection review of what is visible in this jobsite photo.\n" +
+                    "Check common code/craftsmanship items relevant to $phaseTag (e.g., rebar chairs & lap, anchor bolts, sill sealer, king/jack studs, joist hangers & all nail holes filled, nail plates over shallow wire/pipe, proper plumbing vent/slope, GFCI/tamper protection, flashing, stair rise uniformity, guard spacing).\n" +
+                    "Return strict JSON with overallStatus, passedItems, flags, and summary."
+            )
+        }
+        val rawJson = runWithFallback(primaryInspectModel, fallbackInspectModel) { model ->
+            val sb = StringBuilder()
+            model.generateContentStream(userPrompt).collect { chunk ->
+                val d = chunk.text
+                if (!d.isNullOrEmpty()) sb.append(d)
+            }
+            sb.toString()
+        }
+        if (rawJson.isBlank()) throw IllegalStateException("Pre-inspection AI returned an empty response.")
+        val root = JSONObject(rawJson)
+        val status = root.optString("overallStatus", "CAUTION_CHECK_ITEMS").trim()
+        val passed = mutableListOf<String>()
+        val passedArr = root.optJSONArray("passedItems")
+        if (passedArr != null) {
+            for (i in 0 until passedArr.length()) {
+                val s = passedArr.optString(i, "").trim()
+                if (s.isNotEmpty()) passed.add(s)
+            }
+        }
+        val flags = mutableListOf<String>()
+        val flagsArr = root.optJSONArray("flags")
+        if (flagsArr != null) {
+            for (i in 0 until flagsArr.length()) {
+                val s = flagsArr.optString(i, "").trim()
+                if (s.isNotEmpty()) flags.add(s)
+            }
+        }
+        val summary = root.optString("summary", "").trim()
+            .ifEmpty { "Visual pre-check complete. Review flagged items before calling inspector." }
+        return FieldInspectionAiResult(
+            overallStatus = status,
+            passedItems = passed,
+            flags = flags,
+            summary = summary
+        )
+    }
+
+    suspend fun translateCrewCutSheet(sheet: CrewCutSheet, toSpanish: Boolean): CrewCutSheet =
+        translateCrewCutSheet(sheet, if (toSpanish) "es" else "en")
+
+    suspend fun translateCrewCutSheet(sheet: CrewCutSheet, targetLangCode: String): CrewCutSheet {
+        val langOpt = Localization.SUPPORTED_LANGUAGES.firstOrNull { it.code == targetLangCode }
+        val targetLang = when (targetLangCode) {
+            "es" -> "Jobsite Spanish (Español de obra)"
+            "en" -> "American English"
+            else -> langOpt?.let { "${it.name} (${it.nativeName}) construction trade terminology" } ?: "American English"
+        }
         val cutsJsonText = sheet.cuts.joinToString("\n") { c ->
             "- cutId=${c.id} | label=\"${c.label}\" | angle=\"${c.angle}\" | note=\"${c.note}\""
         }

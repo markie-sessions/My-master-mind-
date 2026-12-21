@@ -133,10 +133,14 @@ fun StairStringerTool(
     var widthTxt by rememberSaveable { mutableStateOf("36") }
     var spaceIdx by rememberSaveable { mutableIntStateOf(1) }
     var mountIdx by rememberSaveable { mutableIntStateOf(0) }
+    var codeIdx by rememberSaveable { mutableIntStateOf(0) }
 
     val spaceOpts = listOf("12 in (composite treads)", "16 in (wood treads)")
     val spaceVals = listOf(12.0, 16.0)
     val mountOpts = listOf("Dropped (top step is deck/landing)", "Flush (extra tread at top)")
+    val codeOpts = listOf("IRC (7¾\" max riser / 10\" min tread)", "Michigan MRC (8¼\" max / 9\" min)")
+    val maxRiser = if (codeIdx == 1) 8.25 else 7.75
+    val minTread = if (codeIdx == 1) 9.0 else 10.0
 
     val rise = TapeMeasureParser.parseOrZero(riseTxt, false)
     val targetRaw = TapeMeasureParser.parseOrZero(targetTxt, false)
@@ -148,7 +152,7 @@ fun StairStringerTool(
 
     val risers = if (rise > 0) {
         var r = max(1, (rise / target).roundToInt())
-        while (rise / r > 7.75 && r < 200) r++
+        while (rise / r > maxRiser && r < 200) r++
         r
     } else 0
     val actual = if (risers > 0) rise / risers else 0.0
@@ -171,6 +175,12 @@ fun StairStringerTool(
             if (throat < 3.5) {
                 warn(" — TOO THIN, under 3½ in. Use a longer board or shallower tread.")
             }
+            if (tread < minTread) {
+                newline().warn("⚠ Tread depth under ${formatNumber(minTread, 0)} in code minimum.")
+            }
+            if (width < 36.0) {
+                newline().warn("⚠ Stair width under 36 in code minimum (R311.7.1).")
+            }
             newline().text("Tread boards: $treads treads × $widthTxt in wide.")
         }
     } else styledAnswer { text("Enter rise, tread depth, and width.") }
@@ -181,7 +191,7 @@ fun StairStringerTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
-        noteText = "Built to the IRC residential reference: max riser 7¾ in, min tread 10 in, min width 36 in. Throat under 3½ in means the stringer is cut too thin.",
+        noteText = "IRC baseline: max riser 7¾ in, min tread 10 in (also passes MI). Michigan MRC R311.7.5 (R 408.30519): max riser 8¼ in, min tread 9 in. Both: ⅜ in max variance, 36 in min width, 6'-8\" headroom. Throat under 3½ in is too thin.",
         onAddToBasket = onAddToBasket
     ) {
         InputRow {
@@ -193,6 +203,9 @@ fun StairStringerTool(
             Box(Modifier.weight(1f)) { TapeMeasureField("Stair width (in)", widthTxt, { widthTxt = it }) }
             Box(Modifier.weight(1.3f)) { SelectField("Stringer spacing", spaceOpts, spaceIdx, { spaceIdx = it }) }
             Box(Modifier.weight(1.3f)) { SelectField("Top mount", mountOpts, mountIdx, { mountIdx = it }) }
+        }
+        InputRow {
+            Box(Modifier.weight(1f)) { SelectField("Stair code standard", codeOpts, codeIdx, { codeIdx = it }) }
         }
         BlueprintCanvasBox(720f / 330f) {
             if (rise > 0 && tread > 0 && width > 0) {
@@ -331,8 +344,8 @@ fun FloorFramingTool(
     val spOpts = listOf("16 in o.c.", "12 in o.c.", "24 in o.c.")
     val spVals = listOf(16, 12, 24)
     val spansTable = mapOf(
-        12 to mapOf(8 to 12.25, 10 to 15.42, 12 to 17.83),
-        16 to mapOf(8 to 11.5, 10 to 14.08, 12 to 16.25),
+        12 to mapOf(8 to 13.5, 10 to 17.25, 12 to 20.58),
+        16 to mapOf(8 to 12.25, 10 to 15.42, 12 to 17.83),
         24 to mapOf(8 to 10.25, 10 to 12.58, 12 to 14.58)
     )
 
@@ -340,7 +353,7 @@ fun FloorFramingTool(
     val w = TapeMeasureParser.parseOrZero(wTxt, true)
     val sizeVal = sizeVals[sizeIdx]
     val sp = spVals[spIdx]
-    val maxSpan = spansTable[sp]?.get(sizeVal) ?: 14.08
+    val maxSpan = spansTable[sp]?.get(sizeVal) ?: 15.42
 
     val ans = if (l > 0 && w > 0) {
         val spans = max(1, ceilDiv(w, maxSpan))
@@ -369,7 +382,7 @@ fun FloorFramingTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
-        noteText = "Span limits are planning figures for #2 SPF at 40 psf live load (IRC Table R502.3.1(2)). When the span is too long, a center beam splits it.",
+        noteText = "Span limits are planning figures for #2 SPF at 40 psf live / 10 psf dead load (IRC Table R502.3.1(2)). When the span is too long, a center beam splits it.",
         onAddToBasket = onAddToBasket
     ) {
         InputRow {
@@ -596,7 +609,8 @@ fun TileTool(
     val ans = if (l > 0 && w > 0) {
         val area = l * w
         val tiles = kotlin.math.ceil(area / ts * 1.10).toInt()
-        val thinset = max(1, ceilDiv(area, 60.0))
+        val thinsetCov = if (ts >= 2.0) 45.0 else 60.0
+        val thinset = max(1, ceilDiv(area, thinsetCov))
         val groutCov = if (ts <= 0.25) 40.0 else if (ts >= 2.0) 150.0 else 100.0
         val grout = max(1, ceilDiv(area, groutCov))
         styledAnswer {
@@ -886,14 +900,18 @@ fun DrywallTool(
     val ans = if (l > 0 && w > 0 && h > 0) {
         val area = 2.0 * (l + w) * h + l * w
         val sheets = ceilDiv(area * 1.05, sheet)
-        val mud = max(1, ceilDiv(sheets.toDouble(), 13.0))
-        val tape = max(1, ceilDiv(sheets.toDouble(), 20.0))
+        val scale4x8 = sheet / 32.0
+        val equiv4x8 = sheets * scale4x8
+        val mud = max(1, ceilDiv(equiv4x8, 13.0))
+        val tape = max(1, ceilDiv(equiv4x8, 20.0))
+        val lbsPerSheet = (54.0 * scale4x8).roundToInt()
+        val haulLbs = sheets * lbsPerSheet
         styledAnswer {
             accent("$sheets sheets").text(" for ${formatNumber(area, 0)} sq ft (walls + ceiling) · about ")
                 .alt("$mud bucket${if (mud > 1) "s" else ""} of mud")
                 .text(" and $tape 250-ft tape roll${if (tape > 1) "s" else ""}.")
-            newline().text("Haul weight: roughly ").bold("${formatInt(sheets * 54)} lbs")
-                .text(" of board (½-in, 4×8 at ~54 lbs a sheet) — plan the truck accordingly.")
+            newline().text("Haul weight: roughly ").bold("${formatInt(haulLbs)} lbs")
+                .text(" of board (½-in, ${sheetOpts[sheetIdx]} at ~$lbsPerSheet lbs a sheet) — plan the truck accordingly.")
         }
     } else styledAnswer { text("Enter the room size.") }
 
@@ -929,7 +947,7 @@ fun BacksplashTool(
     var oTxt by rememberSaveable { mutableStateOf("3") }
 
     val sizeOpts = listOf("3×6 in subway", "4×4 in", "12×12 in mosaic sheet", "2×12 in")
-    val sizeVals = listOf(0.25, 0.11, 1.0, 0.5)
+    val sizeVals = listOf(18.0 / 144.0, 16.0 / 144.0, 1.0, 24.0 / 144.0)
 
     val l = TapeMeasureParser.parseOrZero(lTxt, true)
     val h = TapeMeasureParser.parseOrZero(hTxt, false)

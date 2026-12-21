@@ -1,8 +1,11 @@
 package com.example.ui.calculators
 
+import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.os.Build
 import android.speech.RecognizerIntent
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -26,6 +29,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -35,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,8 +59,14 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import com.example.model.BasketItem
 import com.example.model.CompanyProfile
+import com.example.model.FieldUiCopy
+import com.example.model.ProgressInvoice
+import com.example.util.JobsiteNotificationScheduler
+import com.example.model.CrewCutSheet
 import com.example.model.Localization
 import com.example.model.PriceBook
 import com.example.model.ProLimits
@@ -65,7 +77,9 @@ import com.example.model.ceilDiv
 import com.example.model.formatInt
 import com.example.model.formatNumber
 import com.example.ui.components.AnswerDisplay
+import com.example.ui.components.ClientSignatureDialog
 import com.example.ui.components.InputRow
+import com.example.ui.components.LocalLanguageCode
 import com.example.ui.components.LocalProAccess
 import com.example.ui.components.SelectField
 import com.example.ui.components.TapeMeasureField
@@ -230,7 +244,7 @@ fun QuoteCheckHomeownerTool(
     val hasValid = qty > 0.0 && exact > 0.0
     val (status, statusColor, msg) = when {
         !hasValid -> Triple("", MastermindColors.Muted, "")
-        qty < high && qty >= low * 0.9 -> Triple("IN RANGE", MastermindColors.Accent2, "In range. This matches the math with normal waste.")
+        qty <= high && qty >= low * 0.9 -> Triple("IN RANGE", MastermindColors.Accent2, "In range. This matches the math with normal waste.")
         qty < low * 0.9 -> Triple("UNDER THE MATH", MastermindColors.Accent, "Under the bare math. Worth one question — something may be left out (a coat, underlayment, waste), or the scope is smaller than you think.")
         qty <= high * 1.15 -> Triple("A LITTLE HIGH", MastermindColors.Accent, "A little high. Worth one question. Could be extra footing, tough access, or rounding.")
         else -> Triple("WELL ABOVE RANGE", MastermindColors.CoralError, "Well above range. Ask for a breakdown before you sign. Could still be legit if the site is tough.")
@@ -344,7 +358,7 @@ fun QuoteCheckHomeownerTool(
                         colors = ButtonDefaults.buttonColors(containerColor = MastermindColors.Accent, contentColor = MastermindColors.AccentDarkInk),
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                     ) {
-                        Text(Localization.btn("📋 Copy the question", isSpanish), fontWeight = FontWeight.Bold)
+                        Text(Localization.btn("📋 Copy the question", LocalLanguageCode.current), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -365,7 +379,7 @@ fun QuoteCheckHomeownerTool(
                 colors = ButtonDefaults.buttonColors(containerColor = MastermindColors.Accent2, contentColor = MastermindColors.Accent2DarkInk),
                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
             ) {
-                Text(Localization.btn("📤 Share this verdict", isSpanish), fontWeight = FontWeight.ExtraBold)
+                Text(Localization.btn("📤 Share this verdict", LocalLanguageCode.current), fontWeight = FontWeight.ExtraBold)
             }
         }
     }
@@ -424,11 +438,18 @@ fun ProjectBasketTool(
     voiceBasketBusy: Boolean = false,
     voiceBasketStatus: String? = null,
     onQuickAddFromNote: (String) -> Unit = {},
-    onClearVoiceStatus: () -> Unit = {}
+    onClearVoiceStatus: () -> Unit = {},
+    onCycleDeliveryStatus: (Long) -> Unit = {},
+    onJumpToShortages: () -> Unit = {},
+    activeProject: SavedProject = SavedProject(1L, "My project"),
+    activeCutSheet: CrewCutSheet? = null,
+    onUpdateClientInfo: (clientName: String, clientPhone: String, jobAddress: String, gateNote: String) -> Unit = { _, _, _, _ -> }
 ) {
     val context = LocalContext.current
     val pro = LocalProAccess.current
+    val langCode = LocalLanguageCode.current
     var showQuickAdd by rememberSaveable { mutableStateOf(false) }
+    var showClientCard by rememberSaveable { mutableStateOf(false) }
     var quickNoteTxt by rememberSaveable { mutableStateOf("") }
     var speechUnavailableMsg by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -504,7 +525,7 @@ fun ProjectBasketTool(
                     .testTag("new_project_btn")
             ) {
                 Text(
-                    text = if (atFreeJobCap) "+ New Job · PRO" else Localization.btn("+ New Job", isSpanish),
+                    text = if (atFreeJobCap) "+ New Job · PRO" else Localization.btn("+ New Job", langCode),
                     color = if (atFreeJobCap) MastermindColors.Accent else MastermindColors.Accent2,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.5.sp
@@ -534,6 +555,175 @@ fun ProjectBasketTool(
                     modifier = Modifier.defaultMinSize(minHeight = 52.dp)
                 ) {
                     Text("Delete Job", color = MastermindColors.CoralError, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // 👤 Client & Jobsite Address Card (1-Tap Call / Text / Maps)
+        val hasClientDetails = activeProject.clientName.isNotBlank() ||
+            activeProject.clientPhone.isNotBlank() ||
+            activeProject.jobAddress.isNotBlank()
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("basket_client_info_card"),
+            shape = RoundedCornerShape(10.dp),
+            color = MastermindColors.InputBg,
+            border = BorderStroke(1.dp, if (showClientCard || hasClientDetails) MastermindColors.Accent.copy(alpha = 0.65f) else MastermindColors.Line)
+        ) {
+            Column(modifier = Modifier.padding(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text(
+                            text = "👤 Client & Site Address",
+                            color = MastermindColors.Accent,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 13.5.sp
+                        )
+                        if (!showClientCard && hasClientDetails) {
+                            Text(
+                                text = listOfNotNull(
+                                    activeProject.clientName.takeIf { it.isNotBlank() },
+                                    activeProject.jobAddress.takeIf { it.isNotBlank() }
+                                ).joinToString(" · "),
+                                color = MastermindColors.Ink,
+                                fontSize = 12.sp,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = { showClientCard = !showClientCard },
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, MastermindColors.Accent),
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 44.dp)
+                            .testTag("basket_toggle_client_card_btn")
+                    ) {
+                        Text(
+                            text = if (showClientCard) "Hide" else if (hasClientDetails) "Edit Client" else "+ Client Info",
+                            color = MastermindColors.Accent,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.5.sp
+                        )
+                    }
+                }
+
+                if (hasClientDetails) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (activeProject.clientPhone.isNotBlank()) {
+                            OutlinedButton(
+                                onClick = { PrintAndShare.dialPhone(context, activeProject.clientPhone) },
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, MastermindColors.Accent2),
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("client_call_btn")
+                            ) {
+                                Text("📞 Call", color = MastermindColors.Accent2, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    val msg = "Hi ${activeProject.clientName.ifBlank { "there" }}, quick update on ${jobName.ifBlank { "your project" }}:"
+                                    PrintAndShare.sendSms(context, activeProject.clientPhone, msg, "Text Client")
+                                },
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, MastermindColors.Accent),
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("client_sms_btn")
+                            ) {
+                                Text("💬 Text", color = MastermindColors.Accent, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                            }
+                        }
+                        if (activeProject.jobAddress.isNotBlank()) {
+                            OutlinedButton(
+                                onClick = { PrintAndShare.openMapsAddress(context, activeProject.jobAddress) },
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, MastermindColors.BlueprintBlue),
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("client_maps_btn")
+                            ) {
+                                Text("📍 Maps", color = MastermindColors.BlueprintBlue, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                            }
+                        }
+                    }
+                }
+
+                AnimatedVisibility(visible = showClientCard) {
+                    val clientFieldColors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MastermindColors.Card,
+                        unfocusedContainerColor = MastermindColors.Card,
+                        focusedBorderColor = MastermindColors.Accent,
+                        unfocusedBorderColor = MastermindColors.Line,
+                        focusedTextColor = MastermindColors.Ink,
+                        unfocusedTextColor = MastermindColors.Ink,
+                        focusedLabelColor = MastermindColors.Muted,
+                        unfocusedLabelColor = MastermindColors.Muted
+                    )
+                    Column(modifier = Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = activeProject.clientName,
+                                onValueChange = {
+                                    onUpdateClientInfo(it, activeProject.clientPhone, activeProject.jobAddress, activeProject.gateNote)
+                                },
+                                label = { Text("Client Name") },
+                                singleLine = true,
+                                colors = clientFieldColors,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f).testTag("client_name_input")
+                            )
+                            OutlinedTextField(
+                                value = activeProject.clientPhone,
+                                onValueChange = {
+                                    onUpdateClientInfo(activeProject.clientName, it, activeProject.jobAddress, activeProject.gateNote)
+                                },
+                                label = { Text("Phone") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                                colors = clientFieldColors,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f).testTag("client_phone_input")
+                            )
+                        }
+                        OutlinedTextField(
+                            value = activeProject.jobAddress,
+                            onValueChange = {
+                                onUpdateClientInfo(activeProject.clientName, activeProject.clientPhone, it, activeProject.gateNote)
+                            },
+                            label = { Text("Jobsite Street Address (for Maps, Delivery & Invoices)") },
+                            singleLine = true,
+                            colors = clientFieldColors,
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.fillMaxWidth().testTag("client_address_input")
+                        )
+                        OutlinedTextField(
+                            value = activeProject.gateNote,
+                            onValueChange = {
+                                onUpdateClientInfo(activeProject.clientName, activeProject.clientPhone, activeProject.jobAddress, it)
+                            },
+                            label = { Text("Gate / Lockbox / Drop Instructions (optional)") },
+                            placeholder = { Text("e.g. Gate 4821 · Drop pallets left of driveway", color = MastermindColors.Muted) },
+                            singleLine = true,
+                            colors = clientFieldColors,
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.fillMaxWidth().testTag("client_gate_input")
+                        )
+                    }
                 }
             }
         }
@@ -682,7 +872,43 @@ fun ProjectBasketTool(
                 fontSize = 15.sp
             )
         } else {
-            val loadedCount = basketItems.count { it.checked }
+            val loadedCount = basketItems.count { it.checked || it.deliveryStatus == "delivered" }
+            val orderedCount = basketItems.count { !it.checked && it.deliveryStatus == "ordered" }
+            val neededCount = (basketItems.size - loadedCount - orderedCount).coerceAtLeast(0)
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                shape = RoundedCornerShape(10.dp),
+                color = MastermindColors.Card,
+                border = BorderStroke(1.dp, MastermindColors.Line)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "📦 $neededCount Needed · 🚚 $orderedCount Ordered · ✅ $loadedCount On Site",
+                        color = MastermindColors.Ink,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.5.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedButton(
+                        onClick = onJumpToShortages,
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, MastermindColors.Accent),
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("basket_shortage_jump_btn")
+                    ) {
+                        Text("Shortage?", color = MastermindColors.Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                }
+            }
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -691,7 +917,7 @@ fun ProjectBasketTool(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "🛒 Lumber Yard Cart: $loadedCount / ${basketItems.size} loaded",
+                    text = "🛒 Lumber Yard Cart: $loadedCount / ${basketItems.size} on site",
                     color = if (loadedCount == basketItems.size) MastermindColors.Accent2 else MastermindColors.Accent,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 13.5.sp,
@@ -710,7 +936,7 @@ fun ProjectBasketTool(
                 ) {
                     Text("📸 Snap to Checkoff", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
                 }
-                if (loadedCount > 0) {
+                if (loadedCount > 0 || orderedCount > 0) {
                     OutlinedButton(
                         onClick = onResetCartChecks,
                         shape = RoundedCornerShape(8.dp),
@@ -770,23 +996,48 @@ fun ProjectBasketTool(
                             lineHeight = 20.sp
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Est. cost $", fontSize = 14.sp, color = MastermindColors.Muted)
-                            OutlinedTextField(
-                                value = item.costText,
-                                onValueChange = { onUpdateCost(item.id, it) },
-                                singleLine = true,
-                                placeholder = { Text("—", color = MastermindColors.Muted) },
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedContainerColor = MastermindColors.Card,
-                                    unfocusedContainerColor = MastermindColors.Card,
-                                    focusedBorderColor = MastermindColors.Accent,
-                                    unfocusedBorderColor = MastermindColors.Line,
-                                    focusedTextColor = MastermindColors.Ink,
-                                    unfocusedTextColor = MastermindColors.Ink
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Est. cost $", fontSize = 14.sp, color = MastermindColors.Muted)
+                                OutlinedTextField(
+                                    value = item.costText,
+                                    onValueChange = { onUpdateCost(item.id, it) },
+                                    singleLine = true,
+                                    placeholder = { Text("—", color = MastermindColors.Muted) },
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedContainerColor = MastermindColors.Card,
+                                        unfocusedContainerColor = MastermindColors.Card,
+                                        focusedBorderColor = MastermindColors.Accent,
+                                        unfocusedBorderColor = MastermindColors.Line,
+                                        focusedTextColor = MastermindColors.Ink,
+                                        unfocusedTextColor = MastermindColors.Ink
+                                    ),
+                                    modifier = Modifier.width(105.dp)
+                                )
+                            }
+                            val statusEffective = if (item.checked) "delivered" else item.deliveryStatus
+                            val (statusLabel, statusColor) = when (statusEffective) {
+                                "ordered" -> "🚚 Ordered" to MastermindColors.Accent
+                                "delivered" -> "✅ On Site" to MastermindColors.Accent2
+                                else -> "📦 Needed" to MastermindColors.Muted
+                            }
+                            OutlinedButton(
+                                onClick = { onCycleDeliveryStatus(item.id) },
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, statusColor),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = statusColor.copy(alpha = 0.14f),
+                                    contentColor = statusColor
                                 ),
-                                modifier = Modifier.width(120.dp)
-                            )
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("basket_delivery_pill_${item.id}")
+                            ) {
+                                Text(statusLabel, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
+                            }
                         }
                     }
                 }
@@ -814,6 +1065,70 @@ fun ProjectBasketTool(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            if (basketItems.isNotEmpty()) {
+                Button(
+                    onClick = {
+                        val safeName = jobName.ifBlank { "My project" }
+                        val neededItems = basketItems.filter { !it.checked && it.deliveryStatus == "needed" }
+                        val orderItems = neededItems.ifEmpty { basketItems }
+                        val orderMsg = buildString {
+                            appendLine("LUMBER YARD / MATERIAL ORDER — $safeName")
+                            if (activeProject.jobAddress.isNotBlank()) appendLine("Delivery Address: ${activeProject.jobAddress}")
+                            if (activeProject.gateNote.isNotBlank()) appendLine("Drop Note: ${activeProject.gateNote}")
+                            if (activeProject.clientPhone.isNotBlank() || activeProject.clientName.isNotBlank()) {
+                                appendLine("Site Contact: ${activeProject.clientName} ${activeProject.clientPhone}".trim())
+                            }
+                            appendLine("--- ITEMS NEEDED (${orderItems.size}) ---")
+                            orderItems.forEach { item ->
+                                appendLine("• ${item.title}: ${item.text.replace("\n", " | ")}")
+                            }
+                            appendLine("Please confirm availability & delivery window. Thank you!")
+                        }.trim()
+                        PrintAndShare.shareText(context, "Supplier Order — $safeName", orderMsg)
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MastermindColors.BlueprintBlue, contentColor = Color.White),
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("basket_text_supplier_order_btn")
+                ) {
+                    Text("📲 Text Order to Supplier", fontWeight = FontWeight.ExtraBold)
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        val safeName = jobName.ifBlank { "My project" }
+                        val loadedCount = basketItems.count { it.checked || it.deliveryStatus == "delivered" }
+                        val orderedCount = basketItems.count { !it.checked && it.deliveryStatus == "ordered" }
+                        val neededCount = (basketItems.size - loadedCount - orderedCount).coerceAtLeast(0)
+                        val briefMsg = buildString {
+                            appendLine("☀️ MORNING CREW BRIEF — $safeName")
+                            if (activeProject.jobAddress.isNotBlank()) appendLine("📍 Site: ${activeProject.jobAddress}")
+                            if (activeProject.gateNote.isNotBlank()) appendLine("🔑 Access / Drop: ${activeProject.gateNote}")
+                            if (activeProject.clientName.isNotBlank()) appendLine("👤 Client: ${activeProject.clientName}")
+                            appendLine("📦 Materials: $loadedCount on site · $orderedCount ordered · $neededCount still needed")
+                            if (activeCutSheet != null) {
+                                val doneCuts = activeCutSheet.cuts.count { it.done }
+                                val openCuts = activeCutSheet.cuts.filterNot { it.done }
+                                appendLine("🪚 Active Cut Sheet: ${activeCutSheet.title} ($doneCuts/${activeCutSheet.cuts.size} done)")
+                                openCuts.take(6).forEach { c ->
+                                    appendLine("   - ${c.qty}× ${c.label}: ${c.length}${if (c.angle.isNotBlank()) " (${c.angle})" else ""}")
+                                }
+                            }
+                            appendLine("Stay safe, check 3-4-5 square, and call if short on site.")
+                        }.trim()
+                        PrintAndShare.shareText(context, "Morning Crew Brief — $safeName", briefMsg)
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, MastermindColors.Accent2),
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("basket_morning_crew_brief_btn")
+                ) {
+                    Text("☀️ Morning Crew Brief", color = MastermindColors.Accent2, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+
             Button(
                 onClick = {
                     val safeName = jobName.ifBlank { "My project" }
@@ -825,25 +1140,28 @@ fun ProjectBasketTool(
                 colors = ButtonDefaults.buttonColors(containerColor = MastermindColors.Accent, contentColor = MastermindColors.AccentDarkInk),
                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
             ) {
-                Text(Localization.btn("📋 Copy the whole list", isSpanish), fontWeight = FontWeight.Bold)
+                Text(Localization.btn("📋 Copy the whole list", langCode), fontWeight = FontWeight.Bold)
             }
 
             Button(
                 onClick = {
                     val safeName = jobName.ifBlank { "My project" }
                     val escName = PrintAndShare.escapeHtml(safeName)
+                    val clientMeta = if (activeProject.clientName.isNotBlank() || activeProject.jobAddress.isNotBlank()) {
+                        "<div class='meta'><b>Client:</b> ${PrintAndShare.escapeHtml(activeProject.clientName)} &nbsp;·&nbsp; <b>Site:</b> ${PrintAndShare.escapeHtml(activeProject.jobAddress)}</div>"
+                    } else ""
                     val itemsHtml = basketItems.joinToString("") {
                         "<div class='item'><h3>${PrintAndShare.escapeHtml(it.title)}</h3><div class='item-body'>${PrintAndShare.escapeHtml(it.text).replace("\n", "<br/>")}</div></div>"
                     }
                     val letterhead = PrintAndShare.letterheadHtml(pro.companyProfile, pro.isProUnlocked)
-                    val html = "$letterhead<h2>$escName — Materials List</h2>$itemsHtml<div class='foot'>My Mastermind · a Mark Richard Sessions project</div>"
+                    val html = "$letterhead<h2>$escName — Materials List</h2>$clientMeta$itemsHtml<div class='foot'>My Mastermind · a Mark Richard Sessions project</div>"
                     PrintAndShare.printHtml(context, safeName, html)
                 },
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MastermindColors.Accent2, contentColor = MastermindColors.Accent2DarkInk),
                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
             ) {
-                Text(Localization.btn("🖨️ Print the whole list", isSpanish), fontWeight = FontWeight.ExtraBold)
+                Text(Localization.btn("🖨️ Print the whole list", langCode), fontWeight = FontWeight.ExtraBold)
             }
 
             OutlinedButton(
@@ -852,7 +1170,7 @@ fun ProjectBasketTool(
                 border = BorderStroke(1.dp, MastermindColors.Line),
                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
             ) {
-                Text(Localization.btn("Clear basket", isSpanish), color = MastermindColors.Ink, fontWeight = FontWeight.SemiBold)
+                Text(Localization.btn("Clear basket", langCode), color = MastermindColors.Ink, fontWeight = FontWeight.SemiBold)
             }
 
             Button(
@@ -867,7 +1185,7 @@ fun ProjectBasketTool(
                     .defaultMinSize(minHeight = 48.dp)
                     .testTag("basket_build_quote_btn")
             ) {
-                Text(Localization.btn("💼 Build Customer Quote PDF", isSpanish), fontWeight = FontWeight.ExtraBold)
+                Text(Localization.btn("💼 Build Customer Quote PDF", langCode), fontWeight = FontWeight.ExtraBold)
             }
         }
     }
@@ -903,13 +1221,22 @@ fun PriceBookTool(
     var box by rememberSaveable(priceBook.box) { mutableStateOf(fmtP(priceBook.box)) }
     var ton by rememberSaveable(priceBook.ton) { mutableStateOf(fmtP(priceBook.ton)) }
     var stick by rememberSaveable(priceBook.stick) { mutableStateOf(fmtP(priceBook.stick)) }
+    var linFt by rememberSaveable(priceBook.linFt) { mutableStateOf(fmtP(priceBook.linFt)) }
+    var door by rememberSaveable(priceBook.door) { mutableStateOf(fmtP(priceBook.door)) }
+    var window by rememberSaveable(priceBook.window) { mutableStateOf(fmtP(priceBook.window)) }
+    var pallet by rememberSaveable(priceBook.pallet) { mutableStateOf(fmtP(priceBook.pallet)) }
+    var sqFtFinish by rememberSaveable(priceBook.sqFtFinish) { mutableStateOf(fmtP(priceBook.sqFtFinish)) }
+    var cabinetLf by rememberSaveable(priceBook.cabinetLf) { mutableStateOf(fmtP(priceBook.cabinetLf)) }
+    var circuit by rememberSaveable(priceBook.circuit) { mutableStateOf(fmtP(priceBook.circuit)) }
 
     fun pushUpdate(
         nYd: String = yd, nBag: String = bag, nBundle: String = bundle, nSheet: String = sheet,
         nSheetDry: String = sheetDry, nStud: String = stud, nBoard: String = board, nBlock: String = block,
         nWrap: String = rollWrap, nBatt: String = rollBatt, nRoll: String = roll, nSq: String = square,
         nGal: String = gallon, nPanel: String = panel, nPost: String = post, nBox: String = box,
-        nTon: String = ton, nStick: String = stick
+        nTon: String = ton, nStick: String = stick, nLinFt: String = linFt, nDoor: String = door,
+        nWindow: String = window, nPallet: String = pallet, nSqFtFinish: String = sqFtFinish,
+        nCabLf: String = cabinetLf, nCircuit: String = circuit
     ) {
         onPriceBookChange(
             PriceBook(
@@ -930,7 +1257,14 @@ fun PriceBookTool(
                 post = nPost.toDoubleOrNull() ?: priceBook.post,
                 box = nBox.toDoubleOrNull() ?: priceBook.box,
                 ton = nTon.toDoubleOrNull() ?: priceBook.ton,
-                stick = nStick.toDoubleOrNull() ?: priceBook.stick
+                stick = nStick.toDoubleOrNull() ?: priceBook.stick,
+                linFt = nLinFt.toDoubleOrNull() ?: priceBook.linFt,
+                door = nDoor.toDoubleOrNull() ?: priceBook.door,
+                window = nWindow.toDoubleOrNull() ?: priceBook.window,
+                pallet = nPallet.toDoubleOrNull() ?: priceBook.pallet,
+                sqFtFinish = nSqFtFinish.toDoubleOrNull() ?: priceBook.sqFtFinish,
+                cabinetLf = nCabLf.toDoubleOrNull() ?: priceBook.cabinetLf,
+                circuit = nCircuit.toDoubleOrNull() ?: priceBook.circuit
             )
         )
     }
@@ -941,7 +1275,7 @@ fun PriceBookTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = null,
-        noteText = "Defaults are 2026 national ballparks — your yard's prices are the truth, so set them.",
+        noteText = "Defaults are 2026 national ballparks — your yard's prices are the truth. All 25 units feed Project Basket & 7-Phase Build-a-House budgets automatically.",
         onAddToBasket = null
     ) {
         InputRow {
@@ -973,6 +1307,21 @@ fun PriceBookTool(
             Box(Modifier.weight(1f)) { TapeMeasureField("Flooring box ($)", box, { box = it; pushUpdate(nBox = it) }) }
             Box(Modifier.weight(1f)) { TapeMeasureField("Gravel ($/ton)", ton, { ton = it; pushUpdate(nTon = it) }) }
             Box(Modifier.weight(1f)) { TapeMeasureField("Rebar stick 20 ft ($)", stick, { stick = it; pushUpdate(nStick = it) }) }
+        }
+        InputRow {
+            Box(Modifier.weight(1f)) { TapeMeasureField("Trim/Gutter ($/lin ft)", linFt, { linFt = it; pushUpdate(nLinFt = it) }) }
+            Box(Modifier.weight(1f)) { TapeMeasureField("Door pre-hung ($)", door, { door = it; pushUpdate(nDoor = it) }) }
+            Box(Modifier.weight(1f)) { TapeMeasureField("Window unit ($)", window, { window = it; pushUpdate(nWindow = it) }) }
+        }
+        InputRow {
+            Box(Modifier.weight(1f)) { TapeMeasureField("Sod / Paver pallet ($)", pallet, { pallet = it; pushUpdate(nPallet = it) }) }
+            Box(Modifier.weight(1f)) { TapeMeasureField("Finish floor ($/sq ft)", sqFtFinish, { sqFtFinish = it; pushUpdate(nSqFtFinish = it) }) }
+            Box(Modifier.weight(1f)) { TapeMeasureField("Cabinets ($/lin ft)", cabinetLf, { cabinetLf = it; pushUpdate(nCabLf = it) }) }
+        }
+        InputRow {
+            Box(Modifier.weight(1f)) { TapeMeasureField("Electrical circuit ($)", circuit, { circuit = it; pushUpdate(nCircuit = it) }) }
+            Box(Modifier.weight(1f)) {}
+            Box(Modifier.weight(1f)) {}
         }
     }
 }
@@ -1023,6 +1372,7 @@ fun MidJobShortTool(
 
 /* ==================== 5. LABOR & BID CALCULATOR ==================== */
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LaborBidTool(
     expanded: Boolean,
@@ -1032,7 +1382,12 @@ fun LaborBidTool(
     basketItems: List<BasketItem>,
     basketTotalDollars: Double,
     companyProfile: CompanyProfile = CompanyProfile(),
-    onCompanyProfileChange: (CompanyProfile) -> Unit = {}
+    onCompanyProfileChange: (CompanyProfile) -> Unit = {},
+    activeProject: SavedProject = SavedProject(1L, "My project"),
+    onAddInvoice: (title: String, milestoneType: String, amount: Double, dueDateLabel: String, notes: String) -> Unit = { _, _, _, _, _ -> },
+    onCycleInvoiceStatus: (Long) -> Unit = {},
+    onDeleteInvoice: (Long) -> Unit = {},
+    onSaveClientSignature: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val pro = LocalProAccess.current
@@ -1060,13 +1415,23 @@ fun LaborBidTool(
     var basketMsg by rememberSaveable { mutableStateOf<String?>(null) }
 
     var showQuoteBuilder by rememberSaveable { mutableStateOf(false) }
+    var showInvoiceBuilder by rememberSaveable { mutableStateOf(false) }
+    var showSignatureDialog by rememberSaveable { mutableStateOf(false) }
     var isChangeOrder by rememberSaveable { mutableStateOf(false) }
-    var customerName by rememberSaveable { mutableStateOf("") }
+    var customerName by rememberSaveable(activeProject.id, activeProject.clientName) {
+        mutableStateOf(activeProject.clientName)
+    }
     var quoteTitle by rememberSaveable(jobName) { mutableStateOf(jobName.ifBlank { "Construction Proposal" }) }
     var scopeTerms by rememberSaveable { mutableStateOf("Includes materials, labor, and standard cleanup. Proposal valid for 30 days. 50% deposit due upon material order.") }
     var changeOrderReason by rememberSaveable { mutableStateOf("") }
+    var clientInitials by rememberSaveable { mutableStateOf("") }
     var hideMarkup by rememberSaveable { mutableStateOf(true) }
     var includeBasketItems by rememberSaveable { mutableStateOf(true) }
+
+    var invTitleTxt by rememberSaveable { mutableStateOf("30% Material Deposit Draw") }
+    var invAmountTxt by rememberSaveable { mutableStateOf("") }
+    var invDueTxt by rememberSaveable { mutableStateOf("Due on receipt") }
+    var invNoteTxt by rememberSaveable { mutableStateOf("") }
 
     val (jobLabel, rate, unit) = jobs[jobIdx]
     val q = TapeMeasureParser.parseOrZero(qtyTxt, false)
@@ -1153,19 +1518,509 @@ fun LaborBidTool(
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
-        OutlinedButton(
-            onClick = {
-                if (showQuoteBuilder && isChangeOrder) showQuoteBuilder = false
-                else { isChangeOrder = true; showQuoteBuilder = true }
-            },
-            shape = RoundedCornerShape(8.dp),
-            border = BorderStroke(1.dp, MastermindColors.Accent),
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = 48.dp)
-                .testTag("toggle_change_order_btn")
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Text("🧾 Mid-Job Change Order Slip (PDF)", color = MastermindColors.Accent, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+            OutlinedButton(
+                onClick = {
+                    if (showQuoteBuilder && isChangeOrder) showQuoteBuilder = false
+                    else { isChangeOrder = true; showQuoteBuilder = true }
+                },
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, MastermindColors.Accent),
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("toggle_change_order_btn")
+            ) {
+                Text("🧾 Change Order Slip", color = MastermindColors.Accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
+            OutlinedButton(
+                onClick = { showInvoiceBuilder = !showInvoiceBuilder },
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, MastermindColors.BlueprintBlue),
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("toggle_progress_invoices_btn")
+            ) {
+                Text(
+                    "💳 Progress Invoices (${activeProject.invoices.size})",
+                    color = MastermindColors.BlueprintBlue,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 13.sp
+                )
+            }
+            OutlinedButton(
+                onClick = { showSignatureDialog = true },
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(
+                    1.dp,
+                    if (activeProject.clientSignatureBase64.isNotBlank()) MastermindColors.Accent2 else MastermindColors.Line
+                ),
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("open_client_signature_btn")
+            ) {
+                val bidLang = LocalLanguageCode.current
+                Text(
+                    text = if (activeProject.clientSignatureBase64.isNotBlank()) {
+                        Localization.ui("CLIENT_SIG_SIGNED", bidLang)
+                    } else {
+                        Localization.ui("CLIENT_SIG_BTN", bidLang)
+                    },
+                    color = if (activeProject.clientSignatureBase64.isNotBlank()) MastermindColors.Accent2 else MastermindColors.Ink,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                )
+            }
+            OutlinedButton(
+                onClick = {
+                    val delivered = activeProject.items.count { it.checked || it.deliveryStatus == "delivered" }
+                    val totalMats = activeProject.items.size
+                    val totalBilled = activeProject.invoices.sumOf { it.amount }
+                    val totalPaid = activeProject.invoices.sumOf { it.paidAmount }
+                    val openBal = max(0.0, totalBilled - totalPaid)
+                    val msg = buildString {
+                        appendLine("Hi ${activeProject.clientName.ifBlank { "there" }}, quick progress update on ${jobName.ifBlank { "your project" }}:")
+                        if (totalMats > 0) appendLine("• Materials: $delivered/$totalMats items on site")
+                        if (activeProject.photoLog.isNotEmpty()) appendLine("• Site Photos Logged: ${activeProject.photoLog.size}")
+                        if (activeProject.invoices.isNotEmpty()) {
+                            appendLine("• Billing: $${formatNumber(totalPaid, 0)} paid · $${formatNumber(openBal, 0)} open balance")
+                        }
+                        append("Let us know if you have any questions!")
+                    }
+                    PrintAndShare.sendSms(context, activeProject.clientPhone, msg, "Send Client Update")
+                },
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, MastermindColors.Accent2),
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("client_progress_sms_btn")
+            ) {
+                Text(Localization.ui("CLIENT_SMS_BTN", LocalLanguageCode.current), color = MastermindColors.Accent2, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
+            OutlinedButton(
+                onClick = {
+                    if (!pro.isProUnlocked) {
+                        pro.onRequirePro()
+                        return@OutlinedButton
+                    }
+                    val today = SimpleDateFormat("MMMM d, yyyy", Locale.US).format(Date())
+                    val lh = PrintAndShare.letterheadHtml(companyProfile, pro.isProUnlocked)
+                    val escJob = PrintAndShare.escapeHtml(jobName.ifBlank { "Construction Project" })
+                    val escClient = PrintAndShare.escapeHtml(activeProject.clientName.ifBlank { "Property Owner" })
+                    val escAddr = PrintAndShare.escapeHtml(activeProject.jobAddress.ifBlank { "Property Site" })
+                    val escCo = PrintAndShare.escapeHtml(companyProfile.businessName.ifBlank { "Contractor" })
+                    val totalBilled = activeProject.invoices.sumOf { it.amount }
+                    val totalPaid = activeProject.invoices.sumOf { it.paidAmount }
+                    val openBal = max(0.0, totalBilled - totalPaid)
+                    val isFinalPaid = activeProject.invoices.isNotEmpty() && openBal <= 0.01
+                    val waiverTitle = if (isFinalPaid) {
+                        "UNCONDITIONAL LIEN WAIVER &amp; RELEASE UPON FINAL PAYMENT"
+                    } else {
+                        "CONDITIONAL LIEN WAIVER UPON RECEIPT OF FINAL PAYMENT ($${formatNumber(openBal, 2)})"
+                    }
+                    val sigHtml = if (activeProject.clientSignatureBase64.isNotBlank()) {
+                        "<img src='data:image/png;base64,${activeProject.clientSignatureBase64}' style='max-height:70px;max-width:240px;display:block;margin-bottom:4px;' />"
+                    } else ""
+                    val html = """
+                        $lh
+                        <h2>PROJECT CLOSEOUT, 1-YEAR WARRANTY &amp; LIEN WAIVER</h2>
+                        <div class="meta">Job: $escJob · Site: $escAddr · Owner: $escClient · Date: $today</div>
+                        <h3>1. Certificate of Completion &amp; Workmanship Warranty</h3>
+                        <p style="font-size:13.5px;line-height:1.5;">
+                          $escCo warrants all installation and workmanship performed on <b>$escJob</b> at $escAddr to be free from defects in material installation and workmanship for <b>one (1) year</b> from $today. Manufacturer product warranties apply separately.
+                        </p>
+                        <p style="font-size:12.5px;color:#555;">Pre-Cover Proof Photos Logged: ${activeProject.photoLog.size} · OSHA Safety Sign-Offs: ${activeProject.safetySignOffs.size}</p>
+                        <h3>2. $waiverTitle</h3>
+                        <p style="font-size:13px;line-height:1.5;">
+                          Upon receipt of payment totaling <b>$${formatNumber(totalBilled.coerceAtLeast(bid), 2)}</b> (Paid to date: $${formatNumber(totalPaid, 2)}, Remaining: $${formatNumber(openBal, 2)}), the undersigned Contractor waives and releases any mechanic's lien or claim against $escAddr for labor, services, or materials furnished through $today.
+                        </p>
+                        <div style='margin-top:24px;display:flex;justify-content:space-between;gap:24px;'>
+                          <div style='flex:1;'>$sigHtml<div style='border-top:1px solid #333;padding-top:6px;font-size:12px;'>Property Owner / Client Acceptance ($today)</div></div>
+                          <div style='flex:1;padding-top:${if (sigHtml.isNotEmpty()) "74px" else "0px"};'><div style='border-top:1px solid #333;padding-top:6px;font-size:12px;'>Authorized Contractor Signature ($escCo)</div></div>
+                        </div>
+                        <div class="foot">Prepared with My Mastermind · Job Closeout &amp; Warranty Packet</div>
+                    """.trimIndent()
+                    PrintAndShare.printHtml(context, "Closeout_Warranty_$escJob", html)
+                },
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, MastermindColors.Accent),
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("closeout_warranty_pdf_btn")
+            ) {
+                Text(
+                    if (pro.isProUnlocked) Localization.ui("CLOSEOUT_WARRANTY_PDF", LocalLanguageCode.current) else "🏁 Closeout PDF · PRO",
+                    color = MastermindColors.Accent,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                )
+            }
+        }
+
+        if (showSignatureDialog) {
+            ClientSignatureDialog(
+                existingBase64 = activeProject.clientSignatureBase64,
+                onSaveBase64 = { b64 -> onSaveClientSignature(b64) },
+                onClearSignature = { onSaveClientSignature("") },
+                onDismiss = { showSignatureDialog = false }
+            )
+        }
+
+        AnimatedVisibility(visible = showInvoiceBuilder) {
+            val baseInvoiceBid = activeProject.quotedBidAmount.toDoubleOrNull()?.takeIf { it > 0.0 } ?: bid
+            val totalBilled = activeProject.invoices.sumOf { it.amount }
+            val totalCollected = activeProject.invoices.sumOf { it.paidAmount }
+            val invFieldColors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MastermindColors.Card,
+                unfocusedContainerColor = MastermindColors.Card,
+                focusedBorderColor = MastermindColors.BlueprintBlue,
+                unfocusedBorderColor = MastermindColors.Line,
+                focusedTextColor = MastermindColors.Ink,
+                unfocusedTextColor = MastermindColors.Ink,
+                focusedLabelColor = MastermindColors.Muted,
+                unfocusedLabelColor = MastermindColors.Muted
+            )
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = MastermindColors.InputBg,
+                border = BorderStroke(1.2.dp, MastermindColors.BlueprintBlue)
+            ) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "💳 1-TAP PROGRESS INVOICES & DRAW REQUESTS",
+                        color = MastermindColors.BlueprintBlue,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 12.5.sp
+                    )
+                    if (activeProject.clientName.isNotBlank() || activeProject.jobAddress.isNotBlank()) {
+                        Text(
+                            "Client: ${activeProject.clientName.ifBlank { "—" }} · Site: ${activeProject.jobAddress.ifBlank { "—" }}",
+                            color = MastermindColors.Muted,
+                            fontSize = 12.sp
+                        )
+                    }
+                    Text(
+                        "Draw Presets (based on $${formatInt(baseInvoiceBid.roundToInt())} bid):",
+                        color = MastermindColors.Muted,
+                        fontSize = 12.sp
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(
+                            "30% Deposit" to 0.30,
+                            "40% Rough-In" to 0.40,
+                            "30% Final" to 0.30,
+                            "100% Full" to 1.00
+                        ).forEach { (presetLabel, pct) ->
+                            val amtVal = (baseInvoiceBid * pct).roundToInt().toDouble()
+                            OutlinedButton(
+                                onClick = {
+                                    invTitleTxt = "$presetLabel Draw"
+                                    invAmountTxt = amtVal.roundToInt().toString()
+                                },
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, MastermindColors.BlueprintBlue.copy(alpha = 0.7f)),
+                                modifier = Modifier.defaultMinSize(minHeight = 44.dp)
+                            ) {
+                                Text("$presetLabel ($${formatInt(amtVal.roundToInt())})", color = MastermindColors.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = invTitleTxt,
+                            onValueChange = { invTitleTxt = it },
+                            label = { Text("Draw / Invoice Title") },
+                            singleLine = true,
+                            colors = invFieldColors,
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.weight(1.3f).testTag("invoice_title_input")
+                        )
+                        OutlinedTextField(
+                            value = invAmountTxt.ifBlank { (baseInvoiceBid * 0.30).roundToInt().toString() },
+                            onValueChange = { invAmountTxt = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                            label = { Text("Amount ($)") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            colors = invFieldColors,
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.weight(0.8f).testTag("invoice_amount_input")
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = invDueTxt,
+                            onValueChange = { invDueTxt = it },
+                            label = { Text("Terms / Due") },
+                            singleLine = true,
+                            colors = invFieldColors,
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(
+                            onClick = {
+                                val resolvedAmt = (invAmountTxt.toDoubleOrNull() ?: (baseInvoiceBid * 0.30)).coerceAtLeast(1.0)
+                                onAddInvoice(invTitleTxt, "Progress Draw", resolvedAmt, invDueTxt, invNoteTxt)
+                                invAmountTxt = ""
+                            },
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MastermindColors.Accent2,
+                                contentColor = MastermindColors.Accent2DarkInk
+                            ),
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 52.dp)
+                                .testTag("create_progress_invoice_btn")
+                        ) {
+                            Text("+ Save Draw", fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
+
+                    if (activeProject.invoices.isNotEmpty()) {
+                        val langCode = LocalLanguageCode.current
+                        var pendingReminderInv by remember { mutableStateOf<ProgressInvoice?>(null) }
+                        var pendingDelayHrs by remember { mutableIntStateOf(48) }
+                        var alertRefreshTick by remember { mutableIntStateOf(0) }
+                        val notifPermLauncher = rememberLauncherForActivityResult(
+                            ActivityResultContracts.RequestPermission()
+                        ) { granted ->
+                            val target = pendingReminderInv
+                            pendingReminderInv = null
+                            if (granted && target != null) {
+                                val openBal = max(0.0, target.amount - target.paidAmount)
+                                JobsiteNotificationScheduler.scheduleInvoiceReminder(
+                                    context = context,
+                                    invoiceId = target.id,
+                                    invoiceTitle = target.title,
+                                    jobName = jobName,
+                                    balanceDue = openBal,
+                                    delayHours = pendingDelayHrs,
+                                    langCode = langCode
+                                )
+                                alertRefreshTick++
+                                Toast.makeText(
+                                    context,
+                                    "${FieldUiCopy.text("REMIND_SET_TOAST", langCode)} (${FieldUiCopy.delayChipLabel(pendingDelayHrs)})",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } else if (!granted && target != null) {
+                                Toast.makeText(context, FieldUiCopy.text("NOTIF_DISABLED_TOAST", langCode), Toast.LENGTH_SHORT).show()
+                            }
+                        }
+
+                        HorizontalDivider(color = MastermindColors.Line)
+                        Text(
+                            "Billed: $${formatNumber(totalBilled, 0)} · Collected: $${formatNumber(totalCollected, 0)} · Balance Due: $${formatNumber(max(0.0, totalBilled - totalCollected), 0)}",
+                            color = MastermindColors.Accent2,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 12.5.sp
+                        )
+                        activeProject.invoices.forEach { inv ->
+                            val (statusLbl, statusClr) = when (inv.status) {
+                                "paid" -> "✅ PAID" to MastermindColors.Accent2
+                                "partial" -> "🌓 PARTIAL" to MastermindColors.Accent
+                                else -> "⏳ UNPAID" to MastermindColors.CoralError
+                            }
+                            val reqCode = JobsiteNotificationScheduler.invoiceRequestCode(inv.id)
+                            val alertActive = remember(inv.id, alertRefreshTick) {
+                                JobsiteNotificationScheduler.isScheduled(context, reqCode)
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(9.dp),
+                                color = MastermindColors.Card,
+                                border = BorderStroke(1.dp, statusClr.copy(alpha = 0.65f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(inv.title, color = MastermindColors.Ink, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                                            Text(
+                                                "${inv.createdLabel} · ${inv.dueDateLabel} · $${formatNumber(inv.amount, 2)}",
+                                                color = MastermindColors.Muted,
+                                                fontSize = 12.sp
+                                            )
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                if (inv.status == "partial") {
+                                                    JobsiteNotificationScheduler.cancelAlert(context, reqCode)
+                                                    alertRefreshTick++
+                                                }
+                                                onCycleInvoiceStatus(inv.id)
+                                            },
+                                            shape = RoundedCornerShape(8.dp),
+                                            border = BorderStroke(1.dp, statusClr),
+                                            modifier = Modifier
+                                                .defaultMinSize(minHeight = 48.dp)
+                                                .testTag("cycle_invoice_status_${inv.id}")
+                                        ) {
+                                            Text(statusLbl, color = statusClr, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp)
+                                        }
+                                    }
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                val bal = max(0.0, inv.amount - inv.paidAmount)
+                                                val smsMsg = buildString {
+                                                    appendLine("INVOICE / DRAW REQUEST — ${jobName.ifBlank { "Project" }}")
+                                                    if (activeProject.clientName.isNotBlank()) appendLine("Client: ${activeProject.clientName}")
+                                                    if (activeProject.jobAddress.isNotBlank()) appendLine("Site: ${activeProject.jobAddress}")
+                                                    appendLine("Milestone: ${inv.title}")
+                                                    appendLine("Invoice Amount: $${formatNumber(inv.amount, 2)}")
+                                                    if (inv.paidAmount > 0.0) appendLine("Paid: $${formatNumber(inv.paidAmount, 2)} · Balance Due: $${formatNumber(bal, 2)}")
+                                                    appendLine("Terms: ${inv.dueDateLabel}")
+                                                    if (companyProfile.businessName.isNotBlank()) appendLine("Make payable to: ${companyProfile.businessName}")
+                                                }.trim()
+                                                PrintAndShare.sendSms(context, activeProject.clientPhone, smsMsg, "Send Draw Invoice")
+                                            },
+                                            shape = RoundedCornerShape(8.dp),
+                                            border = BorderStroke(1.dp, MastermindColors.Accent2),
+                                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                        ) {
+                                            Text(FieldUiCopy.text("TEXT_DRAW_BTN", langCode), color = MastermindColors.Accent2, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                val lh = PrintAndShare.letterheadHtml(companyProfile, pro.isProUnlocked)
+                                                val bal = max(0.0, inv.amount - inv.paidAmount)
+                                                val escJob = PrintAndShare.escapeHtml(jobName.ifBlank { "Construction Project" })
+                                                val escClient = PrintAndShare.escapeHtml(activeProject.clientName.ifBlank { "Valued Client" })
+                                                val escAddr = PrintAndShare.escapeHtml(activeProject.jobAddress)
+                                                val escInv = PrintAndShare.escapeHtml(inv.title)
+                                                val invSigHtml = if (activeProject.clientSignatureBase64.isNotBlank()) {
+                                                    "<div style='margin-top:20px;'><img src='data:image/png;base64,${activeProject.clientSignatureBase64}' style='max-height:64px;max-width:220px;display:block;margin-bottom:4px;' /><div style='border-top:1px solid #333;width:240px;padding-top:4px;font-size:11px;'>Client Acceptance</div></div>"
+                                                } else ""
+                                                val html = """
+                                                    $lh
+                                                    <h2>PROGRESS INVOICE — $escInv</h2>
+                                                    <div class="meta">Job: $escJob · Issued: ${PrintAndShare.escapeHtml(inv.createdLabel)} · Status: ${inv.status.uppercase()}</div>
+                                                    <p><b>Bill To:</b> $escClient${if (escAddr.isNotBlank()) "<br/><b>Jobsite:</b> $escAddr" else ""}</p>
+                                                    <table>
+                                                      <tr><td>Milestone / Draw Scope</td><td class="val">$escInv</td></tr>
+                                                      <tr><td>Terms</td><td class="val">${PrintAndShare.escapeHtml(inv.dueDateLabel)}</td></tr>
+                                                      <tr><td>Invoice Amount</td><td class="val">$${formatNumber(inv.amount, 2)}</td></tr>
+                                                      <tr><td>Payments Received</td><td class="val">$${formatNumber(inv.paidAmount, 2)}</td></tr>
+                                                      <tr style="background:#f4f4f4;font-size:16px;"><td><b>BALANCE DUE</b></td><td class="val"><b>$${formatNumber(bal, 2)}</b></td></tr>
+                                                    </table>
+                                                    $invSigHtml
+                                                    <div class="foot">Prepared with My Mastermind · Thank you for your business!</div>
+                                                """.trimIndent()
+                                                PrintAndShare.printHtml(context, "Invoice_${inv.id}", html)
+                                            },
+                                            shape = RoundedCornerShape(8.dp),
+                                            border = BorderStroke(1.dp, MastermindColors.Accent),
+                                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                        ) {
+                                            Text(FieldUiCopy.text("PRINT_PDF_BTN", langCode), color = MastermindColors.Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        }
+                                        if (inv.status != "paid") {
+                                            var delayMenuOpen by remember { mutableStateOf(false) }
+                                            Box {
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        if (alertActive) {
+                                                            JobsiteNotificationScheduler.cancelAlert(context, reqCode)
+                                                            alertRefreshTick++
+                                                            Toast.makeText(context, FieldUiCopy.text("REMIND_CANCEL_TOAST", langCode), Toast.LENGTH_SHORT).show()
+                                                        } else {
+                                                            delayMenuOpen = true
+                                                        }
+                                                    },
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    border = BorderStroke(1.dp, if (alertActive) MastermindColors.Accent2 else MastermindColors.BlueprintBlue),
+                                                    modifier = Modifier
+                                                        .defaultMinSize(minHeight = 48.dp)
+                                                        .testTag("invoice_remind_btn_${inv.id}")
+                                                ) {
+                                                    Text(
+                                                        if (alertActive) FieldUiCopy.text("ALERT_ON_BTN", langCode) else "${FieldUiCopy.text("REMIND_BTN", langCode)} ▾",
+                                                        color = if (alertActive) MastermindColors.Accent2 else MastermindColors.BlueprintBlue,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 12.sp
+                                                    )
+                                                }
+                                                DropdownMenu(
+                                                    expanded = delayMenuOpen,
+                                                    onDismissRequest = { delayMenuOpen = false }
+                                                ) {
+                                                    listOf(24, 48, 168).forEach { hrs ->
+                                                        DropdownMenuItem(
+                                                            text = {
+                                                                Text(
+                                                                    "${FieldUiCopy.text("REMIND_BTN", langCode)} · ${FieldUiCopy.delayChipLabel(hrs)}",
+                                                                    fontWeight = FontWeight.Bold
+                                                                )
+                                                            },
+                                                            onClick = {
+                                                                delayMenuOpen = false
+                                                                pendingDelayHrs = hrs
+                                                                if (JobsiteNotificationScheduler.hasNotificationPermission(context)) {
+                                                                    val openBal = max(0.0, inv.amount - inv.paidAmount)
+                                                                    JobsiteNotificationScheduler.scheduleInvoiceReminder(
+                                                                        context = context,
+                                                                        invoiceId = inv.id,
+                                                                        invoiceTitle = inv.title,
+                                                                        jobName = jobName,
+                                                                        balanceDue = openBal,
+                                                                        delayHours = hrs,
+                                                                        langCode = langCode
+                                                                    )
+                                                                    alertRefreshTick++
+                                                                    Toast.makeText(
+                                                                        context,
+                                                                        "${FieldUiCopy.text("REMIND_SET_TOAST", langCode)} (${FieldUiCopy.delayChipLabel(hrs)})",
+                                                                        Toast.LENGTH_SHORT
+                                                                    ).show()
+                                                                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                                                    pendingReminderInv = inv
+                                                                    notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                                                }
+                                                            }
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                JobsiteNotificationScheduler.cancelAlert(context, reqCode)
+                                                onDeleteInvoice(inv.id)
+                                            },
+                                            shape = RoundedCornerShape(8.dp),
+                                            border = BorderStroke(1.dp, MastermindColors.Line),
+                                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                        ) {
+                                            Text("✕", color = MastermindColors.CoralError, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         AnimatedVisibility(visible = showQuoteBuilder) {
@@ -1334,6 +2189,19 @@ fun LaborBidTool(
                             shape = RoundedCornerShape(9.dp),
                             modifier = Modifier.fillMaxWidth()
                         )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = clientInitials,
+                            onValueChange = { clientInitials = it.take(12).uppercase() },
+                            label = { Text("Client Approval Initials (on-site / pre-text sign-off)") },
+                            placeholder = { Text("e.g. J.D.", color = MastermindColors.Muted) },
+                            singleLine = true,
+                            colors = fieldColors,
+                            shape = RoundedCornerShape(9.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("change_order_initials_input")
+                        )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
@@ -1437,6 +2305,13 @@ fun LaborBidTool(
                             val headingText = if (isChangeOrder) "CHANGE ORDER AUTHORIZATION" else "PROJECT ESTIMATE &amp; PROPOSAL"
                             val escTerms = PrintAndShare.escapeHtml(scopeTerms).replace("\n", "<br/>")
                             val letterhead = PrintAndShare.letterheadHtml(companyProfile, pro.isProUnlocked)
+                            val approvalBadgeHtml = if (isChangeOrder && clientInitials.isNotBlank()) {
+                                "<p><b>On-Site Client Approval Initials:</b> ${PrintAndShare.escapeHtml(clientInitials)} ($today)</p>"
+                            } else ""
+
+                            val clientSigBlock = if (activeProject.clientSignatureBase64.isNotBlank()) {
+                                "<img src='data:image/png;base64,${activeProject.clientSignatureBase64}' style='max-height:68px;max-width:220px;display:block;margin-bottom:4px;' />"
+                            } else ""
                             val html = """
                                 $letterhead
                                 <div style='border-bottom:2px solid #191B1F;padding-bottom:10px;margin-bottom:14px;'>
@@ -1445,13 +2320,14 @@ fun LaborBidTool(
                                 </div>
                                 $custBlock
                                 $scopeItemsHtml
+                                $approvalBadgeHtml
                                 <h3>Estimate Summary</h3>
                                 <table>$pricingRows</table>
                                 <h3>Terms &amp; Notes</h3>
                                 <p style='font-size:13px;line-height:1.5;'>$escTerms</p>
                                 <div style='margin-top:28px;display:flex;justify-content:space-between;gap:24px;'>
-                                  <div style='flex:1;border-top:1px solid #333;padding-top:6px;font-size:12px;'>Customer Acceptance &amp; Date</div>
-                                  <div style='flex:1;border-top:1px solid #333;padding-top:6px;font-size:12px;'>Contractor Signature &amp; Date</div>
+                                  <div style='flex:1;'>$clientSigBlock<div style='border-top:1px solid #333;padding-top:6px;font-size:12px;'>Customer Acceptance &amp; Date</div></div>
+                                  <div style='flex:1;padding-top:${if (clientSigBlock.isNotEmpty()) "72px" else "0px"};'><div style='border-top:1px solid #333;padding-top:6px;font-size:12px;'>Contractor Signature &amp; Date</div></div>
                                 </div>
                                 <div class='foot'>Prepared with My Mastermind · Mark Richard Sessions</div>
                             """.trimIndent()
@@ -1477,6 +2353,55 @@ fun LaborBidTool(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 14.5.sp
                         )
+                    }
+                    if (isChangeOrder) {
+                        val coSlipText = remember(quoteTitle, customerName, changeOrderReason, bid, qtyTxt, unit, jobLabel, clientInitials) {
+                            val todaySlip = SimpleDateFormat("MMM d, yyyy · h:mm a", Locale.US).format(Date())
+                            buildString {
+                                appendLine("CHANGE ORDER APPROVAL SLIP")
+                                appendLine("Job: ${quoteTitle.ifBlank { jobName.ifBlank { "Project" } }}")
+                                if (customerName.isNotBlank()) appendLine("Client: $customerName")
+                                appendLine("Added Scope: ${changeOrderReason.ifBlank { "$jobLabel ($qtyTxt $unit)" }}")
+                                appendLine("Additional Amount: $${formatInt(bid.roundToInt())}")
+                                if (clientInitials.isNotBlank()) {
+                                    appendLine("Client Initials Confirmed: $clientInitials ($todaySlip)")
+                                } else {
+                                    appendLine("Approval: Reply \"APPROVE\" to authorize before work proceeds ($todaySlip)")
+                                }
+                            }.trim()
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Button(
+                                onClick = {
+                                    PrintAndShare.shareText(context, "Change Order Slip — ${quoteTitle.ifBlank { jobName }}", coSlipText)
+                                },
+                                shape = RoundedCornerShape(9.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MastermindColors.Accent2,
+                                    contentColor = MastermindColors.Accent2DarkInk
+                                ),
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("change_order_sms_btn")
+                            ) {
+                                Text("📱 Send Change Order Text Slip", fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    PrintAndShare.copyToClipboard(context, "Change Order", coSlipText, "Copied change-order slip")
+                                },
+                                shape = RoundedCornerShape(9.dp),
+                                border = BorderStroke(1.dp, MastermindColors.Line),
+                                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                            ) {
+                                Text("📋 Copy Slip", color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
+                            }
+                        }
                     }
                 }
             }
@@ -1606,26 +2531,30 @@ fun PermitFrost811Tool(
             add("🧊 Frost line in your zone: $frost in — water lines bury below it; footings too.")
         }
         if (p == "deck") {
-            add("📋 Permit: a deck over 30 in above grade — or attached to the house at any height — needs a permit in most towns.")
-            add("🛡️ Guardrail: over 30 in up means a 36 in rail with balusters a 4 in ball can't pass.")
+            add("📋 Permit: in Michigan (MRC R105.2), a deck needs a permit unless it is ≤ 200 sq ft, ≤ 30 in above grade, freestanding, ≥ 36 in from the house, and not serving a required exit door.")
+            add("🛡️ Guardrail: over 30 in up means a 36 in residential rail (42 in commercial/MBC) with balusters a 4 in sphere can't pass; stair handrails 34–38 in.")
         }
         if (p == "fence") {
-            add("📋 Permit: fences over 6 ft need one in many towns; some cap front-yard fences at 4 ft. Check before the posts are in.")
+            add("📋 Permit: fences over 6 ft need one in many towns (state MRC R105.2 exempts ≤ 7 ft from a building permit in MI, though local zoning caps often apply).")
             add("📐 Property line: build on YOUR side of it — a survey beats a neighbor dispute, and most towns want the finished face out.")
         }
         if (p == "footing") {
-            add("📋 Permit: sheds over ~120–200 sq ft and anything with a foundation usually need one; ag buildings are exempt in some counties, not all.")
+            add("📋 Permit: sheds over 200 sq ft (MRC R105.2 in MI) or with permanent foundations usually need a permit; zoning setbacks still apply to smaller sheds.")
         }
         if (p == "roof") {
             add("📋 Permit: a straight tear-off and re-roof in the same material often needs none; new decking, structural changes, or a second layer usually trigger one.")
+            add("❄️ Ground snow load (pg): verify county value before truss/rafter orders — e.g., MI runs ~25 psf southern tier, ~40 psf central/west, 50–70+ psf northern Lower, and 70–100+ psf UP (MRC Table R301.2(5)).")
+        }
+        if (p == "deck" && zoneIdx <= 1) {
+            add("❄️ Snow load check: verify local county ground snow load (MI ranges ~25 psf south to 70–100+ psf UP) for freestanding roofs/pergolas & beam sizing.")
         }
         if (p in listOf("deck", "fence", "footing", "dig")) {
-            add("📞 Call 811 at least 2–3 business days before you dig — free, and locates are only good for a limited window. Hand-dig within 18–24 in of any mark.")
+            add("📞 Call 811 (MISS DIG 811 in MI, PA 174) at least 3 business days before digging — hand/soft-dig inside the 48 in caution zone in MI (18–24 in in many other states) and check Positive Response.")
         }
         if (p == "dig") {
-            add("📋 Permit: trenches 5 ft or deeper need shoring/benching by OSHA rules, permit or not — soil does not care about your schedule.")
+            add("📋 Permit & Trench Safety: trenches 4 ft+ need a ladder within 25 ft; trenches 5 ft+ need shoring/benching/sloping under OSHA & MIOSHA Part 9 rules.")
         }
-        add("🏛️ Final word is always your local building department — this list gets you asking the right questions before money is spent.")
+        add("🏛️ Final word is always your local building department (in MI, confirm whether your municipality enforces 2015 vs. 2021 MRC rules).")
     }
 
     val ans = styledAnswer {

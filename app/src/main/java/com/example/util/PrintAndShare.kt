@@ -59,6 +59,46 @@ object PrintAndShare {
         }
     }
 
+    fun dialPhone(context: Context, phone: String) {
+        val clean = phone.trim().filter { it.isDigit() || it == '+' }
+        if (clean.isEmpty()) {
+            Toast.makeText(context, "Enter a phone number first", Toast.LENGTH_SHORT).show()
+            return
+        }
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$clean")))
+        }.onFailure {
+            copyToClipboard(context, "Phone", phone, "Phone copied: $phone")
+        }
+    }
+
+    fun openMapsAddress(context: Context, address: String) {
+        val clean = address.trim()
+        if (clean.isEmpty()) {
+            Toast.makeText(context, "Enter a jobsite address first", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val encoded = Uri.encode(clean)
+        val geoIntent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$encoded"))
+        runCatching {
+            context.startActivity(geoIntent)
+        }.onFailure {
+            openUrl(context, "https://www.google.com/maps/search/?api=1&query=$encoded")
+        }
+    }
+
+    fun sendSms(context: Context, phone: String, message: String, shareFallbackTitle: String = "Send Text Message") {
+        val clean = phone.trim().filter { it.isDigit() || it == '+' }
+        if (clean.isNotEmpty()) {
+            val smsIntent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$clean")).apply {
+                putExtra("sms_body", message)
+            }
+            val started = runCatching { context.startActivity(smsIntent) }.isSuccess
+            if (started) return
+        }
+        shareText(context, shareFallbackTitle, message)
+    }
+
     fun bitmapToBase64Png(width: Int = 760, height: Int = 360, drawBlock: (Canvas) -> Unit): String {
         val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)

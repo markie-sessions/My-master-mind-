@@ -1,0 +1,131 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidCloudProject(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.localId is int &&
+             data.localId >= 0 &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 120 &&
+             data.quotedBidAmount is string &&
+             data.quotedBidAmount.size() <= 40 &&
+             data.items is list &&
+             data.items.size() <= 150 &&
+             (data.items.size() == 0 || data.items[0] is map) &&
+             data.expenses is list &&
+             data.expenses.size() <= 150 &&
+             (data.expenses.size() == 0 || data.expenses[0] is map) &&
+             (!('clientName' in data) || (data.clientName is string && data.clientName.size() <= 120)) &&
+             (!('clientPhone' in data) || (data.clientPhone is string && data.clientPhone.size() <= 40)) &&
+             (!('jobAddress' in data) || (data.jobAddress is string && data.jobAddress.size() <= 220)) &&
+             (!('gateNote' in data) || (data.gateNote is string && data.gateNote.size() <= 300)) &&
+             (!('invoices' in data) || (data.invoices is list && data.invoices.size() <= 100 && (data.invoices.size() == 0 || data.invoices[0] is map))) &&
+             (!('crewLogs' in data) || (data.crewLogs is list && data.crewLogs.size() <= 200 && (data.crewLogs.size() == 0 || data.crewLogs[0] is map))) &&
+             (!('safetySignOffs' in data) || (data.safetySignOffs is list && data.safetySignOffs.size() <= 150 && (data.safetySignOffs.size() == 0 || data.safetySignOffs[0] is map))) &&
+             (!('timers' in data) || (data.timers is list && data.timers.size() <= 50 && (data.timers.size() == 0 || data.timers[0] is map))) &&
+             (!('clientSignatureBase64' in data) || (data.clientSignatureBase64 is string && data.clientSignatureBase64.size() <= 120000)) &&
+             (!('housePlanJson' in data) || (data.housePlanJson is string && data.housePlanJson.size() <= 30000)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidCloudCutSheet(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.localId is int &&
+             data.localId >= 0 &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 140 &&
+             data.sourceTool is string &&
+             data.sourceTool.size() <= 100 &&
+             data.material is string &&
+             data.material.size() <= 140 &&
+             data.instructions is string &&
+             data.instructions.size() <= 1500 &&
+             data.cuts is list &&
+             data.cuts.size() <= 80 &&
+             (data.cuts.size() == 0 || data.cuts[0] is map) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/projects/{projectId} {
+      allow get: if isOwner(userId) && isValidId(projectId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       incoming().keys().hasAll(['userId', 'localId', 'name', 'quotedBidAmount', 'items', 'expenses', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'localId', 'name', 'quotedBidAmount', 'items', 'expenses',
+                         'clientName', 'clientPhone', 'jobAddress', 'gateNote',
+                         'invoices', 'crewLogs', 'safetySignOffs', 'timers',
+                         'clientSignatureBase64', 'housePlanJson',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCloudProject(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       isValidCloudProject(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().localId == existing().localId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'quotedBidAmount', 'items', 'expenses',
+                         'clientName', 'clientPhone', 'jobAddress', 'gateNote',
+                         'invoices', 'crewLogs', 'safetySignOffs', 'timers',
+                         'clientSignatureBase64', 'housePlanJson',
+                         'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(projectId);
+    }
+
+    match /users/{userId}/cutSheets/{sheetId} {
+      allow get: if isOwner(userId) && isValidId(sheetId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(sheetId) &&
+                       incoming().keys().hasAll(['userId', 'localId', 'title', 'sourceTool', 'material', 'instructions', 'cuts', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'localId', 'title', 'sourceTool', 'material', 'instructions', 'cuts', 'createdAt', 'updatedAt']) &&
+                       isValidCloudCutSheet(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(sheetId) &&
+                       isValidCloudCutSheet(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().localId == existing().localId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'sourceTool', 'material', 'instructions', 'cuts', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(sheetId);
+    }
+  }
+}

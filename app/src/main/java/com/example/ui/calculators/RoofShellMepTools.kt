@@ -162,7 +162,8 @@ fun RoofingShinglesTool(
         val under = max(1, ceilDiv(area, 900.0))
         val iwCourses = max(1, ceilDiv((ohIn + 30.0) * sf, 36.0))
         val iw = max(1, ceilDiv(2.0 * (l + 2.0 * oh) * (iwCourses * 3.0), 180.0))
-        val ridgeB = max(1, ceilDiv(l, 25.0))
+        val ridgeLen = l + 2.0 * oh
+        val ridgeB = max(1, ceilDiv(ridgeLen, 25.0))
         val dripLF = 2.0 * (l + 2.0 * oh) + 4.0 * slopeLen
         val dripPcs = ceilDiv(dripLF * 1.05, 10.0)
         val nails = (buySq * 2.5).roundToInt()
@@ -172,7 +173,7 @@ fun RoofingShinglesTool(
                 .alt("${formatNumber(buySq, 1)} squares")
             newline().text("• Shingles: ").alt("$bundles bundles").text(" (3 per square)")
             newline().text("• Underlayment: ").alt("$under rolls").text(" synthetic · Ice & water shield: ").alt("$iw rolls").text(" (eaves)")
-            newline().text("• Ridge cap: ").alt("$ridgeB bundles").text(" for $lTxt ft of ridge · Drip edge: ")
+            newline().text("• Ridge cap: ").alt("$ridgeB bundles").text(" for ${formatNumber(ridgeLen, 1)} ft of ridge · Drip edge: ")
                 .alt("$dripPcs pieces").text(" (${formatNumber(dripLF, 0)} lin ft)")
             newline().text("• Roofing nails: about ").alt("$nails lb").text(" · Slope length (eave to ridge): ")
                 .bold("${formatNumber(slopeLen, 1)} ft")
@@ -194,7 +195,7 @@ fun RoofingShinglesTool(
             Box(Modifier.weight(1f)) { TapeMeasureField("Roof pitch (x/12)", pitchTxt, { pitchTxt = it }) }
         }
         InputRow {
-            Box(Modifier.weight(1f)) { TapeMeasureField("Eave overhang (in)", ohTxt, { ohTxt = it }) }
+            Box(Modifier.weight(1f)) { TapeMeasureField("Overhang (eave & gable, in)", ohTxt, { ohTxt = it }) }
             Box(Modifier.weight(1.3f)) { SelectField("Waste", wasteOpts, wasteIdx, { wasteIdx = it }) }
         }
         BlueprintCanvasBox(760f / 300f) {
@@ -643,7 +644,7 @@ fun MetalRoofingTool(
         val perSide = ceilDiv(l + 2.0 * oh, 3.0)
         val panels = perSide * 2
         val screws = kotlin.math.ceil(area * 0.8).toInt()
-        val trim = 2.0 * (l + 2.0 * oh) + 4.0 * slopeLen
+        val trim = 3.0 * (l + 2.0 * oh) + 4.0 * slopeLen
         val under = max(1, ceilDiv(area, 900.0))
         styledAnswer {
             text("Panels: ").alt("$panels").text(" ($perSide per side), cut to ")
@@ -1082,7 +1083,7 @@ fun BudgetEstimatorTool(
                 val total = sq * rate
                 val sc = size.width / 760f
                 withTransform({ scale(sc, sc, Offset.Zero) }) {
-                    val maxP = 20f
+                    val maxP = 21f
                     var yy = 20f
                     val pLabel = makeTextPaint(android.graphics.Color.parseColor("#A8A49A"), 14.5f, false, Paint.Align.LEFT)
                     val pVal = makeTextPaint(android.graphics.Color.parseColor("#F2F0EB"), 14.5f, true, Paint.Align.LEFT)

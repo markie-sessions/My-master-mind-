@@ -8,7 +8,9 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.model.AcademyProgress
 import com.example.model.BasketItem
+import com.example.model.BuildHousePlanState
 import com.example.model.ChecklistItemState
 import com.example.model.CompanyProfile
 import com.example.model.CrewCutSheet
@@ -41,6 +43,37 @@ class MastermindRepository(private val context: Context) {
     private val keyUnlockPlan = stringPreferencesKey("mm_unlock_plan")
     private val keyUnlockActivatedAt = longPreferencesKey("mm_unlock_activated_at")
     private val keyChecklistItems = stringPreferencesKey("mm_checklist_items")
+    private val keyUserRole = stringPreferencesKey("mm_user_role")
+    private val keyWorkspaceTab = stringPreferencesKey("mm_active_tab")
+    private val keyPinnedTools = stringPreferencesKey("mm_pinned_tools")
+    private val keyAcademyProgress = stringPreferencesKey("mm_academy_progress")
+    private val keyBuildHouseState = stringPreferencesKey("mm_build_house_state")
+
+    val userRoleFlow: Flow<String> = context.mastermindStore.data.map { prefs ->
+        prefs[keyUserRole] ?: "builder"
+    }
+
+    val workspaceTabFlow: Flow<String> = context.mastermindStore.data.map { prefs ->
+        prefs[keyWorkspaceTab] ?: "build"
+    }
+
+    val pinnedToolsFlow: Flow<List<String>> = context.mastermindStore.data.map { prefs ->
+        prefs[keyPinnedTools]?.let {
+            runCatching { json.decodeFromString<List<String>>(it) }.getOrNull()
+        } ?: emptyList()
+    }
+
+    val academyProgressFlow: Flow<AcademyProgress> = context.mastermindStore.data.map { prefs ->
+        prefs[keyAcademyProgress]?.let {
+            runCatching { json.decodeFromString<AcademyProgress>(it) }.getOrNull()
+        } ?: AcademyProgress()
+    }
+
+    val buildHouseStateFlow: Flow<BuildHousePlanState> = context.mastermindStore.data.map { prefs ->
+        prefs[keyBuildHouseState]?.let {
+            runCatching { json.decodeFromString<BuildHousePlanState>(it) }.getOrNull()
+        } ?: BuildHousePlanState()
+    }
 
     val priceBookFlow: Flow<PriceBook> = context.mastermindStore.data.map { prefs ->
         prefs[keyPriceBook]?.let {
@@ -191,6 +224,36 @@ class MastermindRepository(private val context: Context) {
     suspend fun saveChecklistItems(items: List<ChecklistItemState>) {
         context.mastermindStore.edit { prefs ->
             prefs[keyChecklistItems] = json.encodeToString(items)
+        }
+    }
+
+    suspend fun saveUserRole(roleId: String) {
+        context.mastermindStore.edit { prefs ->
+            prefs[keyUserRole] = roleId
+        }
+    }
+
+    suspend fun saveWorkspaceTab(tabId: String) {
+        context.mastermindStore.edit { prefs ->
+            prefs[keyWorkspaceTab] = tabId
+        }
+    }
+
+    suspend fun savePinnedTools(toolNames: List<String>) {
+        context.mastermindStore.edit { prefs ->
+            prefs[keyPinnedTools] = json.encodeToString(toolNames)
+        }
+    }
+
+    suspend fun saveAcademyProgress(progress: AcademyProgress) {
+        context.mastermindStore.edit { prefs ->
+            prefs[keyAcademyProgress] = json.encodeToString(progress)
+        }
+    }
+
+    suspend fun saveBuildHouseState(state: BuildHousePlanState) {
+        context.mastermindStore.edit { prefs ->
+            prefs[keyBuildHouseState] = json.encodeToString(state)
         }
     }
 }

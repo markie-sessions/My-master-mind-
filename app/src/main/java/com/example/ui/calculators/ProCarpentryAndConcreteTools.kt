@@ -104,7 +104,7 @@ fun HipValleyRafterTool(
             text("Common Rafter: ").accent(StockOptimizer.formatInchesReadable(commonIn))
                 .text(" · Hip / Valley Rafter: ").alt(StockOptimizer.formatInchesReadable(hipIn))
             newline().text("Plumb/Seat/Cheek: ").bold(
-                "Common ${formatNumber(commonPlumbDeg, 1)}°/${formatNumber(commonSeatDeg, 1)}° · Hip ${formatNumber(hipPlumbDeg, 1)}°/${formatNumber(hipSeatDeg, 1)}° · Jack Cheek ${formatNumber(cheekDeg, 1)}°"
+                "Common ${formatNumber(commonPlumbDeg, 1)}°/${formatNumber(commonSeatDeg, 1)}° · Hip ${formatNumber(hipPlumbDeg, 1)}°/${formatNumber(hipSeatDeg, 1)}° · Jack Cheek ${formatNumber(cheekDeg, 1)}° off edge (45° saw bevel on plumb line)"
             )
             newline().text("Jack decrement: ").alt("${StockOptimizer.formatInchesReadable(decIn)} per ${spIn.toInt()}\"")
                 .text(" · ")
@@ -377,9 +377,9 @@ fun RoundConcreteArchTool(
                 val rFt = (m / 12.0) / 2.0
                 val volOneCuFt = PI * rFt * rFt * (d / 12.0)
                 val yd = (volOneCuFt * cnt) / 27.0 * 1.10
-                val bags80 = ceilDiv(yd, 0.0222)
-                val bags60 = ceilDiv(yd, 0.0185)
-                val bagsPerPier = formatNumber((volOneCuFt / 27.0 * 1.10) / 0.0222, 1)
+                val bags80 = ceilDiv(yd, 0.60 / 27.0)
+                val bags60 = ceilDiv(yd, 0.45 / 27.0)
+                val bagsPerPier = formatNumber((volOneCuFt / 27.0 * 1.10) / (0.60 / 27.0), 1)
                 styledAnswer {
                     accent("$bags80 bags (80-lb)").text(" or ").alt("$bags60 (60-lb)")
                         .text(" · ").alt("${formatNumber(yd, 2)} cu yd").text(" total for $cnt × ${diamTxt}\" tubes (${depthTxt}\" deep)")
@@ -391,7 +391,7 @@ fun RoundConcreteArchTool(
             if (m > 0 && d > 0) {
                 val area = PI * (m / 2.0) * (m / 2.0)
                 val yd = (area * (d / 12.0)) / 27.0 * 1.10
-                val bags80 = ceilDiv(yd, 0.0222)
+                val bags80 = ceilDiv(yd, 0.60 / 27.0)
                 val circum = PI * m
                 styledAnswer {
                     accent("${formatNumber(yd, 2)} cu yd").text(" (or ").alt("$bags80").text(" 80-lb bags)")
@@ -406,7 +406,8 @@ fun RoundConcreteArchTool(
                 val hIn = d
                 val rIn = (wIn * wIn) / (8.0 * hIn) + (hIn / 2.0)
                 val halfRatio = min(1.0, wIn / (2.0 * rIn))
-                val arcLenIn = 2.0 * rIn * asin(halfRatio)
+                val rawArcIn = 2.0 * rIn * asin(halfRatio)
+                val arcLenIn = if (hIn > wIn / 2.0) 2.0 * PI * rIn - rawArcIn else rawArcIn
                 val quarterH = sqrt(max(0.0, rIn * rIn - (wIn / 4.0) * (wIn / 4.0))) - (rIn - hIn)
                 styledAnswer {
                     text("Swing Radius: ").accent(StockOptimizer.formatInchesReadable(rIn))

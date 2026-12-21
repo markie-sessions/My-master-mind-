@@ -1,7 +1,13 @@
 package com.example.ui.calculators
 
+import android.app.Activity
+import android.content.Intent
 import android.graphics.Bitmap
+import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,6 +33,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -58,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import com.example.model.CrewCutSheet
 import com.example.model.CrewQrCodec
 import com.example.model.CutItem
+import com.example.model.FieldUiCopy
 import com.example.model.Localization
 import com.example.model.ProLimits
 import com.example.model.StockLengthPreset
@@ -65,6 +74,7 @@ import com.example.model.StockOptimizer
 import com.example.model.ToolCutBuilder
 import com.example.model.ToolId
 import com.example.model.formatNumber
+import com.example.ui.components.LocalLanguageCode
 import com.example.ui.components.LocalProAccess
 import com.example.ui.components.SelectField
 import com.example.ui.components.ToolCard
@@ -91,10 +101,13 @@ fun CrewQrTool(
     onOpenZoomedQr: (CrewCutSheet) -> Unit,
     crewTranslateBusy: Boolean = false,
     crewTranslateError: String? = null,
-    onTranslateSheet: (Long, Boolean) -> Unit = { _, _ -> }
+    onTranslateSheet: (Long, Boolean) -> Unit = { _, _ -> },
+    onOpenInviteQr: () -> Unit = {},
+    onTranslateSheetToLang: (Long, String) -> Unit = { id, code -> onTranslateSheet(id, code == "es") }
 ) {
     val context = LocalContext.current
     val pro = LocalProAccess.current
+    val langCode = LocalLanguageCode.current
     val activeSheet = remember(cutSheets, activeCutSheetId) {
         cutSheets.firstOrNull { it.id == activeCutSheetId } ?: cutSheets.firstOrNull()
     }
@@ -113,9 +126,9 @@ fun CrewQrTool(
         holder
     }
 
-    LaunchedEffect(ttsReady, isSpanish) {
+    LaunchedEffect(ttsReady, langCode) {
         if (ttsReady) {
-            val targetLocale = if (isSpanish) Locale("es", "US") else Locale.US
+            val targetLocale = CrewCutSpeech.ttsLocale(langCode)
             val res = tts.setLanguage(targetLocale)
             if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
                 tts.setLanguage(Locale.US)
@@ -140,7 +153,7 @@ fun CrewQrTool(
     }
 
     fun speakCut(cut: CutItem) {
-        speakLine(CrewCutSpeech.formatCutForSpeech(cut, isSpanish), "cut_${cut.id}")
+        speakLine(CrewCutSpeech.formatCutForSpeech(cut, langCode), "cut_${cut.id}")
     }
 
     // Mode: 0 = Saw Crew Checkoff View, 1 = Foreman Edit & QR Generator
@@ -159,6 +172,39 @@ fun CrewQrTool(
     var newQty by rememberSaveable { mutableStateOf("1") }
     var newAngleIdx by rememberSaveable { mutableIntStateOf(0) }
     var newNote by rememberSaveable { mutableStateOf("") }
+
+    val voiceCutLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        if (res.resultCode == Activity.RESULT_OK && activeSheet != null) {
+            val spoken = res.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                ?.trim()
+            if (!spoken.isNullOrBlank()) {
+                val parsed = CrewCutSpeech.parseVoiceCutPhrase(spoken)
+                if (parsed.length.isNotBlank()) {
+                    val nextCut = CutItem(
+                        id = System.currentTimeMillis() + (0..999).random(),
+                        label = parsed.label,
+                        length = parsed.length,
+                        qty = parsed.qty,
+                        angle = parsed.angle,
+                        note = "Voice",
+                        done = false
+                    )
+                    onUpdateSheet(activeSheet.copy(cuts = activeSheet.cuts + nextCut))
+                    Toast.makeText(context, "${FieldUiCopy.text("VOICE_ADDED", langCode)} ${parsed.qty}× ${parsed.length} (${parsed.label})", Toast.LENGTH_SHORT).show()
+                } else {
+                    newLabel = parsed.label
+                    newQty = parsed.qty.toString()
+                    val presetIdx = ToolCutBuilder.ANGLE_PRESETS.indexOfFirst { it.equals(parsed.angle, ignoreCase = true) }
+                    if (presetIdx >= 0) newAngleIdx = presetIdx
+                    Toast.makeText(context, "\"${parsed.label}\" — ${FieldUiCopy.text("VOICE_ENTER_LEN", langCode)}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
 
     ToolCard(
         tool = ToolId.CREW_QR,
@@ -186,7 +232,7 @@ fun CrewQrTool(
                     contentColor = MastermindColors.AccentDarkInk
                 )
             ) {
-                Text(Localization.btn("📷 Scan Foreman QR", isSpanish), fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp)
+                Text(Localization.btn("📷 Scan Foreman QR", langCode), fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp)
             }
 
             val authoredCount = cutSheets.count { !it.isReceived }
@@ -202,11 +248,22 @@ fun CrewQrTool(
                 border = BorderStroke(1.dp, if (atFreeSheetCap) MastermindColors.Accent else MastermindColors.Accent2)
             ) {
                 Text(
-                    text = if (atFreeSheetCap) "+ New Cut Sheet · PRO" else Localization.btn("+ New Cut Sheet", isSpanish),
+                    text = if (atFreeSheetCap) "+ New Cut Sheet · PRO" else Localization.btn("+ New Cut Sheet", langCode),
                     color = if (atFreeSheetCap) MastermindColors.Accent else MastermindColors.Accent2,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
                 )
+            }
+
+            OutlinedButton(
+                onClick = onOpenInviteQr,
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("crew_qr_invite_app_btn"),
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, MastermindColors.Line)
+            ) {
+                Text("📲 Crew App QR", color = MastermindColors.Ink, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
             }
         }
 
@@ -329,38 +386,62 @@ fun CrewQrTool(
                         fontSize = 13.5.sp
                     )
                 }
-                OutlinedButton(
-                    onClick = { onTranslateSheet(activeSheet.id, !isSpanish) },
-                    enabled = !crewTranslateBusy,
-                    modifier = Modifier
-                        .defaultMinSize(minHeight = 48.dp)
-                        .testTag("crew_qr_translate_btn"),
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, MastermindColors.Accent2),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = MastermindColors.InputBg,
-                        contentColor = MastermindColors.Accent2
-                    )
-                ) {
-                    if (crewTranslateBusy) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            color = MastermindColors.Accent2,
-                            strokeWidth = 2.dp
+                var translateMenuExpanded by remember { mutableStateOf(false) }
+                val activeLangOpt = remember(langCode) {
+                    Localization.SUPPORTED_LANGUAGES.firstOrNull { it.code == langCode }
+                        ?: Localization.SUPPORTED_LANGUAGES.first()
+                }
+                Box {
+                    OutlinedButton(
+                        onClick = { translateMenuExpanded = true },
+                        enabled = !crewTranslateBusy,
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("crew_qr_translate_btn"),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, MastermindColors.Accent2),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = MastermindColors.InputBg,
+                            contentColor = MastermindColors.Accent2
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                    ) {
+                        if (crewTranslateBusy) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = MastermindColors.Accent2,
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                        }
+                        Text(
+                            text = if (crewTranslateBusy) {
+                                "Translating…"
+                            } else {
+                                "🌎 Translate (${activeLangOpt.flag} ${activeLangOpt.code.uppercase()}) ▾"
+                            },
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp
+                        )
                     }
-                    Text(
-                        text = if (crewTranslateBusy) {
-                            "Translating…"
-                        } else if (isSpanish) {
-                            "🌎 Translate to English"
-                        } else {
-                            "🌎 Traducir al Español"
-                        },
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
-                    )
+                    DropdownMenu(
+                        expanded = translateMenuExpanded,
+                        onDismissRequest = { translateMenuExpanded = false }
+                    ) {
+                        Localization.SUPPORTED_LANGUAGES.forEach { langOpt ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = "${langOpt.flag} ${langOpt.nativeName} (${langOpt.name})",
+                                        fontWeight = if (langOpt.code == langCode) FontWeight.ExtraBold else FontWeight.Medium
+                                    )
+                                },
+                                onClick = {
+                                    translateMenuExpanded = false
+                                    onTranslateSheetToLang(activeSheet.id, langOpt.code)
+                                }
+                            )
+                        }
+                    }
                 }
             }
 
@@ -520,7 +601,151 @@ fun CrewQrTool(
                         fontSize = 13.5.sp
                     )
                 } else {
-                    // Hands-Free "Read Next Cut" Voice Mode (Pro)
+                    // GIANT SUNLIGHT-READABLE SAW-STATION "NEXT CUT" FOCUS CARD
+                    var focusPendingIdx by rememberSaveable(activeSheet.id) { mutableIntStateOf(0) }
+                    val pendingCuts = activeSheet.cuts.filter { !it.done }
+
+                    if (pendingCuts.isNotEmpty()) {
+                        val safeIdx = focusPendingIdx.coerceIn(0, pendingCuts.lastIndex)
+                        val focusCut = pendingCuts[safeIdx]
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 10.dp)
+                                .testTag("saw_station_next_cut_card"),
+                            shape = RoundedCornerShape(14.dp),
+                            color = MastermindColors.Card,
+                            border = BorderStroke(2.dp, MastermindColors.Accent)
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "🪚 NEXT CUT AT SAW (${safeIdx + 1} OF ${pendingCuts.size} LEFT)",
+                                        color = MastermindColors.Accent,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 11.5.sp
+                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(7.dp),
+                                        color = MastermindColors.Accent2.copy(alpha = 0.2f),
+                                        border = BorderStroke(1.dp, MastermindColors.Accent2)
+                                    ) {
+                                        Text(
+                                            text = "CUT ×${focusCut.qty} · ${focusCut.angle}",
+                                            color = MastermindColors.Accent2,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 12.sp,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = focusCut.length,
+                                    color = MastermindColors.Ink,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 34.sp,
+                                    lineHeight = 38.sp,
+                                    modifier = Modifier.testTag("saw_station_next_cut_len")
+                                )
+                                Text(
+                                    text = focusCut.label + if (focusCut.note.isNotBlank()) " — ${focusCut.note}" else "",
+                                    color = MastermindColors.Muted,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    if (pendingCuts.size > 1) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                focusPendingIdx = if (safeIdx > 0) safeIdx - 1 else pendingCuts.lastIndex
+                                            },
+                                            shape = RoundedCornerShape(9.dp),
+                                            border = BorderStroke(1.dp, MastermindColors.Line),
+                                            modifier = Modifier
+                                                .defaultMinSize(minHeight = 56.dp)
+                                                .testTag("saw_station_prev_btn")
+                                        ) {
+                                            Text("←", color = MastermindColors.Ink, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                                        }
+                                    }
+                                    Button(
+                                        onClick = {
+                                            onToggleCutDone(activeSheet.id, focusCut.id)
+                                            focusPendingIdx = 0
+                                            if (autoReadNext && pro.isProUnlocked) {
+                                                val upcoming = activeSheet.cuts.firstOrNull { it.id != focusCut.id && !it.done }
+                                                if (upcoming != null) {
+                                                    speakCut(upcoming)
+                                                } else {
+                                                    speakLine(
+                                                        CrewCutSpeech.formatAllCutsComplete(langCode),
+                                                        "done_all"
+                                                    )
+                                                }
+                                            }
+                                        },
+                                        shape = RoundedCornerShape(10.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = MastermindColors.Accent2,
+                                            contentColor = MastermindColors.Accent2DarkInk
+                                        ),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .defaultMinSize(minHeight = 56.dp)
+                                            .testTag("saw_station_done_next_btn")
+                                    ) {
+                                        Text(
+                                            text = if (pendingCuts.size > 1) "✅ DONE — NEXT CUT →" else "✅ DONE — FINISH SHEET",
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 15.sp
+                                        )
+                                    }
+                                    if (pendingCuts.size > 1) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                focusPendingIdx = (safeIdx + 1) % pendingCuts.size
+                                            },
+                                            shape = RoundedCornerShape(9.dp),
+                                            border = BorderStroke(1.dp, MastermindColors.Line),
+                                            modifier = Modifier
+                                                .defaultMinSize(minHeight = 56.dp)
+                                                .testTag("saw_station_skip_btn")
+                                        ) {
+                                            Text("Skip", color = MastermindColors.Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 10.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            color = MastermindColors.Accent2.copy(alpha = 0.16f),
+                            border = BorderStroke(1.5.dp, MastermindColors.Accent2)
+                        ) {
+                            Text(
+                                text = "🎉 ALL $totalCount CUTS COMPLETE — READY FOR INSTALL!",
+                                color = MastermindColors.Accent2,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 14.5.sp,
+                                modifier = Modifier.padding(14.dp)
+                            )
+                        }
+                    }
+
+                    // Hands-Free "Read Next Cut" Voice Mode (Pro) + 1-Tap Share Text
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -548,7 +773,7 @@ fun CrewQrTool(
                                                 speakCut(nextCut)
                                             } else {
                                                 speakLine(
-                                                    if (isSpanish) "Todos los cortes completados." else "All cuts complete. Ready to install.",
+                                                    CrewCutSpeech.formatAllCutsComplete(langCode),
                                                     "done_all"
                                                 )
                                             }
@@ -601,6 +826,29 @@ fun CrewQrTool(
                                         fontSize = 13.sp
                                     )
                                 }
+
+                                OutlinedButton(
+                                    onClick = {
+                                        val txt = buildString {
+                                            appendLine("${activeSheet.title} — Cut Sheet ($doneCount/$totalCount done)")
+                                            if (activeSheet.material.isNotBlank()) appendLine("Material: ${activeSheet.material}")
+                                            if (activeSheet.instructions.isNotBlank()) appendLine("Instructions: ${activeSheet.instructions}")
+                                            appendLine()
+                                            activeSheet.cuts.forEach {
+                                                val mark = if (it.done) "[DONE]" else "[CUT]"
+                                                appendLine("$mark ${it.qty}× ${it.length} (${it.angle}) — ${it.label} ${it.note}".trim())
+                                            }
+                                        }
+                                        PrintAndShare.shareText(context, activeSheet.title, txt)
+                                    },
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("crew_saw_share_text_btn"),
+                                    shape = RoundedCornerShape(9.dp),
+                                    border = BorderStroke(1.dp, MastermindColors.Line)
+                                ) {
+                                    Text("📤 Share Cut List", color = MastermindColors.Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                }
                             }
                             if (!lastSpokenText.isNullOrBlank() && pro.isProUnlocked) {
                                 Spacer(modifier = Modifier.height(6.dp))
@@ -641,7 +889,7 @@ fun CrewQrTool(
                                     speakCut(nextCut)
                                 } else {
                                     speakLine(
-                                        if (isSpanish) "Todos los cortes completados." else "All cuts complete. Ready to install.",
+                                        CrewCutSpeech.formatAllCutsComplete(langCode),
                                         "done_all"
                                     )
                                 }
@@ -981,12 +1229,38 @@ fun CrewQrTool(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 // Add New Cut Form
-                Text(
-                    "+ Add a Cut to This Sheet",
-                    color = MastermindColors.Accent2,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        FieldUiCopy.text("ADD_CUT_HDR", langCode),
+                        color = MastermindColors.Accent2,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                putExtra(RecognizerIntent.EXTRA_LANGUAGE, CrewCutSpeech.ttsLocale(langCode).toLanguageTag())
+                                putExtra(RecognizerIntent.EXTRA_PROMPT, FieldUiCopy.text("VOICE_CUT_BTN", langCode))
+                            }
+                            runCatching { voiceCutLauncher.launch(intent) }
+                                .onFailure {
+                                    Toast.makeText(context, FieldUiCopy.text("VOICE_UNAVAILABLE", langCode), Toast.LENGTH_SHORT).show()
+                                }
+                        },
+                        shape = RoundedCornerShape(9.dp),
+                        border = BorderStroke(1.dp, MastermindColors.BlueprintBlue),
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("crew_qr_voice_cut_btn")
+                    ) {
+                        Text(FieldUiCopy.text("VOICE_CUT_BTN", langCode), color = MastermindColors.BlueprintBlue, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                    }
+                }
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),

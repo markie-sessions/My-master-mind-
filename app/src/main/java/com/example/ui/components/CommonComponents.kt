@@ -60,9 +60,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import com.example.model.CrewCutSheet
 import com.example.model.Localization
 import com.example.model.MaterialEstimator
+import com.example.model.PriceBook
 import com.example.model.TapeMeasureParser
 import com.example.model.ToolId
 import com.example.ui.theme.MastermindColors
@@ -72,6 +78,11 @@ import kotlin.math.roundToInt
 
 val LocalSendToCrewQr = compositionLocalOf<((title: String, answerPlain: String, noteText: String?) -> Unit)?> { null }
 val LocalSendCutSheetToCrewQr = compositionLocalOf<((CrewCutSheet) -> Unit)?> { null }
+val LocalSyncTakeoffToProject = compositionLocalOf<((sourceTitle: String, lines: List<Pair<String, String>>, cutSheet: CrewCutSheet?) -> Unit)?> { null }
+val LocalPriceBook = compositionLocalOf { PriceBook() }
+val LocalPinnedTools = compositionLocalOf<Set<ToolId>> { emptySet() }
+val LocalTogglePinTool = compositionLocalOf<((ToolId) -> Unit)?> { null }
+val LocalLanguageCode = compositionLocalOf { "en" }
 
 data class StyledAnswer(
     val styled: AnnotatedString,
@@ -145,8 +156,12 @@ fun ToolCard(
 ) {
     val context = LocalContext.current
     val sendToCrewQr = LocalSendToCrewQr.current
-    val title = Localization.toolTitle(tool, isSpanish)
-    val sub = Localization.toolSub(tool, isSpanish)
+    val pinnedTools = LocalPinnedTools.current
+    val togglePinTool = LocalTogglePinTool.current
+    val langCode = LocalLanguageCode.current
+    val isPinned = tool in pinnedTools
+    val title = Localization.toolTitle(tool, langCode)
+    val sub = Localization.toolSub(tool, langCode)
 
     var copiedFlag by remember { mutableStateOf(false) }
     var addedFlag by remember { mutableStateOf(false) }
@@ -197,12 +212,28 @@ fun ToolCard(
                         color = MastermindColors.Muted
                     )
                 }
-                Text(
-                    text = if (isExpanded) "▾" else "▸",
-                    color = MastermindColors.Accent,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (togglePinTool != null) {
+                        IconButton(
+                            onClick = { togglePinTool(tool) },
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .testTag("pin_tool_${tool.name.lowercase()}")
+                        ) {
+                            Icon(
+                                imageVector = if (isPinned) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                                contentDescription = if (isPinned) "Unpin $title from Daily Deck" else "Pin $title to Daily Deck",
+                                tint = if (isPinned) MastermindColors.Accent else MastermindColors.Muted
+                            )
+                        }
+                    }
+                    Text(
+                        text = if (isExpanded) "▾" else "▸",
+                        color = MastermindColors.Accent,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
 
             AnimatedVisibility(visible = isExpanded) {
@@ -232,7 +263,7 @@ fun ToolCard(
                                 )
                             ) {
                                 Text(
-                                    text = if (copiedFlag) "✅ Copied — ready to text" else Localization.btn("📋 Copy list to text", isSpanish),
+                                    text = if (copiedFlag) "✅ Copied — ready to text" else Localization.btn("📋 Copy list to text", langCode),
                                     fontSize = 13.5.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -255,7 +286,7 @@ fun ToolCard(
                                     )
                                 ) {
                                     Text(
-                                        text = if (addedFlag) "✅ In the basket" else Localization.btn("🧺 Add to Basket", isSpanish),
+                                        text = if (addedFlag) "✅ In the basket" else Localization.btn("🧺 Add to Basket", langCode),
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.SemiBold
                                     )
@@ -274,7 +305,7 @@ fun ToolCard(
                                     )
                                 ) {
                                     Text(
-                                        text = Localization.btn("🧾 Check a contractor’s number", isSpanish),
+                                        text = Localization.btn("🧾 Check a contractor’s number", langCode),
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -295,7 +326,7 @@ fun ToolCard(
                                     )
                                 ) {
                                     Text(
-                                        text = Localization.btn("📲 Send to Crew QR", isSpanish),
+                                        text = Localization.btn("📲 Send to Crew QR", langCode),
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.Bold
                                     )

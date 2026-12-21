@@ -60,7 +60,7 @@ object StockOptimizer {
             return if (ft > 0) ft * 12.0 else null
         }
         // Otherwise treat as inches (strip trailing "in" or quote marks)
-        val cleanIn = lower.replace("in", "").replace("\"", "").replace("\u2033", "").trim()
+        val cleanIn = lower.replace(Regex("\\b(?:inches|inch|in)\\b"), "").replace("\"", "").replace("\u2033", "").trim()
         val inches = TapeMeasureParser.parseMeasure(cleanIn, isFeetField = false) ?: return null
         return if (inches > 0) inches else null
     }

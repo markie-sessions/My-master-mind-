@@ -51,6 +51,19 @@ data class ChecklistItemState(
     val isCustom: Boolean = false
 )
 
+@Serializable
+data class AcademyProgress(
+    val quizCorrect: Int = 0,
+    val quizTotal: Int = 0,
+    val solvedChallenges: List<Int> = emptyList()
+)
+
+fun nextBasketDeliveryStatus(current: String): String = when (current) {
+    "needed" -> "ordered"
+    "ordered" -> "delivered"
+    else -> "needed"
+}
+
 object JobsiteChecklists {
     val PHASES = listOf(
         "🧱 Pre-Pour Concrete",
