@@ -79,30 +79,28 @@ private val CODE_DRILL_HOTSPOTS = listOf(
 @Composable
 fun SpotViolationLabSection(
     academyProgress: AcademyProgress,
-    courseTitle: String
+    courseTitle: String,
+    onMarkDrillSolved: (Int) -> Unit = {},
+    onAddRosterRow: (String) -> Unit = {},
+    onRemoveRosterRow: (Int) -> Unit = {}
 ) {
     val context = LocalContext.current
     val langCode = LocalLanguageCode.current
 
     var drillIdx by rememberSaveable { mutableIntStateOf(0) }
-    var solvedMask by rememberSaveable { mutableIntStateOf(0) }
     var lastTapX by rememberSaveable { mutableStateOf<Float?>(null) }
     var lastTapY by rememberSaveable { mutableStateOf<Float?>(null) }
     var tapFeedback by rememberSaveable { mutableStateOf<String?>(null) }
     var canvasSize by remember { mutableStateOf(IntSize(400, 220)) }
-
-    // Multi-student roster serialized as semicolon-separated rows: name|quiz|drills
-    var rosterEncoded by rememberSaveable {
-        mutableStateOf("Jordan M.|8/10 (80%)|3/4\nElena R.|9/10 (90%)|4/4")
-    }
     var newStudentName by rememberSaveable { mutableStateOf("") }
 
     val localizedDrills = TranslatedOshaAndDrillsBank.codeDrills(langCode)
     val safeDrillIdx = drillIdx.coerceIn(0, localizedDrills.lastIndex)
     val drill = localizedDrills[safeDrillIdx]
     val hotspot = CODE_DRILL_HOTSPOTS[safeDrillIdx]
-    val isCurrentSolved = (solvedMask and (1 shl safeDrillIdx)) != 0
-    val drillsSolvedCount = (0 until localizedDrills.size).count { (solvedMask and (1 shl it)) != 0 }
+    val isCurrentSolved = safeDrillIdx in academyProgress.solvedDrills
+    val drillsSolvedCount = academyProgress.drillsSolvedCount
+    val rows = academyProgress.rosterRows.filter { it.isNotBlank() }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
@@ -117,7 +115,7 @@ fun SpotViolationLabSection(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             localizedDrills.forEachIndexed { idx, d ->
-                val done = (solvedMask and (1 shl idx)) != 0
+                val done = idx in academyProgress.solvedDrills
                 val sel = idx == safeDrillIdx
                 OutlinedButton(
                     onClick = {
@@ -178,7 +176,7 @@ fun SpotViolationLabSection(
                                 lastTapY = ny
                                 val dist = hypot(nx - hotspot.hotspotX, ny - hotspot.hotspotY)
                                 if (dist <= hotspot.hitRadius) {
-                                    solvedMask = solvedMask or (1 shl safeDrillIdx)
+                                    onMarkDrillSolved(safeDrillIdx)
                                     tapFeedback = "${TranslatedOshaAndDrillsBank.label("SPOTTED_PREFIX", langCode)} ${drill.explanation}"
                                 } else {
                                     tapFeedback = TranslatedOshaAndDrillsBank.label("KEEP_LOOKING", langCode)
@@ -302,7 +300,7 @@ fun SpotViolationLabSection(
 
         HorizontalDivider(color = MastermindColors.Line)
 
-        // Multi-student College Roster & Gradebook CSV Export
+        // Multi-student College Roster & Gradebook CSV Export (starts empty — persisted in DataStore)
         Text(
             text = Localization.ui("ROSTER_CSV_HEADER", langCode),
             color = MastermindColors.Accent2,
@@ -338,10 +336,10 @@ fun SpotViolationLabSection(
             )
             Button(
                 onClick = {
-                    val cleanName = newStudentName.trim().ifBlank { "Student #${rosterEncoded.lines().filter { it.isNotBlank() }.size + 1}" }
-                    val qPct = if (academyProgress.quizTotal > 0) (academyProgress.quizCorrect * 100) / academyProgress.quizTotal else 0
-                    val row = "$cleanName|${academyProgress.quizCorrect}/${academyProgress.quizTotal} ($qPct%)|$drillsSolvedCount/${localizedDrills.size}"
-                    rosterEncoded = if (rosterEncoded.isBlank()) row else "$rosterEncoded\n$row"
+                    val cleanName = newStudentName.trim().replace("|", " ").ifBlank { "Student #${rows.size + 1}" }
+                    val accPct = academyProgress.firstAttemptAccuracyPct
+                    val row = "$cleanName|${academyProgress.uniqueCorrectCount}/8 ($accPct%)|$drillsSolvedCount/${localizedDrills.size}"
+                    onAddRosterRow(row)
                     newStudentName = ""
                 },
                 shape = RoundedCornerShape(9.dp),
@@ -357,35 +355,40 @@ fun SpotViolationLabSection(
             }
         }
 
-        val rows = rosterEncoded.lines().filter { it.isNotBlank() }
-        rows.forEachIndexed { idx, line ->
-            val parts = line.split("|")
-            val name = parts.getOrElse(0) { "Student" }
-            val quiz = parts.getOrElse(1) { "0/0" }
-            val drills = parts.getOrElse(2) { "0/4" }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(9.dp),
-                color = MastermindColors.InputBg,
-                border = BorderStroke(1.dp, MastermindColors.Line)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+        if (rows.isEmpty()) {
+            Text(
+                text = FieldUiCopy.text("ROSTER_EMPTY_HINT", langCode),
+                color = MastermindColors.Muted,
+                fontSize = 12.sp
+            )
+        } else {
+            rows.forEachIndexed { idx, line ->
+                val parts = line.split("|")
+                val name = parts.getOrElse(0) { "Student" }
+                val quiz = parts.getOrElse(1) { "0/8 (0%)" }
+                val drills = parts.getOrElse(2) { "0/4" }
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(9.dp),
+                    color = MastermindColors.InputBg,
+                    border = BorderStroke(1.dp, MastermindColors.Line)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(name, color = MastermindColors.Ink, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
-                        Text("Quiz: $quiz · Code Drills: $drills", color = MastermindColors.Muted, fontSize = 12.sp)
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            rosterEncoded = rows.filterIndexed { i, _ -> i != idx }.joinToString("\n")
-                        },
-                        shape = RoundedCornerShape(7.dp),
-                        border = BorderStroke(1.dp, MastermindColors.Line),
-                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("✕", color = MastermindColors.CoralError, fontSize = 12.sp)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(name, color = MastermindColors.Ink, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                            Text("Quiz: $quiz · ${FieldUiCopy.text("DRILLS_SHORT", langCode)}: $drills", color = MastermindColors.Muted, fontSize = 12.sp)
+                        }
+                        OutlinedButton(
+                            onClick = { onRemoveRosterRow(idx) },
+                            shape = RoundedCornerShape(7.dp),
+                            border = BorderStroke(1.dp, MastermindColors.Line),
+                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        ) {
+                            Text("✕", color = MastermindColors.CoralError, fontSize = 12.sp)
+                        }
                     }
                 }
             }
@@ -407,6 +410,7 @@ fun SpotViolationLabSection(
                 }
                 PrintAndShare.shareText(context, "Gradebook_$dateStr.csv", csv)
             },
+            enabled = rows.isNotEmpty(),
             shape = RoundedCornerShape(9.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MastermindColors.Accent,

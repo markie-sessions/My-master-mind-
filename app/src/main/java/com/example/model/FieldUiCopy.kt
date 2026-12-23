@@ -206,10 +206,10 @@ object FieldUiCopy {
             "it" -> "Prossimo esercizio →"; "ja" -> "次の問題へ →"; else -> "Next Trade Problem →"
         }
         "MASTERY_HDR" -> when (lang) {
-            "es" -> "CERTIFICADO DE DOMINIO TÉCNICO"; "fr" -> "CERTIFICAT DE MAÎTRISE MÉTIER"; "de" -> "AUSBILDUNGS-ZERTIFIKAT"
-            "pt" -> "CERTIFICADO DE DOMÍNIO"; "vi" -> "CHỨNG NHẬN THÀNH THẠO"; "zh" -> "学徒能力等级与证书"
-            "tl" -> "APPRENTICE MASTERY CERTIFICATE"; "pl" -> "CERTYFIKAT UMIEJĘTNOŚCI"; "it" -> "ATTESTATO DI COMPETENZA"
-            "ja" -> "技能習得ランク・認定証"; else -> "APPRENTICE MASTERY & CERTIFICATE"
+            "es" -> "PROGRESO Y CONSTANCIA DE PRÁCTICA"; "fr" -> "PROGRESSION ET ATTESTATION DE PRATIQUE"; "de" -> "LERNFORTSCHRITT & TEILNAHMEBESCHEINIGUNG"
+            "pt" -> "PROGRESSO E CERTIFICADO DE CONCLUSÃO"; "vi" -> "TIẾN ĐỘ & CHỨNG NHẬN HOÀN THÀNH"; "zh" -> "学院练习进度与完成证明"
+            "tl" -> "ACADEMY PROGRESS & COMPLETION"; "pl" -> "POSTĘPY I ZAŚWIADCZENIE UKOŃCZENIA"; "it" -> "PROGRESSI E ATTESTATO DI COMPLETAMENTO"
+            "ja" -> "アカデミー進捗・修了証"; else -> "ACADEMY PROGRESS & COMPLETION"
         }
         "STUDENT_NAME_LBL" -> when (lang) {
             "es" -> "Nombre del estudiante / aprendiz"; "fr" -> "Nom de l'apprenti"; "de" -> "Name des Schülers / Azubis"
@@ -218,19 +218,191 @@ object FieldUiCopy {
             "ja" -> "受講生・見習い氏名"; else -> "Student / Apprentice Name (for certificate)"
         }
         "PRINT_CERT" -> when (lang) {
-            "es" -> "Imprimir certificado"; "fr" -> "Imprimer certificat"; "de" -> "Zertifikat drucken"; "pt" -> "Imprimir certificado"
-            "vi" -> "In chứng nhận"; "zh" -> "打印进度证书"; "tl" -> "Print Certificate"; "pl" -> "Drukuj certyfikat"
-            "it" -> "Stampa attestato"; "ja" -> "認定証を印刷"; else -> "Print Progress Certificate"
+            "es" -> "Imprimir constancia"; "fr" -> "Imprimer attestation"; "de" -> "Bescheinigung drucken"; "pt" -> "Imprimir certificado"
+            "vi" -> "In giấy hoàn thành"; "zh" -> "打印完成证明"; "tl" -> "Print Certificate"; "pl" -> "Drukuj zaświadczenie"
+            "it" -> "Stampa attestato"; "ja" -> "修了証を印刷"; else -> "Print Completion Certificate"
         }
         "SHARE_BADGE" -> when (lang) {
-            "es" -> "Compartir insignia"; "fr" -> "Partager badge"; "de" -> "Abzeichen teilen"; "pt" -> "Compartilhar"
-            "vi" -> "Chia sẻ huy hiệu"; "zh" -> "分享徽章"; "tl" -> "Share Badge"; "pl" -> "Udostępnij"
-            "it" -> "Condividi badge"; "ja" -> "バッジ共有"; else -> "Share Badge"
+            "es" -> "Compartir progreso"; "fr" -> "Partager progrès"; "de" -> "Fortschritt teilen"; "pt" -> "Compartilhar"
+            "vi" -> "Chia sẻ tiến độ"; "zh" -> "分享进度"; "tl" -> "Share Progress"; "pl" -> "Udostępnij"
+            "it" -> "Condividi progressi"; "ja" -> "進捗を共有"; else -> "Share Progress"
         }
         "GRADE_SLIP" -> when (lang) {
-            "es" -> "Boleta verificada"; "fr" -> "Relevé vérifié"; "de" -> "Notenbeleg teilen"; "pt" -> "Boletim verificado"
-            "vi" -> "Gửi bảng điểm"; "zh" -> "分享成绩单"; "tl" -> "Share Grade Slip"; "pl" -> "Udostępnij ocenę"
-            "it" -> "Invia voto"; "ja" -> "成績票を共有"; else -> "Share Verified Grade Slip"
+            "es" -> "Compartir resumen de práctica"; "fr" -> "Partager relevé de pratique"; "de" -> "Übungsbeleg teilen"; "pt" -> "Compartilhar resumo"
+            "vi" -> "Gửi bảng tiến độ"; "zh" -> "分享练习记录单"; "tl" -> "Share Progress Slip"; "pl" -> "Udostępnij wynik"
+            "it" -> "Invia riepilogo"; "ja" -> "練習記録を共有"; else -> "Share Progress Slip"
+        }
+        "CERT_TITLE" -> when (lang) {
+            "es" -> "CERTIFICADO DE CONCLUSIÓN"; "fr" -> "ATTESTATION DE FIN DE PRATIQUE"; "de" -> "TEILNAHME- & ABSCHLUSSBESCHEINIGUNG"
+            "pt" -> "CERTIFICADO DE CONCLUSÃO"; "vi" -> "CHỨNG NHẬN HOÀN THÀNH"; "zh" -> "练习完成证明"
+            "tl" -> "CERTIFICATE OF COMPLETION"; "pl" -> "ZAŚWIADCZENIE UKOŃCZENIA"; "it" -> "ATTESTATO DI COMPLETAMENTO"
+            "ja" -> "修了証"; else -> "CERTIFICATE OF COMPLETION"
+        }
+        "CERT_SUBTITLE" -> when (lang) {
+            "es" -> "Certificado de Conclusión — Práctica en My Mastermind Academy: quiz de taller, ejercicios de código y retos de coordenadas X-Y."
+            "fr" -> "Attestation de Fin de Pratique — Pratique My Mastermind Academy : quiz d'atelier, exercices de code et défis de coordonnées X-Y."
+            "de" -> "Abschlussbescheinigung — My Mastermind Academy Praxis: Werkstatt-Quiz, Baucode-Übungen und X-Y-Koordinatenaufgaben."
+            "pt" -> "Certificado de Conclusão — Prática My Mastermind Academy: quiz de obra, exercícios de código e desafios de coordenadas X-Y."
+            "vi" -> "Chứng nhận Hoàn thành — Thực hành My Mastermind Academy: trắc nghiệm nghề, bài tập quy chuẩn và thử thách tọa độ X-Y."
+            "zh" -> "完成证明 — My Mastermind Academy 练习：车间测验、规范纠错演练与 X-Y 坐标挑战。"
+            "tl" -> "Certificate of Completion — My Mastermind Academy practice: shop quiz, code drills, at X-Y coordinate challenges."
+            "pl" -> "Zaświadczenie Ukończenia — Praktyka My Mastermind Academy: quiz warsztatowy, ćwiczenia normowe i zadania współrzędnych X-Y."
+            "it" -> "Attestato di Completamento — Pratica My Mastermind Academy: quiz di cantiere, esercizi normativi e sfide di coordinate X-Y."
+            "ja" -> "修了証 — My Mastermind Academy 実践練習：作業クイズ・建築規準演習・X-Y座標チャレンジ。"
+            else -> "Certificate of Completion — My Mastermind Academy practice: shop quiz, code drills, and X-Y coordinate challenges."
+        }
+        "CERT_ROW_RANK" -> when (lang) {
+            "es" -> "Nivel de progreso"; "fr" -> "Niveau de progression"; "de" -> "Fortschrittsstufe"; "pt" -> "Nível de progresso"
+            "vi" -> "Cấp độ tiến bộ"; "zh" -> "练习等级"; "tl" -> "Progress Rank"; "pl" -> "Poziom postępu"
+            "it" -> "Livello di progresso"; "ja" -> "進捗ランク"; else -> "Progress Rank"
+        }
+        "CERT_ROW_QUIZ" -> when (lang) {
+            "es" -> "Quiz de matemáticas de obra"; "fr" -> "Quiz maths de chantier"; "de" -> "Handwerks-Mathe-Quiz"; "pt" -> "Quiz de matemática de obra"
+            "vi" -> "Trắc nghiệm toán nghề"; "zh" -> "工程数学测验"; "tl" -> "Trade Math Quiz"; "pl" -> "Quiz matematyki budowlanej"
+            "it" -> "Quiz matematica di cantiere"; "ja" -> "建築数学クイズ"; else -> "Trade Math Quiz"
+        }
+        "CERT_ROW_DRILLS" -> when (lang) {
+            "es" -> "Ejercicios de violaciones de código"; "fr" -> "Exercices d'anomalies de code"; "de" -> "Baucode-Prüfübungen"; "pt" -> "Exercícios de código"
+            "vi" -> "Bài tập phát hiện lỗi quy chuẩn"; "zh" -> "规范隐患识别演练"; "tl" -> "Code Violation Drills"; "pl" -> "Ćwiczenia naruszeń norm"
+            "it" -> "Esercizi violazioni normative"; "ja" -> "規準違反発見演習"; else -> "Code Violation Drills"
+        }
+        "CERT_ROW_XY" -> when (lang) {
+            "es" -> "Retos de coordenadas X-Y"; "fr" -> "Défis de coordonnées X-Y"; "de" -> "X-Y-Koordinatenaufgaben"; "pt" -> "Desafios de coordenadas X-Y"
+            "vi" -> "Thử thách tọa độ X-Y"; "zh" -> "X-Y 坐标挑战"; "tl" -> "X-Y Coordinate Challenges"; "pl" -> "Zadania współrzędnych X-Y"
+            "it" -> "Sfide coordinate X-Y"; "ja" -> "X-Y 座標チャレンジ"; else -> "X-Y Coordinate Challenges"
+        }
+        "CERT_ROW_COURSE" -> when (lang) {
+            "es" -> "Curso / Programa"; "fr" -> "Cours / Programme"; "de" -> "Kurs / Programm"; "pt" -> "Curso / Programa"
+            "vi" -> "Khóa học / Chương trình"; "zh" -> "课程 / 项目"; "tl" -> "Course / Program"; "pl" -> "Kurs / Program"
+            "it" -> "Corso / Programma"; "ja" -> "コース / 講座"; else -> "Course / Program"
+        }
+        "CERT_INSTRUCTOR" -> when (lang) {
+            "es" -> "Instructor / Capataz"; "fr" -> "Formateur / Chef"; "de" -> "Ausbilder / Polier"; "pt" -> "Instrutor / Encarregado"
+            "vi" -> "Giảng viên / Đội trưởng"; "zh" -> "指导教师 / 工长"; "tl" -> "Instructor / Foreman"; "pl" -> "Instruktor / Brygadzista"
+            "it" -> "Docente / Capocantiere"; "ja" -> "指導者 / 職長"; else -> "Instructor / Foreman"
+        }
+        "CERT_DATE" -> when (lang) {
+            "es" -> "Fecha de emisión"; "fr" -> "Date d'émission"; "de" -> "Ausstellungsdatum"; "pt" -> "Data de emissão"
+            "vi" -> "Ngày cấp"; "zh" -> "签发日期"; "tl" -> "Date Issued"; "pl" -> "Data wystawienia"
+            "it" -> "Data di rilascio"; "ja" -> "発行日"; else -> "Date Issued"
+        }
+        "RANK_APPRENTICE" -> when (lang) {
+            "es" -> "🔨 Aprendiz"; "fr" -> "🔨 Apprenti"; "de" -> "🔨 Lehrling"; "pt" -> "🔨 Aprendiz"
+            "vi" -> "🔨 Học việc"; "zh" -> "🔨 学徒"; "tl" -> "🔨 Apprentice"; "pl" -> "🔨 Czeladnik"
+            "it" -> "🔨 Apprendista"; "ja" -> "🔨 見習い"; else -> "🔨 Apprentice"
+        }
+        "RANK_LEAD_HAND" -> when (lang) {
+            "es" -> "⭐ Oficial Líder"; "fr" -> "⭐ Chef d'Équipe"; "de" -> "⭐ Vorarbeiter"; "pt" -> "⭐ Oficial Líder"
+            "vi" -> "⭐ Thợ Chính"; "zh" -> "⭐ 班组骨干"; "tl" -> "⭐ Lead Hand"; "pl" -> "⭐ Starszy Fachowiec"
+            "it" -> "⭐ Caposquadra"; "ja" -> "⭐ 職長補佐"; else -> "⭐ Lead Hand"
+        }
+        "RANK_MASTER_BUILDER" -> when (lang) {
+            "es" -> "🏆 Maestro Constructor"; "fr" -> "🏆 Maître Bâtisseur"; "de" -> "🏆 Baumeister"; "pt" -> "🏆 Mestre Construtor"
+            "vi" -> "🏆 Thợ Cả"; "zh" -> "🏆 首席建造师"; "tl" -> "🏆 Master Builder"; "pl" -> "🏆 Mistrz Budowy"
+            "it" -> "🏆 Maestro Costruttore"; "ja" -> "🏆 マスタービルダー"; else -> "🏆 Master Builder"
+        }
+        "CERT_REQ_PREFIX" -> when (lang) {
+            "es" -> "Falta para habilitar la constancia:"; "fr" -> "Requis pour débloquer l'attestation :"; "de" -> "Noch offen für die Bescheinigung:"
+            "pt" -> "Falta para liberar o certificado:"; "vi" -> "Cần hoàn thành để in chứng nhận:"; "zh" -> "完成以下项即可解锁打印："
+            "tl" -> "Kailangan bago mai-print ang certificate:"; "pl" -> "Wymagane do odblokowania zaświadczenia:"; "it" -> "Manca per sbloccare l'attestato:"
+            "ja" -> "修了証の印刷に必要な残り項目："; else -> "Still required to unlock certificate:"
+        }
+        "CERT_REQ_NAME" -> when (lang) {
+            "es" -> "ingresar nombre real"; "fr" -> "saisir un nom réel"; "de" -> "echten Namen eingeben"; "pt" -> "informar nome real"
+            "vi" -> "nhập tên thật"; "zh" -> "输入真实姓名"; "tl" -> "maglagay ng pangalan"; "pl" -> "wpisać imię i nazwisko"
+            "it" -> "inserire il nome"; "ja" -> "氏名を入力"; else -> "enter student name"
+        }
+        "CERT_REQ_QUIZ" -> when (lang) {
+            "es" -> "8/8 preguntas únicas correctas"; "fr" -> "8/8 questions uniques réussies"; "de" -> "8/8 verschiedene Fragen richtig"; "pt" -> "8/8 questões únicas corretas"
+            "vi" -> "đúng 8/8 câu hỏi riêng biệt"; "zh" -> "8/8 道独立测验题答对"; "tl" -> "8/8 unique quiz questions correct"; "pl" -> "8/8 unikalnych pytań poprawnych"
+            "it" -> "8/8 domande uniche corrette"; "ja" -> "全8問の独立クイズ正解"; else -> "8/8 unique quiz questions correct"
+        }
+        "CERT_REQ_ACC" -> when (lang) {
+            "es" -> "≥80% precisión al 1er intento"; "fr" -> "≥80% précision au 1er essai"; "de" -> "≥80% Genauigkeit im 1. Versuch"; "pt" -> "≥80% precisão na 1ª tentativa"
+            "vi" -> "đạt ≥80% lần trả lời đầu"; "zh" -> "首次作答正确率 ≥80%"; "tl" -> "≥80% first-attempt accuracy"; "pl" -> "≥80% trafności w 1. próbie"
+            "it" -> "≥80% accuratezza al 1° tentativo"; "ja" -> "初回正答率80%以上"; else -> "≥80% first-attempt accuracy"
+        }
+        "CERT_REQ_XY" -> when (lang) {
+            "es" -> "4/4 retos X-Y resueltos"; "fr" -> "4/4 défis X-Y résolus"; "de" -> "4/4 X-Y-Aufgaben gelöst"; "pt" -> "4/4 desafios X-Y resolvidos"
+            "vi" -> "giải đủ 4/4 bài tọa độ X-Y"; "zh" -> "完成 4/4 道 X-Y 坐标挑战"; "tl" -> "4/4 X-Y challenges solved"; "pl" -> "4/4 zadania X-Y rozwiązane"
+            "it" -> "4/4 sfide X-Y completate"; "ja" -> "X-Yチャレンジ4/4完了"; else -> "4/4 X-Y challenges solved"
+        }
+        "ACCURACY_SHORT" -> when (lang) {
+            "es" -> "1er intento"; "fr" -> "1er essai"; "de" -> "1. Versuch"; "pt" -> "1ª tent."
+            "vi" -> "lần đầu"; "zh" -> "首答正确率"; "tl" -> "1st-try"; "pl" -> "1. próba"
+            "it" -> "1° tent."; "ja" -> "初回正答率"; else -> "1st-try acc."
+        }
+        "UNIQUE_SHORT" -> when (lang) {
+            "es" -> "únicas"; "fr" -> "uniques"; "de" -> "verschiedene"; "pt" -> "únicas"
+            "vi" -> "câu riêng"; "zh" -> "独立题"; "tl" -> "unique"; "pl" -> "unikalne"
+            "it" -> "uniche"; "ja" -> "独立問"; else -> "unique"
+        }
+        "DRILLS_SHORT" -> when (lang) {
+            "es" -> "Código"; "fr" -> "Code"; "de" -> "Code"; "pt" -> "Código"
+            "vi" -> "Quy chuẩn"; "zh" -> "规范演练"; "tl" -> "Drills"; "pl" -> "Normy"
+            "it" -> "Codice"; "ja" -> "演習"; else -> "Drills"
+        }
+        "EXAM_LOCKED_HINT" -> when (lang) {
+            "es" -> "Toca Siguiente problema antes de cambiar de modo."
+            "fr" -> "Passez au problème suivant avant de changer de mode."
+            "de" -> "Tippen Sie zuerst auf Nächste Aufgabe, um den Modus zu wechseln."
+            "pt" -> "Toque em Próximo problema antes de alternar o modo."
+            "vi" -> "Chạm Bài tiếp theo trước khi chuyển chế độ."
+            "zh" -> "请先点击“下一道计算题”后再切换模式。"
+            "tl" -> "I-tap muna ang Susunod na tanong bago magpalit ng mode."
+            "pl" -> "Kliknij Następne zadanie przed zmianą trybu."
+            "it" -> "Tocca Prossimo esercizio prima di cambiare modalità."
+            "ja" -> "モード切替前に「次の問題へ」を押してください。"
+            else -> "Tap Next Trade Problem before switching mode."
+        }
+        "QR_TOO_LONG_ERR" -> when (lang) {
+            "es" -> "Texto demasiado largo para el código QR — acorta el título, escenario o preguntas (sin recortar automáticamente):"
+            "fr" -> "Texte trop long pour le QR code — raccourcissez le titre, l'énoncé ou les questions (pas de troncature silencieuse) :"
+            "de" -> "Zu lang für den QR-Code — kürzen Sie Titel, Aufgabenstellung oder Fragen (kein stilles Abschneiden):"
+            "pt" -> "Texto longo demais para o QR Code — encurte o título, cenário ou perguntas (sem cortar automaticamente):"
+            "vi" -> "Nội dung quá dài cho mã QR — hãy rút gọn tiêu đề, mô tả hoặc câu hỏi (không tự cắt ngắn):"
+            "zh" -> "内容超过二维码容量上限——请缩短标题、说明或题目，系统不会静默截断："
+            "tl" -> "Masyadong mahaba para sa QR code — paikliin ang pamagat, panuto, o mga tanong (walang awtomatikong putol):"
+            "pl" -> "Tekst za długi na kod QR — skróć tytuł, opis lub pytania (bez cichego przycinania):"
+            "it" -> "Testo troppo lungo per il codice QR — accorcia titolo, traccia o domande (nessun taglio silenzioso):"
+            "ja" -> "QRコード容量の上限を超えています——自動切り詰めせずエラー表示します。タイトル・説明・問題を短くしてください："
+            else -> "Too long for QR payload — shorten title, scenario, or questions instead of truncating:"
+        }
+        "ROSTER_EMPTY_HINT" -> when (lang) {
+            "es" -> "Aún no hay alumnos registrados. Ingresa un nombre y toca + Nota para agregar uno."
+            "fr" -> "Aucun élève enregistré. Saisissez un nom puis touchez + Noter pour en ajouter un."
+            "de" -> "Noch keine Schüler eingetragen. Name eingeben und + Eintragen tippen."
+            "pt" -> "Nenhum aluno registrado ainda. Digite um nome e toque em + Nota."
+            "vi" -> "Chưa có học viên nào. Nhập tên rồi chạm + Lưu điểm để thêm."
+            "zh" -> "暂无学员记录。输入姓名并点击“+ 记录”即可添加。"
+            "tl" -> "Wala pang naka-log na estudyante. Maglagay ng pangalan at i-tap ang + I-log."
+            "pl" -> "Brak zapisanych uczniów. Wpisz imię i kliknij + Zapisz, aby dodać."
+            "it" -> "Nessuno studente registrato. Inserisci un nome e tocca + Salva."
+            "ja" -> "まだ受講生が登録されていません。氏名を入力し「+ 記録」で追加してください。"
+            else -> "No students logged yet. Enter a name and tap + Log Score to add a student."
+        }
+        "QR_STUDENT_SOLVE_HINT" -> when (lang) {
+            "es" -> "Resuelve cada problema y muestra tu procedimiento."
+            "fr" -> "Résolvez chaque problème et détaillez vos calculs."
+            "de" -> "Lösen Sie jede Aufgabe und zeigen Sie den Rechenweg."
+            "pt" -> "Resolva cada problema e mostre todos os cálculos."
+            "vi" -> "Giải từng bài toán bên dưới và trình bày các bước."
+            "zh" -> "请解答下列各题并写出计算步骤。"
+            "tl" -> "Sagutin ang bawat problema at ipakita ang solusyon."
+            "pl" -> "Rozwiąż każde zadanie i zapisz obliczenia."
+            "it" -> "Risolvi ogni esercizio mostrando i passaggi."
+            "ja" -> "各問題を解き、計算過程を記入してください。"
+            else -> "Solve each problem below and show your work."
+        }
+        "QR_PROBLEM_PREFIX" -> when (lang) {
+            "es" -> "Problema"; "fr" -> "Problème"; "de" -> "Aufgabe"; "pt" -> "Problema"
+            "vi" -> "Bài"; "zh" -> "题目"; "tl" -> "Problema"; "pl" -> "Zadanie"
+            "it" -> "Esercizio"; "ja" -> "問題"; else -> "Problem"
+        }
+        "QR_SHOW_WORK" -> when (lang) {
+            "es" -> "Mostrar trabajo"; "fr" -> "Montrer calculs"; "de" -> "Rechenweg"; "pt" -> "Mostrar cálculo"
+            "vi" -> "Ghi cách làm"; "zh" -> "写出步骤"; "tl" -> "Show Work"; "pl" -> "Pokaż obliczenia"
+            "it" -> "Mostra calcoli"; "ja" -> "計算過程記入"; else -> "Show Work"
         }
         "BUILTIN_LABS" -> when (lang) {
             "es" -> "Labs integrados (1–6)"; "fr" -> "Labos intégrés (1–6)"; "de" -> "Labor-Übungen (1–6)"; "pt" -> "Labs prontos (1–6)"
@@ -358,22 +530,54 @@ object FieldUiCopy {
     fun drillCaption(drillIdx: Int, lang: String): String = when (drillIdx) {
         0 -> when (lang) {
             "es" -> "Peldaño 1: 7.2\" · 2: 7.2\" · 3: 8.5\" · 4: 7.2\""
+            "fr" -> "Marche 1 : 7,2\" · 2 : 7,2\" · 3 : 8,5\" · 4 : 7,2\""
+            "de" -> "Stufe 1: 7,2\" · 2: 7,2\" · 3: 8,5\" · 4: 7,2\""
+            "pt" -> "Degrau 1: 7,2\" · 2: 7,2\" · 3: 8,5\" · 4: 7,2\""
+            "vi" -> "Bậc 1: 7.2\" · 2: 7.2\" · 3: 8.5\" · 4: 7.2\""
             "zh" -> "踏步1：7.2\" · 2：7.2\" · 3：8.5\" · 4：7.2\""
+            "tl" -> "Step 1: 7.2\" · 2: 7.2\" · 3: 8.5\" · 4: 7.2\""
+            "pl" -> "Stopień 1: 7,2\" · 2: 7,2\" · 3: 8,5\" · 4: 7,2\""
+            "it" -> "Gradino 1: 7,2\" · 2: 7,2\" · 3: 8,5\" · 4: 7,2\""
+            "ja" -> "1段: 7.2\" · 2段: 7.2\" · 3段: 8.5\" · 4段: 7.2\""
             else -> "Step 1: 7.2\" · Step 2: 7.2\" · Step 3: 8.5\" · Step 4: 7.2\""
         }
         1 -> when (lang) {
-            "es" -> "Vano ventana 6'-0\" · Dintel doble 2×10"
-            "zh" -> "6'-0\" 窗洞 · 双拼 2×10 过梁"
-            else -> "6'-0\" Window R.O. · Double 2×10 Header"
+            "es" -> "Vano 6'-0\" · Dintel de carga · Ver Tablas IRC R602.7(1)/(2)"
+            "fr" -> "Baie 6'-0\" · Linteau porteur · Voir Tables IRC R602.7(1)/(2)"
+            "de" -> "6'-0\" Öffnung · Tragender Sturz · IRC Tab. R602.7(1)/(2)"
+            "pt" -> "Vão 6'-0\" · Verga estrutural · Ver Tabelas IRC R602.7(1)/(2)"
+            "vi" -> "Cửa 6'-0\" · Lanh tô chịu lực · Tra Bảng IRC R602.7(1)/(2)"
+            "zh" -> "6'-0\" 窗洞 · 承重过梁 · 查 IRC 表 R602.7(1)/(2)"
+            "tl" -> "6'-0\" R.O. · Load-Bearing Header · IRC Tables R602.7(1)/(2)"
+            "pl" -> "Otwór 6'-0\" · Nadproże nośne · Tabele IRC R602.7(1)/(2)"
+            "it" -> "Foro 6'-0\" · Architrave portante · Tab. IRC R602.7(1)/(2)"
+            "ja" -> "6'-0\" 開口 · 耐力まぐさ · IRC表 R602.7(1)/(2)"
+            else -> "6'-0\" R.O. · Load-Bearing Header · Check IRC Tables R602.7(1)/(2)"
         }
         2 -> when (lang) {
-            "es" -> "Montante 1 (Placa) · 2 (Placa) · 3 (<1-1/4\" borde)"
-            "zh" -> "立柱1（护板）· 2（护板）· 3（距边<1-1/4\"）"
-            else -> "Stud 1 (Plated) · Stud 2 (Plated) · Stud 3 (<1-1/4\" edge)"
+            "es" -> "Poste 1 (Placa) · 2 (Placa) · 3 (<1-1/4\" del borde de madera)"
+            "fr" -> "Montant 1 (Plaque) · 2 (Plaque) · 3 (<1-1/4\" du bord bois)"
+            "de" -> "Ständer 1 (Platte) · 2 (Platte) · 3 (<1-1/4\" zur Holzkante)"
+            "pt" -> "Montante 1 (Chapa) · 2 (Chapa) · 3 (<1-1/4\" borda madeira)"
+            "vi" -> "Cột 1 (Thép) · 2 (Thép) · 3 (<1-1/4\" mép gỗ)"
+            "zh" -> "立柱1（护板）· 2（护板）· 3（距木边缘<1-1/4\"）"
+            "tl" -> "Stud 1 (Plated) · 2 (Plated) · 3 (<1-1/4\" wood edge)"
+            "pl" -> "Słupek 1 (Płytka) · 2 (Płytka) · 3 (<1-1/4\" krawędź drewna)"
+            "it" -> "Montante 1 (Piastra) · 2 (Piastra) · 3 (<1-1/4\" bordo legno)"
+            "ja" -> "柱1（保護板）· 2（保護板）· 3（木材端から1-1/4\"未満）"
+            else -> "Stud 1 (Plated) · Stud 2 (Plated) · Stud 3 (<1-1/4\" wood edge)"
         }
         else -> when (lang) {
             "es" -> "Luz vigueta 2×10 — Apoyo izq. a apoyo der."
+            "fr" -> "Portée solive 2×10 — Appui G à Appui D"
+            "de" -> "2×10 Balken — Auflager L bis Auflager R"
+            "pt" -> "Vão viga 2×10 — Apoio Esq. a Apoio Dir."
+            "vi" -> "Nhịp dầm 2×10 — Gối trái đến gối phải"
             "zh" -> "2×10 搁栅跨度 — 左支座至右支座"
+            "tl" -> "2×10 Joist Span — Bearing L to Bearing R"
+            "pl" -> "Belka 2×10 — Podpora L do Podpory P"
+            "it" -> "Luce trave 2×10 — Appoggio Sx a Appoggio Dx"
+            "ja" -> "2×10 根太スパン — 左支点〜右支点"
             else -> "2×10 Joist Span — Bearing L to Bearing R"
         }
     }

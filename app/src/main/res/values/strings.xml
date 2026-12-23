@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">My Mastermind</string>
+    <!-- Set these to your live HTTPS pages before submitting to Google Play Console -->
+    <string name="privacy_policy_url" translatable="false"></string>
+    <string name="terms_of_service_url" translatable="false"></string>
+    <string name="support_email" translatable="false"></string>
 </resources>

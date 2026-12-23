@@ -22,20 +22,20 @@ object Localization {
         LanguageOption("ja", "🇯🇵", "Japanese", "日本語")
     )
 
-    const val TAGLINE_EN = "One app for every trade. Pick your trade — see the job, not just the number. Free, no signup, works offline — built for the jobsite."
-    const val TAGLINE_ES = "Un app para cada oficio. Elige tu oficio — ve el trabajo, no solo el número. Gratis, sin registro, funciona sin señal — hecho para la obra."
+    const val TAGLINE_EN = "One app for every trade. Calculators & saved jobs work offline; AI, weather, cloud sync, billing & speech need a connection."
+    const val TAGLINE_ES = "Un app para cada oficio. Calculadoras y obras guardadas funcionan sin señal; IA, clima, nube, pagos y voz requieren conexión."
 
     private val TAGLINES = mapOf(
         "es" to TAGLINE_ES,
-        "fr" to "Une application pour chaque corps de métier. Choisissez votre métier — voyez le chantier, pas seulement le chiffre. Gratuit, sans inscription, fonctionne hors ligne.",
-        "de" to "Eine App für jedes Gewerk. Wählen Sie Ihr Gewerk — sehen Sie die Baustelle, nicht nur die Zahl. Kostenlos, ohne Anmeldung, offline einsatzbereit.",
-        "pt" to "Um aplicativo para cada ofício. Escolha seu ofício — veja a obra, não apenas o número. Grátis, sem cadastro, funciona offline.",
-        "vi" to "Một ứng dụng cho mọi ngành nghề. Chọn nghề của bạn — xem công trường, không chỉ con số. Miễn phí, không cần đăng ký, hoạt động ngoại tuyến.",
-        "zh" to "适用于每个行业的应用程序。选择您的行业——看工地，不只数字。免费，无需注册，离线可用。",
-        "tl" to "Isang app para sa bawat propesyon. Piliin ang iyong propesyon — tingnan ang site, hindi lang ang numero. Libre, walang signup, gumagana offline.",
-        "pl" to "Jedna aplikacja dla każdego fachowca. Wybierz swój fach — zobacz budowę, a nie tylko cyfrę. Darmowe, bez rejestracji, działa offline.",
-        "it" to "Un'app per ogni mestiere. Scegli il tuo mestiere — vedi il cantiere, non solo il numero. Gratuito, senza registrazione, funziona offline.",
-        "ja" to "すべての職種のためのアプリ。職種を選んで、数字だけでなく現場を見よう。無料、登録不要、オフライン対応。"
+        "fr" to "Une appli pour chaque métier. Calculatrices et chantiers enregistrés fonctionnent hors ligne ; IA, météo, cloud, facturation et voix nécessitent une connexion.",
+        "de" to "Eine App für jedes Gewerk. Rechner & gespeicherte Projekte funktionieren offline; KI, Wetter, Cloud-Sync, Abrechnung & Sprache benötigen Internet.",
+        "pt" to "Um app para cada ofício. Calculadoras e obras salvas funcionam offline; IA, clima, nuvem, cobrança e voz precisam de conexão.",
+        "vi" to "Một ứng dụng cho mọi nghề. Máy tính & công trình đã lưu dùng ngoại tuyến; AI, thời tiết, đám mây, thanh toán & giọng nói cần mạng.",
+        "zh" to "适用于每个行业的工具。计算器和已保存项目可离线使用；AI、天气、云同步、计费和语音需要网络连接。",
+        "tl" to "Isang app para sa bawat propesyon. Gumagana offline ang calculators at saved jobs; kailangan ng koneksyon ang AI, panahon, cloud sync, billing at boses.",
+        "pl" to "Jedna aplikacja dla każdego fachowca. Kalkulatory i zapisane zlecenia działają offline; AI, pogoda, chmura, płatności i głos wymagają internetu.",
+        "it" to "Un'app per ogni mestiere. Calcolatrici e lavori salvati funzionano offline; AI, meteo, cloud, pagamenti e voce richiedono connessione.",
+        "ja" to "すべての職種向けアプリ。計算機と保存済み案件はオフライン対応。AI・天気・クラウド同期・課金・音声には通信が必要です。"
     )
 
     fun tagline(langCode: String): String =
@@ -340,16 +340,16 @@ object Localization {
         "Concrete Wall / Footing" to "Un tramo recto — muro de cimentación, zapata o bordillo.",
         "Block Wall — CMU & Mortar" to "Cantidad de blocks, bolsas de mortero y relleno de celdas.",
         "Rebar — Slab Grid" to "Varillas en ambos sentidos, pies totales, piezas de 20 pies y peso.",
-        "Fence Run — Panels or Pickets" to "Postes, paneles o estacas, rieles y concreto — dibujado a escala.",
+        "Fence Run — Panels or Pickets" to "Postes, paneles o estacas, rieles y concreto — diagrama esquemático.",
         "Mulch, Gravel & Topsoil" to "Yardas para camas, caminos y relleno.",
         "Sod" to "Rollos o pies cuadrados de césped para el área.",
         "Paver Patio" to "Adoquines, base y arena para tu patio.",
         "Stud Wall" to "Montantes, placas y revestimiento para un muro.",
-        "Board Feet" to "Pies tabla para madera en bruto.",
+        "Board Feet" to "Pies tabla para madera en bruto — diagrama esquemático.",
         "Stair Stringer & Step Layout" to "Contrahuellas, huellas y zancas — dibujado y verificado.",
         "Floor Framing — Joists & Subfloor" to "Viguetas con verificación de claro, viga central si hace falta, y hojas de contrapiso.",
         "Flooring Layout" to "Tablones dibujados fila por fila en tu cuarto.",
-        "On The 45 — Diagonal Floor Planner ⭐" to "El insignia. Piso en diagonal a 45°, dibujado fila por fila — tablones, cajas y el desperdicio contado con honestidad.",
+        "On The 45 — Diagonal Floor Planner ⭐" to "El insignia. Piso en diagonal a 45° con diseño de tiras diagonales — tablones, cajas y el desperdicio contado con honestidad.",
         "Tile" to "Azulejos, adhesivo y boquilla para pisos y duchas.",
         "Trim — Baseboard & Casing" to "Pies lineales y la mejor mezcla de piezas.",
         "Paint" to "Galones por cuarto, con las capas contadas.",
@@ -360,7 +360,7 @@ object Localization {
         "Bathroom Floor & Vanity Top" to "Piso y encimera del baño.",
         "Kitchen Cupboard Install Planner" to "Instalación recta, en L, U o isla — línea de 54\", postes de pared, herrajes y QR para equipo.",
         "Pole Barn Estimator" to "Postes, correas, láminas y tornillos para el granero completo.",
-        "Roofing — Shingles" to "Cuadrados, paquetes, membrana, barrera de hielo, cumbrera y borde — techo dibujado con su pendiente.",
+        "Roofing — Shingles" to "Cuadrados, paquetes, membrana, barrera de hielo, cumbrera y borde — techo dibujado con pendiente real.",
         "Rafter & Roof Framing" to "Largo del cabio con cola, cantidad, cumbrera y viguetas — triángulo dibujado exacto.",
         "Wall Sheathing & House Wrap" to "Hojas para los muros exteriores, con gabletes, más rollos de membrana.",
         "Siding & Soffit" to "Cuadrados de revestimiento sin las aberturas, más sofito, fascia y canal J.",

@@ -45,7 +45,7 @@ object TranslatedQuizBank {
                     "stairs", cats["stairs"]!!,
                     "Según el código residencial IRC, ¿cuál es la altura MÁXIMA permitida para una contrahuella?",
                     listOf("7 1/4\"", "7 3/4\"", "8 1/4\"", "6 3/4\""), 1,
-                    "IRC R311.7.5.1 limita la contrahuella residencial a 7-3/4\" (196 mm) máx., y la huella mínima a 10\"."
+                    "IRC R311.7.5.1 limita la contrahuella residencial a 7-3/4\" (196 mm) máx., y R311.7.5.2 exige huella mínima de 10\"."
                 ),
                 ShopQuizQuestion(
                     "roofing", cats["roofing"]!!,
@@ -95,7 +95,7 @@ object TranslatedQuizBank {
                     "stairs", cats["stairs"]!!,
                     "Selon le code IRC résidentiel, quelle est la hauteur MAXIMALE autorisée d'une contremarche ?",
                     listOf("7 1/4\"", "7 3/4\"", "8 1/4\"", "6 3/4\""), 1,
-                    "IRC R311.7.5.1 limite les contremarches à 7-3/4\" (196 mm) max et impose 10\" de giron minimum."
+                    "IRC R311.7.5.1 limite les contremarches à 7-3/4\" (196 mm) max et R311.7.5.2 impose 10\" de giron minimum."
                 ),
                 ShopQuizQuestion(
                     "roofing", cats["roofing"]!!,
@@ -145,7 +145,7 @@ object TranslatedQuizBank {
                     "stairs", cats["stairs"]!!,
                     "Wie hoch darf die maximale Steigung einer Wohnhaustreppe laut IRC-Norm sein?",
                     listOf("7 1/4\"", "7 3/4\"", "8 1/4\"", "6 3/4\""), 1,
-                    "IRC R311.7.5.1 begrenzt die Steigung auf max. 7-3/4\" (196 mm) bei min. 10\" Auftritt."
+                    "IRC R311.7.5.1 begrenzt die Steigung auf max. 7-3/4\" (196 mm); R311.7.5.2 fordert min. 10\" Auftritt."
                 ),
                 ShopQuizQuestion(
                     "roofing", cats["roofing"]!!,
@@ -195,7 +195,7 @@ object TranslatedQuizBank {
                     "stairs", cats["stairs"]!!,
                     "Pelo código residencial IRC, qual é a altura MÁXIMA do espelho de degrau?",
                     listOf("7 1/4\"", "7 3/4\"", "8 1/4\"", "6 3/4\""), 1,
-                    "IRC R311.7.5.1 limita espelhos a 7-3/4\" (196 mm) e exige piso mínimo de 10\"."
+                    "IRC R311.7.5.1 limita espelhos a 7-3/4\" (196 mm) e R311.7.5.2 exige piso mínimo de 10\"."
                 ),
                 ShopQuizQuestion(
                     "roofing", cats["roofing"]!!,
@@ -245,7 +245,7 @@ object TranslatedQuizBank {
                     "stairs", cats["stairs"]!!,
                     "Theo chuẩn nhà ở IRC, chiều cao cổ bậc thang TỐI ĐA cho phép là bao nhiêu?",
                     listOf("7 1/4\"", "7 3/4\"", "8 1/4\"", "6 3/4\""), 1,
-                    "IRC R311.7.5.1 giới hạn cổ bậc tối đa 7-3/4\" (196 mm) và mặt bậc tối thiểu 10\"."
+                    "IRC R311.7.5.1 giới hạn cổ bậc tối đa 7-3/4\" (196 mm) và R311.7.5.2 quy định mặt bậc tối thiểu 10\"."
                 ),
                 ShopQuizQuestion(
                     "roofing", cats["roofing"]!!,
@@ -295,7 +295,7 @@ object TranslatedQuizBank {
                     "stairs", cats["stairs"]!!,
                     "根据 IRC 住宅楼梯规范，允许的最大踢面高度（Riser）是多少？",
                     listOf("7 1/4\"", "7 3/4\"", "8 1/4\"", "6 3/4\""), 1,
-                    "IRC R311.7.5.1 规定住宅踢面最大 7-3/4\" (196 mm)，踏步最小深度 10\"。"
+                    "IRC R311.7.5.1 规定住宅踢面最大 7-3/4\" (196 mm)，R311.7.5.2 规定踏步最小深度 10\"。"
                 ),
                 ShopQuizQuestion(
                     "roofing", cats["roofing"]!!,
@@ -345,7 +345,7 @@ object TranslatedQuizBank {
                     "stairs", cats["stairs"]!!,
                     "Sa IRC residential stair code, ano ang PINAKAMATAAS na pinapayagang riser height?",
                     listOf("7 1/4\"", "7 3/4\"", "8 1/4\"", "6 3/4\""), 1,
-                    "Nililimitahan ng IRC R311.7.5.1 ang riser sa 7-3/4\" max at tread depth na 10\" min."
+                    "Nililimitahan ng IRC R311.7.5.1 ang riser sa 7-3/4\" max at ng R311.7.5.2 ang tread depth sa 10\" min."
                 ),
                 ShopQuizQuestion(
                     "roofing", cats["roofing"]!!,
@@ -395,7 +395,7 @@ object TranslatedQuizBank {
                     "stairs", cats["stairs"]!!,
                     "Jaka jest MAKSYMALNA dopuszczalna wysokość stopnia wg normy mieszkaniowej IRC?",
                     listOf("7 1/4\"", "7 3/4\"", "8 1/4\"", "6 3/4\""), 1,
-                    "IRC R311.7.5.1 ogranicza wysokość podstopnicy do 7-3/4\" (196 mm) przy min. 10\" głębokości."
+                    "IRC R311.7.5.1 ogranicza wysokość podstopnicy do 7-3/4\" (196 mm), a R311.7.5.2 wymaga min. 10\" głębokości."
                 ),
                 ShopQuizQuestion(
                     "roofing", cats["roofing"]!!,
@@ -445,7 +445,7 @@ object TranslatedQuizBank {
                     "stairs", cats["stairs"]!!,
                     "Secondo la norma IRC residenziale, qual è l'alzata MASSIMA consentita?",
                     listOf("7 1/4\"", "7 3/4\"", "8 1/4\"", "6 3/4\""), 1,
-                    "IRC R311.7.5.1 fissa il limite massimo di alzata a 7-3/4\" (196 mm) e pedata minima 10\"."
+                    "IRC R311.7.5.1 fissa il limite massimo di alzata a 7-3/4\" (196 mm) e R311.7.5.2 la pedata minima a 10\"."
                 ),
                 ShopQuizQuestion(
                     "roofing", cats["roofing"]!!,
@@ -495,7 +495,7 @@ object TranslatedQuizBank {
                     "stairs", cats["stairs"]!!,
                     "IRC 住宅階段基準で認められる最大の蹴上高さはいくらですか？",
                     listOf("7 1/4\"", "7 3/4\"", "8 1/4\"", "6 3/4\""), 1,
-                    "IRC R311.7.5.1 は蹴上最大 7-3/4\" (196 mm)、踏面最小 10\" を規定しています。"
+                    "IRC R311.7.5.1 は蹴上最大 7-3/4\" (196 mm)、R311.7.5.2 は踏面最小 10\" を規定しています。"
                 ),
                 ShopQuizQuestion(
                     "roofing", cats["roofing"]!!,
@@ -545,7 +545,7 @@ object TranslatedQuizBank {
                     "stairs", cats["stairs"]!!,
                     "Under IRC residential stair code, what is the MAXIMUM allowed riser height?",
                     listOf("7 1/4\"", "7 3/4\"", "8 1/4\"", "6 3/4\""), 1,
-                    "IRC R311.7.5.1 limits residential risers to 7-3/4\" (196 mm) max, and minimum tread depth to 10\". Total rise divided by ~7.5\" gives your clean riser count."
+                    "IRC R311.7.5.1 limits residential risers to 7-3/4\" (196 mm) max, and R311.7.5.2 sets minimum tread depth at 10\". Total rise divided by ~7.5\" gives your clean riser count."
                 ),
                 ShopQuizQuestion(
                     "roofing", cats["roofing"]!!,

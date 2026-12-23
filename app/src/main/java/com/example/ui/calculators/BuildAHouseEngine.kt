@@ -58,6 +58,16 @@ internal data class PhaseReport(
         get() = estimatedMaterialCost + estimatedLaborAndSubCost
 }
 
+internal val BUILD_HOUSE_EXCLUDED_SCOPE = listOf(
+    "Stairs & landings",
+    "Structural headers, beams & engineered lumber",
+    "Excavation, heavy earthwork & site prep",
+    "Septic system & well",
+    "Kitchen & laundry appliances",
+    "Permits, surveys, engineering & impact fees",
+    "Tree work & lot clearing"
+)
+
 internal data class BuildHouseCalculated(
     val valid: Boolean,
     val styleLabel: String,
@@ -78,6 +88,13 @@ internal data class BuildHouseCalculated(
     val lotL: Double,
     val lotW: Double,
     val setF: Double,
+    val lotValidationError: String?,
+    val tierLabel: String,
+    val tierRatePerSqFt: Double,
+    val tierBenchmarkTotal: Double,
+    val heatBtuRaw: Double,
+    val hvacExceedsResidentialClass: Boolean,
+    val excludedScope: List<String>,
     val phases: List<PhaseReport>
 )
 
@@ -94,18 +111,38 @@ internal fun calculateBuildHousePlan(
     val roofStyle = if (st.roofIdx == 0) "gable" else "hip"
     val win = max(2, TapeMeasureParser.parseOrZero(st.winCount, false).toInt())
     val door = max(1, TapeMeasureParser.parseOrZero(st.doorCount, false).toInt())
-    val lotL = max(l + 24.0, TapeMeasureParser.parseOrZero(st.lotLengthFt, true))
-    val lotW = max(w + 38.0, TapeMeasureParser.parseOrZero(st.lotWidthFt, true))
-    val setF = max(10.0, TapeMeasureParser.parseOrZero(st.frontSetbackFt, true))
+    val rawLotL = TapeMeasureParser.parseOrZero(st.lotLengthFt, true)
+    val rawLotW = TapeMeasureParser.parseOrZero(st.lotWidthFt, true)
+    val rawSetF = TapeMeasureParser.parseOrZero(st.frontSetbackFt, true)
+    val garW = if (st.hasGarage) 22.0 else 0.0
+    val minLotL = l + garW + 20.0
+    val minLotW = w + rawSetF + 25.0
+    val lotValidationError = when {
+        rawSetF < 0.0 -> "Front setback cannot be negative (entered ${formatNumber(rawSetF, 0)} ft)."
+        rawLotL < minLotL || rawLotW < minLotW -> buildString {
+            append("Lot too small for this footprint + setbacks: entered ${formatNumber(rawLotL, 0)}×${formatNumber(rawLotW, 0)} ft. ")
+            append("Need at least ${formatNumber(minLotL, 0)} ft long (house ${l.toInt()} ft")
+            if (garW > 0.0) append(" + 22 ft garage")
+            append(" + 10 ft side setbacks × 2) × ${formatNumber(minLotW, 0)} ft deep (house ${w.toInt()} ft + ${formatNumber(rawSetF, 0)} ft front + 25 ft rear setback).")
+        }
+        else -> null
+    }
+    val lotL = rawLotL
+    val lotW = rawLotW
+    val setF = rawSetF
     val driveW = max(9.0, TapeMeasureParser.parseOrZero(st.driveWidthFt, true))
+    val finishLabels = listOf("Builder Basic", "Mid-Range", "Custom High")
     val finishRates = listOf(155.0, 205.0, 275.0)
-    val baseRate = finishRates[st.finishLevelIdx.coerceIn(0, finishRates.lastIndex)]
+    val tierIdx = st.finishLevelIdx.coerceIn(0, finishRates.lastIndex)
+    val tierLabel = finishLabels[tierIdx]
+    val baseRate = finishRates[tierIdx]
     val rateScale = baseRate / 205.0
 
     val valid = TapeMeasureParser.parseOrZero(st.lengthFt, true) > 0 && TapeMeasureParser.parseOrZero(st.widthFt, true) > 0
     val wallH = stories * ceilH
     val perim = 2.0 * (l + w)
     val livingSqFt = l * w * stories
+    val tierBenchmarkTotal = livingSqFt * baseRate
     val sf = sqrt(1.0 + (pitch / 12.0) * (pitch / 12.0))
     val rise = (w / 2.0) * (pitch / 12.0)
     val gableArea = if (roofStyle == "gable") w * rise else 0.0
@@ -118,7 +155,13 @@ internal fun calculateBuildHousePlan(
     val p1Rows = buildList {
         add("House footprint" to "${l.toInt()}×${w.toInt()} ft ($stories-story, ${formatNumber(livingSqFt, 0)} sq ft)")
         add("Rooms & features" to "${st.bedrooms} Bed / ${st.bathrooms} Bath${if (st.hasGarage) " + 22×22 Garage" else ""}${if (st.hasIsland) " + Island" else ""}")
-        add("Lot & setbacks" to "${lotL.toInt()}×${lotW.toInt()} ft lot (front ${setF.toInt()} ft · sides 10 ft · rear 25 ft)")
+        add(
+            "Lot & setbacks" to if (lotValidationError == null) {
+                "${formatNumber(lotL, 0)}×${formatNumber(lotW, 0)} ft lot (front ${formatNumber(setF, 0)} ft · sides 10 ft · rear 25 ft)"
+            } else {
+                "INVALID — need ≥ ${formatNumber(minLotL, 0)}×${formatNumber(minLotW, 0)} ft"
+            }
+        )
         add("Batter boards & string" to "${ceilDiv(perim + 32.0, 12.0)} stakes + 2×4 batter boards + mason line")
         add("Permit checklist progress" to "${st.permitChecksDone.size} / 5 pre-dig & permit items cleared (NO tree work)")
     }
@@ -184,7 +227,7 @@ internal fun calculateBuildHousePlan(
         title = "Phase 3 Framing — ${l.toInt()}×${w.toInt()} ${preset.label}",
         sourceTool = "Build-a-House Mode",
         material = "$stories story · ${ceilH.toInt()} ft walls · $roofStyle roof ($pitch/12)",
-        instructions = "16\" o.c. layout. Crown studs & rafters up. Overlap double top plates >= 48\" at corners.",
+        instructions = "16\" o.c. layout. Crown studs & rafters up. Overlap double top plates >= 24\" min per IRC R602.3.2 (48\" best practice).",
         cuts = listOfNotNull(
             CutItem(nowTs + 1, "Wall Studs (less 3 plates)", "${formatNumber(ceilH - 0.375, 2)} ft", totalStuds, "90° Square", "16\" OC + jack/king pairs"),
             if (floorsUp > 0) CutItem(nowTs + 2, "2nd Floor Joists", "${w.toInt()} ft", upperJoists, "90° Square", "16\" OC") else null,
@@ -236,16 +279,23 @@ internal fun calculateBuildHousePlan(
 
     val zoneHeatingFactor = listOf(50.0, 42.0, 32.0, 25.0)[st.climateZoneIdx.coerceIn(0, 3)]
     val zoneCoolingSqPerTon = listOf(700.0, 625.0, 600.0, 525.0)[st.climateZoneIdx.coerceIn(0, 3)]
-    val tightAdj = (ceilH / 8.0) * 0.65
+    // Neutral ×1.0 average envelope factor (run Manual J for code-specific tight/leaky adjustments)
+    val tightAdj = ceilH / 8.0
     val heatBtu = livingSqFt * zoneHeatingFactor * tightAdj
     val acTons = max(1.5, ((livingSqFt / zoneCoolingSqPerTon) * tightAdj * 2.0).roundToInt() / 2.0)
-    val furnBtu = listOf(40000, 60000, 80000, 100000, 120000).firstOrNull { it >= heatBtu } ?: 120000
+    val furnBtuClass = listOf(40000, 60000, 80000, 100000, 120000).firstOrNull { it >= heatBtu }
+    val hvacExceedsResidentialClass = furnBtuClass == null
+    val hvacDisplayText = if (furnBtuClass != null) {
+        "≈${formatInt(heatBtu.roundToInt())} BTU/hr load → ${formatInt(furnBtuClass)} BTU class · $acTons-Ton AC (${formatInt((acTons * 400).roundToInt())} CFM) · ${st.bedrooms + 4} drops"
+    } else {
+        "≈${formatInt(heatBtu.roundToInt())} BTU/hr load (EXCEEDS 120k residential class — dual/commercial Manual J needed) · $acTons-Ton AC"
+    }
     val p5Rows = buildList {
-        add("Electrical Service & Branch Wire" to "$panelAmps-Amp Panel (~$ampsDemand A demand) · $branchCircuits circuits · $romexCoils coils (250 ft) NM-B")
+        add("Electrical Service & Branch Wire" to "$panelAmps-Amp Panel (~$ampsDemand A simplified est.) · $branchCircuits circuits · $romexCoils coils (250 ft) NM-B")
         add("Electrical Boxes & Rough Hardware" to "${branchCircuits * 4} outlet/switch boxes + GFCI/AFCI rough-in + nail plates")
         add("Plumbing DWV & Supply Sizing" to "$dfu DFU -> $mainDrain main drain · ${formatNumber(wsfu, 1)} WSFU -> $waterService PEX service")
         add("Plumbing Fixtures & Venting" to "$toilets toilets, $tubs tubs/showers, $lavs lavs, $kitSinks kit/prep sinks, DW & washer")
-        add("HVAC Sizing & Ductwork" to "${formatInt(furnBtu)} BTU furnace/heat · $acTons-Ton AC (${formatInt((acTons * 400).roundToInt())} CFM) · ${st.bedrooms + 4} drops")
+        add("HVAC Sizing (avg ×1.0 envelope)" to hvacDisplayText)
     }
     val p5Mat = 2200.0 + branchCircuits * pb.circuit * 0.55 + romexCoils * 145.0 + st.bathrooms * 1150.0 + acTons * 1950.0
     val p5Labor = (livingSqFt * 17.5 + st.bathrooms * 2900.0) * rateScale
@@ -260,7 +310,7 @@ internal fun calculateBuildHousePlan(
     val paintWallsSq = (perim * wallH + partLF * ceilH * 2.0) * 2.0
     val paintGal = ceilDiv(paintWallsSq, 350.0) + ceilDiv(livingSqFt, 400.0)
     val interiorDoors = st.bedrooms + st.bathrooms + 2
-    val trimLF = ceil((perim + partLF * 2.0 + interiorDoors * 17.0 + win * 14.0) * 1.10).toInt()
+    val trimLF = ceil((perim * stories + partLF * 2.0 + interiorDoors * 17.0 + win * 14.0) * 1.10).toInt()
     val cabLF = max(14, (l * 0.42).roundToInt()) + (if (st.hasIsland) 7 else 0)
     val p6Rows = buildList {
         add("Insulation (Walls + Attic R-38)" to "$battRolls batt rolls (15\"×32') · $atticBags cellulose bags")
@@ -367,7 +417,7 @@ internal fun calculateBuildHousePlan(
             estimatedMaterialCost = p3Mat,
             estimatedLaborAndSubCost = p3Labor,
             crewCutSheet = framingCutSheet,
-            inspectionNote = "Check sill seal, 48\" double-top plate overlaps, king/jack studs at openings, and hurricane ties at every rafter."
+            inspectionNote = "Check sill seal, >=24\" double-top plate overlaps (IRC R602.3.2; 48\" best practice), king/jack studs at openings, and hurricane ties at every rafter."
         ),
         PhaseReport(
             phase = BuildHousePhase.ROOF_EXTERIOR,
@@ -394,11 +444,11 @@ internal fun calculateBuildHousePlan(
             basketLines = listOf(
                 "Main Electrical Panel (${panelAmps}A)" to "1 panel + $branchCircuits circuits · $romexCoils coils Romex",
                 "Plumbing DWV ($mainDrain) & Supply ($waterService)" to "$dfu DFU rough-in + manifolds",
-                "HVAC Rough-In (${acTons}-Ton / ${formatInt(furnBtu)} BTU)" to "1 air handler + trunk & drops"
+                "HVAC Rough-In (${acTons}-Ton / ${formatInt(heatBtu.roundToInt())} BTU load)" to if (hvacExceedsResidentialClass) "Exceeds 120k residential class — dual/commercial Manual J" else "1 air handler + trunk & drops"
             ),
             estimatedMaterialCost = p5Mat,
             estimatedLaborAndSubCost = p5Labor,
-            inspectionNote = "Add steel nail plates on wires/pipes within 1¼\" of stud face, verify DWV 1/4\" per ft slope & duct bathroom fans outside."
+            inspectionNote = "Add steel nail plates on wires/pipes within 1¼\" of nearest wood edge (NEC 300.4(A)(1)), verify DWV 1/4\" per ft slope & duct bathroom fans outside."
         ),
         PhaseReport(
             phase = BuildHousePhase.INTERIOR_FINISHES,
@@ -455,6 +505,13 @@ internal fun calculateBuildHousePlan(
         lotL = lotL,
         lotW = lotW,
         setF = setF,
+        lotValidationError = lotValidationError,
+        tierLabel = tierLabel,
+        tierRatePerSqFt = baseRate,
+        tierBenchmarkTotal = tierBenchmarkTotal,
+        heatBtuRaw = heatBtu,
+        hvacExceedsResidentialClass = hvacExceedsResidentialClass,
+        excludedScope = BUILD_HOUSE_EXCLUDED_SCOPE,
         phases = phaseReports
     )
 }
@@ -492,9 +549,11 @@ internal data class BuildCanvasCtx(
 )
 
 private fun drawBuildPhaseSitePermits(c: Canvas, d: BuildCanvasCtx) {
-    val s = min(650f / d.lotL.toFloat(), 290f / d.lotW.toFloat())
-    val w = d.lotL.toFloat() * s
-    val h = d.lotW.toFloat() * s
+    val safeLotL = max(1f, d.lotL.toFloat())
+    val safeLotW = max(1f, d.lotW.toFloat())
+    val s = min(650f / safeLotL, 290f / safeLotW)
+    val w = safeLotL * s
+    val h = safeLotW * s
     val x = (760f - w) / 2f
     val y = 30f
     c.drawRect(x, y, x + w, y + h, strokePaint(BpPaintColors.muted, 2.5f))
@@ -736,9 +795,11 @@ private fun drawBuildPhaseInteriorFinishes(c: Canvas, d: BuildCanvasCtx) {
 
 // STRICTLY NO TREE WORK: shows finish grade slope arrows away from house, driveway, mulch beds, walkway & sod only.
 private fun drawBuildPhaseFinalGrading(c: Canvas, d: BuildCanvasCtx) {
-    val s = min(660f / d.lotL.toFloat(), 310f / d.lotW.toFloat())
-    val w = d.lotL.toFloat() * s
-    val h = d.lotW.toFloat() * s
+    val safeLotL = max(1f, d.lotL.toFloat())
+    val safeLotW = max(1f, d.lotW.toFloat())
+    val s = min(660f / safeLotL, 310f / safeLotW)
+    val w = safeLotL * s
+    val h = safeLotW * s
     val x = (760f - w) / 2f
     val y = 28f
     c.drawRect(x, y, x + w, y + h, fillPaint(BpPaintColors.greenLawn))

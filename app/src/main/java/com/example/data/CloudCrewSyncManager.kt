@@ -28,6 +28,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
@@ -232,6 +233,48 @@ class CloudCrewSyncManager(private val db: FirebaseFirestore) {
         }
     }
 
+    suspend fun deleteAccountAndCloudData(context: Context): Result<Unit> {
+        val user = auth.currentUser
+            ?: return Result.failure(IllegalStateException("Sign in with Google first to delete your cloud account and synced data."))
+        val uid = user.uid
+        var activePath = "users/$uid/projects"
+        return try {
+            val userDoc = db.collection("users").document(uid)
+            // Delete synced collections in safe batches while still authenticated.
+            for (subcollection in listOf("projects", "cutSheets")) {
+                activePath = "users/$uid/$subcollection"
+                val snap = userDoc.collection(subcollection).get().await()
+                if (snap.documents.isNotEmpty()) {
+                    for (chunk in snap.documents.chunked(400)) {
+                        val batch = db.batch()
+                        chunk.forEach { batch.delete(it.reference) }
+                        batch.commit().await()
+                    }
+                }
+            }
+            activePath = "auth/users/$uid"
+            user.delete().await()
+            withContext(NonCancellable) {
+                val credentialManager = CredentialManager.create(context.applicationContext)
+                try {
+                    credentialManager.clearCredentialState(ClearCredentialStateRequest())
+                } catch (e: Exception) {
+                    Log.w("Auth", "Failed to clear credential state after deletion: ${e.message}")
+                }
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: FirebaseAuthRecentLoginRequiredException) {
+            Result.failure(
+                IllegalStateException("For security, please sign out, sign back in with Google, and then tap Delete Account & Cloud Data again.")
+            )
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, activePath)
+            Result.failure(e)
+        }
+    }
+
     fun observeCloudProjects(uid: String): Flow<List<SavedProject>> = flow {
         require(uid.isNotBlank()) { "Authenticated UID required." }
         val path = "users/$uid/projects"
@@ -314,7 +357,10 @@ class CloudCrewSyncManager(private val db: FirebaseFirestore) {
                         "text" to item.text.take(600),
                         "costText" to item.costText.take(24),
                         "checked" to item.checked,
-                        "deliveryStatus" to item.deliveryStatus.take(20)
+                        "deliveryStatus" to item.deliveryStatus.take(20),
+                        "vendor" to item.vendor.take(80),
+                        "etaLabel" to item.etaLabel.take(60),
+                        "deliveryNote" to item.deliveryNote.take(200)
                     )
                 }
                 val expenseMaps = proj.expenses.take(150).map { exp ->
@@ -504,7 +550,10 @@ class CloudCrewSyncManager(private val db: FirebaseFirestore) {
                 text = m["text"] as? String ?: "",
                 costText = m["costText"] as? String ?: "",
                 checked = m["checked"] as? Boolean ?: false,
-                deliveryStatus = (m["deliveryStatus"] as? String)?.ifBlank { "needed" } ?: "needed"
+                deliveryStatus = (m["deliveryStatus"] as? String)?.ifBlank { "needed" } ?: "needed",
+                vendor = m["vendor"] as? String ?: "",
+                etaLabel = m["etaLabel"] as? String ?: "",
+                deliveryNote = m["deliveryNote"] as? String ?: ""
             )
         }
 

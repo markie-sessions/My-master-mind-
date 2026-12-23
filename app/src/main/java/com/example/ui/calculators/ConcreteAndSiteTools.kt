@@ -285,14 +285,17 @@ fun RebarGridTool(
     val bw = sizeWeights[sizeIdx]
 
     val ans = if (l > 0 && w > 0) {
-        val c1 = floorDiv(w, sp / 12.0) + 1
-        val c2 = floorDiv(l, sp / 12.0) + 1
-        val lf = c1 * l + c2 * w
+        val clearL = max(0.0, l - 0.5) // 3 in. clearance each side = 0.5 ft total
+        val clearW = max(0.0, w - 0.5)
+        val c1 = if (clearW > 0.0) floorDiv(clearW, sp / 12.0) + 1 else 0
+        val c2 = if (clearL > 0.0) floorDiv(clearL, sp / 12.0) + 1 else 0
+        val lf = c1 * clearL + c2 * clearW
         val sticks = ceilDiv(lf * 1.05, 20.0)
         val lbs = (lf * bw).roundToInt()
         styledAnswer {
             text("Bars: ").alt("${c1 + c2}").text(" total ($c1 one way, $c2 the other) at ${sp.toInt()} in o.c.")
-            newline().text("• Total bar: ").alt("${formatNumber(lf, 0)} lin ft").text(" ≈ ").alt("$sticks sticks").text(" at 20 ft (laps figured)")
+            newline().text("• Clear grid: ${formatNumber(clearL, 1)}×${formatNumber(clearW, 1)} ft (3 in. clear each edge)")
+            newline().text("• Total bar: ").alt("${formatNumber(lf, 0)} lin ft").text(" ≈ ").alt("$sticks sticks").text(" at 20 ft (5% lap/cut allowance)")
             newline().text("• Weight: about ").alt("$lbs lb").text(" — matters for the truck, not just the count")
         }
     } else styledAnswer { text("Enter the slab size.") }
@@ -303,7 +306,7 @@ fun RebarGridTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
-        noteText = "Sticks figured at 20 ft with 5% for laps and cuts. Chairs/dobies to hold the grid at height are on you — figure a bag per 100 sq ft.",
+        noteText = "Computed on clear slab dimensions (minus 3 in. each edge). Sticks figured at 20 ft with 5% for laps and cuts — verify Class B lap tables for structural slabs. Chairs/dobies are separate.",
         onAddToBasket = onAddToBasket
     ) {
         InputRow {
@@ -323,21 +326,22 @@ fun RebarGridTool(
                     val y = 30f
                     drawRect(MastermindColors.Accent, Offset(x, y), Size(rw, rh), style = Stroke(3f))
                     val barClr = MastermindColors.BlueprintBlue.copy(alpha = 0.55f)
+                    val inset = min(min(rw, rh) * 0.25f, 0.25f * s) // 3 in. clear edge inset
                     val step = (sp.toFloat() / 12f) * s
-                    if (step > 2f) {
-                        var px = x + step
-                        while (px < x + rw - 2f) {
-                            drawLine(barClr, Offset(px, y), Offset(px, y + rh), 1.5f)
+                    if (step > 2f && rw > inset * 2f && rh > inset * 2f) {
+                        var px = x + inset
+                        while (px <= x + rw - inset + 0.5f) {
+                            drawLine(barClr, Offset(px, y + inset), Offset(px, y + rh - inset), 1.5f)
                             px += step
                         }
-                        var py = y + step
-                        while (py < y + rh - 2f) {
-                            drawLine(barClr, Offset(x, py), Offset(x + rw, py), 1.5f)
+                        var py = y + inset
+                        while (py <= y + rh - inset + 0.5f) {
+                            drawLine(barClr, Offset(x + inset, py), Offset(x + rw - inset, py), 1.5f)
                             py += step
                         }
                     }
                     val p = makeTextPaint(android.graphics.Color.parseColor("#F2F0EB"), 17f, true)
-                    drawContext.canvas.nativeCanvas.drawText("grid at ${sp.toInt()} in both ways · keep 3 in clear of the edges", 380f, y + rh + 28f, p)
+                    drawContext.canvas.nativeCanvas.drawText("grid at ${sp.toInt()} in both ways · 3 in clear of all edges", 380f, y + rh + 28f, p)
                 }
             }
         }
@@ -363,28 +367,45 @@ fun FenceRunTool(
 
     val l = TapeMeasureParser.parseOrZero(lTxt, true)
     val s = TapeMeasureParser.parseOrZero(sTxt, true)
-    val gap = TapeMeasureParser.parseOrZero(gapTxt, false)
+    val gap = max(0.0, TapeMeasureParser.parseOrZero(gapTxt, false))
     val isPanel = styleIdx == 0
 
     val ans = if (l > 0 && s > 0) {
+        val postWidthIn = 3.5 // actual 4×4 post width
         val sections = ceilDiv(l, s)
+        val fullSections = floorDiv(l, s)
+        val lastLenFt = (l - fullSections * s).coerceAtLeast(0.0)
+        val hasShortLast = lastLenFt > 0.01
         val posts = sections + 1
-        val rails = sections * 2
+        val rails = if (isPanel) 0 else sections * 2
         val bagsPerPost = when (depthIdx) {
             2 -> 5
             1 -> 4
             else -> 2
         }
         val bags = posts * bagsPerPost
-        val perSec = floorDiv(s * 12.0, 5.5 + gap)
+        val pitchIn = 5.5 + gap
+        val fullClearIn = max(0.0, s * 12.0 - postWidthIn)
+        val lastClearIn = max(0.0, lastLenFt * 12.0 - postWidthIn)
+        val perFullSec = if (fullClearIn > 0.0) max(1, kotlin.math.ceil((fullClearIn - gap) / pitchIn).toInt()) else 0
+        val perLastSec = if (hasShortLast && lastClearIn > 0.0) max(1, kotlin.math.ceil((lastClearIn - gap) / pitchIn).toInt()) else 0
+        val totalPickets = fullSections * perFullSec + perLastSec
         styledAnswer {
             text("For a $lTxt ft run in $sTxt ft sections: ").accent("$posts posts").text(" · ")
             if (isPanel) {
                 alt("$sections panels")
+                if (hasShortLast) text(" ($fullSections full + 1 trimmed to ${formatNumber(lastLenFt, 1)} ft)")
+                text(" · ").alt("0 loose rails").text(" (rails included in panels)")
             } else {
-                alt("${perSec * sections} pickets").text(" ($perSec per section)")
+                alt("$totalPickets pickets")
+                if (hasShortLast) {
+                    text(" ($fullSections×$perFullSec + $perLastSec on ${formatNumber(lastLenFt, 1)} ft end section)")
+                } else {
+                    text(" ($perFullSec per section)")
+                }
+                text(" · ").alt("$rails rails").text(" (2 per section)")
             }
-            text(" · ").alt("$rails rails").text(" (2 per section) · ").alt("$bags 50-lb bags")
+            text(" · ").alt("$bags 50-lb bags")
                 .text(" of post concrete — that's ").bold("${formatInt(bags * 50)} lbs").text(" of bags to haul.")
         }
     } else styledAnswer { text("Enter the run length.") }
@@ -395,7 +416,7 @@ fun FenceRunTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
-        noteText = "Posts = one per section + 1 to close the run. Post concrete: 2×50-lb bags (24 in), 4 bags (36 in frost), or 5 bags (42 in Michigan statewide frost, MRC R403.1.4).",
+        noteText = "Posts = sections + 1. Pre-built panels include their own rails (0 extra rails). Pickets deduct 3.5 in. actual 4×4 post width and size the last short section separately. Concrete: 2 bags (24 in), 4 bags (36 in frost), or 5 bags (42 in MI frost, MRC R403.1.4).",
         onAddToBasket = onAddToBasket
     ) {
         InputRow {
@@ -404,7 +425,9 @@ fun FenceRunTool(
             Box(Modifier.weight(1.3f)) { SelectField("Style", styleOpts, styleIdx, { styleIdx = it }) }
         }
         InputRow {
-            Box(Modifier.weight(1f)) { TapeMeasureField("Gap between pickets (in)", gapTxt, { gapTxt = it }) }
+            if (!isPanel) {
+                Box(Modifier.weight(1f)) { TapeMeasureField("Gap between pickets (in)", gapTxt, { gapTxt = it }) }
+            }
             Box(Modifier.weight(1.3f)) { SelectField("Post hole depth", depthOpts, depthIdx, { depthIdx = it }) }
         }
         BlueprintCanvasBox(760f / 260f) {
@@ -419,12 +442,15 @@ fun FenceRunTool(
                     val n = min(sections, 14)
                     val sw = (x1 - x0) / n
                     drawLine(MastermindColors.Muted, Offset(20f, base), Offset(740f, base), 2f)
-                    for (i in 0..n) {
-                        drawRect(MastermindColors.TimberBrown, Offset(x0 + i * sw - 4f, top), Size(8f, base - top))
-                    }
-                    drawLine(MastermindColors.Accent, Offset(x0, top + 34f), Offset(x1, top + 34f), 3f)
-                    drawLine(MastermindColors.Accent, Offset(x0, top + 92f), Offset(x1, top + 92f), 3f)
-                    if (!isPanel) {
+                    if (isPanel) {
+                        val panelClr = MastermindColors.Accent.copy(alpha = 0.22f)
+                        for (i in 0 until n) {
+                            drawRect(panelClr, Offset(x0 + i * sw + 4f, top + 8f), Size(sw - 8f, base - top - 16f))
+                            drawRect(MastermindColors.Accent, Offset(x0 + i * sw + 4f, top + 8f), Size(sw - 8f, base - top - 16f), style = Stroke(2f))
+                        }
+                    } else {
+                        drawLine(MastermindColors.Accent, Offset(x0, top + 34f), Offset(x1, top + 34f), 3f)
+                        drawLine(MastermindColors.Accent, Offset(x0, top + 92f), Offset(x1, top + 92f), 3f)
                         val picketClr = MastermindColors.Accent.copy(alpha = 0.35f)
                         for (i in 0 until n) {
                             var px = x0 + i * sw + 5f
@@ -434,9 +460,12 @@ fun FenceRunTool(
                             }
                         }
                     }
+                    for (i in 0..n) {
+                        drawRect(MastermindColors.TimberBrown, Offset(x0 + i * sw - 4f, top), Size(8f, base - top))
+                    }
                     val p = makeTextPaint(android.graphics.Color.parseColor("#F2F0EB"), 17f, true)
                     val extra = if (sections > n) " (drawing condensed)" else ""
-                    drawContext.canvas.nativeCanvas.drawText("$lTxt ft run · $sections sections$extra", 380f, 238f, p)
+                    drawContext.canvas.nativeCanvas.drawText("$lTxt ft run · $sections sections$extra (schematic)", 380f, 238f, p)
                 }
             }
         }

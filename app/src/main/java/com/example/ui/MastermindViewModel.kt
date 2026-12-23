@@ -19,6 +19,7 @@ import com.example.data.SnapScanUiState
 import com.example.model.AcademyProgress
 import com.example.model.BasketItem
 import com.example.model.BuildHousePlanState
+import com.example.model.ChangeOrderRecord
 import com.example.model.ChecklistItemState
 import com.example.model.CompanyProfile
 import com.example.model.CrewCutSheet
@@ -28,11 +29,13 @@ import com.example.model.CutItem
 import com.example.model.JobExpense
 import com.example.model.JobPhotoEntry
 import com.example.model.JobTimerEntry
+import com.example.model.JobsiteChecklists
 import com.example.model.Localization
 import com.example.model.MaterialEstimator
 import com.example.model.PriceBook
 import com.example.model.ProOfferPlan
 import com.example.model.ProgressInvoice
+import com.example.model.PunchSignOffRecord
 import com.example.model.SafetySignOff
 import com.example.model.SavedProject
 import com.example.model.ToolCutBuilder
@@ -410,7 +413,11 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
             proPlans = ui.proPlans,
             billingReady = ui.billingReady,
             billingStatusMessage = ui.billingStatusMessage,
-            checklistItems = rp.checklistItems,
+            checklistItems = rp.savedProjects
+                .firstOrNull { it.id == rp.activeProjectId }
+                ?.checklistItems
+                ?.takeIf { it.isNotEmpty() }
+                ?: rp.checklistItems.ifEmpty { JobsiteChecklists.defaultItems() },
             snapScannerOpen = snap.snapScannerOpen,
             snapScanState = snap.snapScanState,
             snapAutoCheckHighConfidence = snap.snapAutoCheckHighConfidence,
@@ -728,6 +735,20 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    fun updateBasketItemDeliveryDetails(id: Long, vendor: String, etaLabel: String, note: String) {
+        updateActiveProjectItems { items ->
+            items.map { item ->
+                if (item.id == id) {
+                    item.copy(
+                        vendor = vendor.trim(),
+                        etaLabel = etaLabel.trim(),
+                        deliveryNote = note.trim()
+                    )
+                } else item
+            }
+        }
+    }
+
     fun resetBasketCartChecks() {
         updateActiveProjectItems { items ->
             items.map { it.copy(checked = false, deliveryStatus = "needed") }
@@ -762,12 +783,9 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
         _inviteQrOpen.value = false
     }
 
-    fun recordQuizAnswer(isCorrect: Boolean) {
+    fun recordQuizAnswer(questionIndex: Int, isCorrect: Boolean) {
         val cur = uiState.value.academyProgress
-        val next = cur.copy(
-            quizTotal = cur.quizTotal + 1,
-            quizCorrect = cur.quizCorrect + if (isCorrect) 1 else 0
-        )
+        val next = cur.recordQuizAttempt(questionIndex, isCorrect)
         viewModelScope.launch {
             repo.saveAcademyProgress(next)
         }
@@ -782,9 +800,75 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun resetAcademyProgress() {
+    fun markCodeDrillSolved(drillIdx: Int) {
+        val cur = uiState.value.academyProgress
+        if (drillIdx in cur.solvedDrills) return
+        val next = cur.copy(solvedDrills = (cur.solvedDrills + drillIdx).distinct().sorted())
         viewModelScope.launch {
-            repo.saveAcademyProgress(AcademyProgress())
+            repo.saveAcademyProgress(next)
+        }
+    }
+
+    fun updateAcademyStudentName(name: String) {
+        val cur = uiState.value.academyProgress
+        if (cur.studentName == name) return
+        viewModelScope.launch {
+            repo.saveAcademyProgress(cur.copy(studentName = name))
+        }
+    }
+
+    fun updateAcademyCourseInfo(courseName: String, instructorName: String) {
+        val cur = uiState.value.academyProgress
+        if (cur.courseName == courseName && cur.instructorName == instructorName) return
+        viewModelScope.launch {
+            repo.saveAcademyProgress(cur.copy(courseName = courseName, instructorName = instructorName))
+        }
+    }
+
+    fun addAcademyRosterRow(row: String) {
+        val cur = uiState.value.academyProgress
+        viewModelScope.launch {
+            repo.saveAcademyProgress(cur.copy(rosterRows = cur.rosterRows + row))
+        }
+    }
+
+    fun removeAcademyRosterRow(index: Int) {
+        val cur = uiState.value.academyProgress
+        if (index !in cur.rosterRows.indices) return
+        viewModelScope.launch {
+            repo.saveAcademyProgress(cur.copy(rosterRows = cur.rosterRows.filterIndexed { i, _ -> i != index }))
+        }
+    }
+
+    fun updateAcademyCustomLab(title: String, scenario: String, problemsEncoded: String) {
+        val cur = uiState.value.academyProgress
+        if (cur.customLabTitle == title &&
+            cur.customLabScenario == scenario &&
+            cur.customLabProblemsEncoded == problemsEncoded
+        ) return
+        viewModelScope.launch {
+            repo.saveAcademyProgress(
+                cur.copy(
+                    customLabTitle = title,
+                    customLabScenario = scenario,
+                    customLabProblemsEncoded = problemsEncoded
+                )
+            )
+        }
+    }
+
+    fun resetAcademyProgress() {
+        val cur = uiState.value.academyProgress
+        val cleared = cur.copy(
+            quizCorrect = 0,
+            quizTotal = 0,
+            uniqueQuizCorrect = emptyList(),
+            firstAttemptResults = emptyMap(),
+            solvedChallenges = emptyList(),
+            solvedDrills = emptyList()
+        )
+        viewModelScope.launch {
+            repo.saveAcademyProgress(cleared)
         }
     }
 
@@ -882,7 +966,8 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             _receiptScanState.value = ReceiptScanUiState.Scanning
             try {
-                val parsed = jobsiteAi.analyzeReceiptPhoto(bitmap)
+                val call = jobsiteAi.analyzeReceiptPhoto(bitmap)
+                val parsed = call.data
                 var createdId: Long? = null
                 if (parsed.amount > 0.0) {
                     val current = uiState.value
@@ -891,6 +976,7 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
                         it.isNotBlank() && !it.equals("Unknown", ignoreCase = true)
                     } ?: SimpleDateFormat("MMM d", Locale.US).format(Date())
                     val newId = System.currentTimeMillis() + (0..999).random()
+                    val modelSuffix = if (call.usedFallback) " · via ${call.modelUsed} fallback" else " · via ${call.modelUsed}"
                     val labelVendor = buildString {
                         append(parsed.vendor)
                         if (parsed.note.isNotBlank()) {
@@ -902,7 +988,7 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
                         vendor = labelVendor,
                         category = parsed.category,
                         amount = parsed.amount,
-                        dateLabel = dateStr
+                        dateLabel = dateStr + modelSuffix
                     )
                     val updated = current.savedProjects.map { proj ->
                         if (proj.id == activeId) proj.copy(expenses = listOf(expense) + proj.expenses) else proj
@@ -935,7 +1021,13 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             _fieldInspectState.value = FieldInspectUiState.Inspecting
             try {
-                val result = jobsiteAi.inspectFieldPhoto(bitmap, phaseTag, lang)
+                val call = jobsiteAi.inspectFieldPhoto(bitmap, phaseTag, lang)
+                val modelNote = if (call.usedFallback) {
+                    " [Answered by fallback model ${call.modelUsed}]"
+                } else {
+                    " [Model: ${call.modelUsed}]"
+                }
+                val result = call.data.copy(summary = call.data.summary + modelNote)
                 _fieldInspectState.value = FieldInspectUiState.Success(result)
             } catch (e: TimeoutCancellationException) {
                 Log.e("MastermindVM", "AI pre-inspection timed out", e)
@@ -1115,6 +1207,72 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
         val activeId = current.activeProject.id
         val updated = current.savedProjects.map { proj ->
             if (proj.id == activeId) proj.copy(invoices = proj.invoices.filterNot { it.id == invoiceId }) else proj
+        }
+        viewModelScope.launch {
+            repo.saveProjects(updated, activeId)
+        }
+    }
+
+    /* ==================== CHANGE ORDERS (PER-JOB) ==================== */
+
+    fun addChangeOrder(
+        title: String,
+        description: String,
+        amount: Double,
+        clientInitials: String,
+        status: String = "pending"
+    ) {
+        val current = uiState.value
+        val activeId = current.activeProject.id
+        val dateStr = SimpleDateFormat("MMM d, yyyy", Locale.US).format(Date())
+        val updated = current.savedProjects.map { proj ->
+            if (proj.id == activeId) {
+                val nextNum = (proj.changeOrders.maxOfOrNull { it.number } ?: 0) + 1
+                val record = ChangeOrderRecord(
+                    id = System.currentTimeMillis() + (0..999).random(),
+                    number = nextNum,
+                    dateLabel = dateStr,
+                    title = title.trim().ifBlank { "Change Order" },
+                    description = description.trim(),
+                    amount = amount,
+                    clientInitials = clientInitials.trim().uppercase(Locale.US),
+                    status = status
+                )
+                proj.copy(changeOrders = listOf(record) + proj.changeOrders)
+            } else proj
+        }
+        viewModelScope.launch {
+            repo.saveProjects(updated, activeId)
+        }
+    }
+
+    fun cycleChangeOrderStatus(orderId: Long) {
+        val current = uiState.value
+        val activeId = current.activeProject.id
+        val updated = current.savedProjects.map { proj ->
+            if (proj.id == activeId) {
+                proj.copy(changeOrders = proj.changeOrders.map { co ->
+                    if (co.id == orderId) {
+                        val next = when (co.status.lowercase(Locale.US)) {
+                            "pending" -> "approved"
+                            "approved" -> "declined"
+                            else -> "pending"
+                        }
+                        co.copy(status = next)
+                    } else co
+                })
+            } else proj
+        }
+        viewModelScope.launch {
+            repo.saveProjects(updated, activeId)
+        }
+    }
+
+    fun deleteChangeOrder(orderId: Long) {
+        val current = uiState.value
+        val activeId = current.activeProject.id
+        val updated = current.savedProjects.map { proj ->
+            if (proj.id == activeId) proj.copy(changeOrders = proj.changeOrders.filterNot { it.id == orderId }) else proj
         }
         viewModelScope.launch {
             repo.saveProjects(updated, activeId)
@@ -1347,14 +1505,26 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    /* ==================== INSPECTION & PUNCH-LIST SIGN-OFF ==================== */
+    /* ==================== INSPECTION & PUNCH-LIST SIGN-OFF (PER-JOB) ==================== */
 
-    fun toggleChecklistItem(itemId: String) {
-        val updated = uiState.value.checklistItems.map { item ->
-            if (item.id == itemId) item.copy(done = !item.done) else item
+    private fun updateActiveProjectChecklist(transform: (List<ChecklistItemState>) -> List<ChecklistItemState>) {
+        val current = uiState.value
+        val activeId = current.activeProject.id
+        val baseItems = current.activeProject.checklistItems.ifEmpty {
+            current.checklistItems.ifEmpty { JobsiteChecklists.defaultItems() }
+        }
+        val nextItems = transform(baseItems)
+        val updatedProjects = current.savedProjects.map { proj ->
+            if (proj.id == activeId) proj.copy(checklistItems = nextItems) else proj
         }
         viewModelScope.launch {
-            repo.saveChecklistItems(updated)
+            repo.saveProjects(updatedProjects, activeId)
+        }
+    }
+
+    fun toggleChecklistItem(itemId: String) {
+        updateActiveProjectChecklist { items ->
+            items.map { item -> if (item.id == itemId) item.copy(done = !item.done) else item }
         }
     }
 
@@ -1368,25 +1538,37 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
             done = false,
             isCustom = true
         )
-        val updated = uiState.value.checklistItems + newItem
-        viewModelScope.launch {
-            repo.saveChecklistItems(updated)
-        }
+        updateActiveProjectChecklist { items -> items + newItem }
     }
 
     fun deleteChecklistItem(itemId: String) {
-        val updated = uiState.value.checklistItems.filterNot { it.id == itemId }
-        viewModelScope.launch {
-            repo.saveChecklistItems(updated)
-        }
+        updateActiveProjectChecklist { items -> items.filterNot { it.id == itemId } }
     }
 
     fun resetChecklistPhase(phase: String) {
-        val updated = uiState.value.checklistItems.map { item ->
-            if (item.phase == phase) item.copy(done = false) else item
+        updateActiveProjectChecklist { items ->
+            items.map { item -> if (item.phase == phase) item.copy(done = false) else item }
+        }
+    }
+
+    fun savePunchSignOff(phase: String, signerName: String, signatureBase64: String) {
+        val current = uiState.value
+        val activeId = current.activeProject.id
+        val dateStr = SimpleDateFormat("MMM d, yyyy · h:mm a", Locale.US).format(Date())
+        val record = PunchSignOffRecord(
+            phase = phase,
+            signerName = signerName.trim(),
+            signatureBase64 = signatureBase64,
+            signedDateLabel = dateStr
+        )
+        val updatedProjects = current.savedProjects.map { proj ->
+            if (proj.id == activeId) {
+                val filtered = proj.punchSignOffs.filterNot { it.phase == phase }
+                proj.copy(punchSignOffs = filtered + record)
+            } else proj
         }
         viewModelScope.launch {
-            repo.saveChecklistItems(updated)
+            repo.saveProjects(updatedProjects, activeId)
         }
     }
 
@@ -1508,7 +1690,8 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
             _voiceBasketBusy.value = true
             _voiceBasketStatus.value = null
             try {
-                val parsed = jobsiteAi.parseSpokenOrTypedMaterials(note)
+                val call = jobsiteAi.parseSpokenOrTypedMaterials(note)
+                val parsed = call.data
                 if (parsed.isEmpty()) {
                     _voiceBasketStatus.value = "Could not spot any materials in that note — try naming quantities & items."
                 } else {
@@ -1524,7 +1707,8 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
                         )
                     }
                     updateActiveProjectItems { it + newItems }
-                    _voiceBasketStatus.value = "✓ Added ${newItems.size} item${if (newItems.size == 1) "" else "s"} to your cart!"
+                    val viaLabel = if (call.usedFallback) " via fallback (${call.modelUsed})" else " via ${call.modelUsed}"
+                    _voiceBasketStatus.value = "✓ Added ${newItems.size} item${if (newItems.size == 1) "" else "s"} to your cart$viaLabel!"
                 }
             } catch (e: TimeoutCancellationException) {
                 Log.e("MastermindVM", "Quick-add basket parse timed out", e)
@@ -1559,9 +1743,11 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
             _crewTranslateBusy.value = true
             _crewTranslateError.value = null
             try {
-                val translated = jobsiteAi.translateCrewCutSheet(target, targetLangCode)
+                val call = jobsiteAi.translateCrewCutSheet(target, targetLangCode)
+                val translated = call.data
                 updateCutSheet(translated)
-                _qrStatusBanner.value = "🌎 Translated \"${translated.title}\" to $langName — QR updated!"
+                val viaLabel = if (call.usedFallback) " via fallback (${call.modelUsed})" else " via ${call.modelUsed}"
+                _qrStatusBanner.value = "🌎 Translated \"${translated.title}\" to $langName$viaLabel — QR updated!"
             } catch (e: TimeoutCancellationException) {
                 Log.e("MastermindVM", "Crew cut-sheet translation timed out", e)
                 _crewTranslateError.value = "Translation timed out. Check signal and try again."
@@ -1578,18 +1764,25 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
 
     /* ==================== PRE-COVER PHOTO PROOF LOG ==================== */
 
-    fun addJobPhotoProof(bitmap: Bitmap, phaseTag: String, caption: String) {
+    fun addJobPhotoProof(
+        bitmap: Bitmap,
+        phaseTag: String,
+        caption: String,
+        captureTimestampLabel: String? = null
+    ) {
         val current = uiState.value
         val activeId = current.activeProject.id
         val photoId = System.currentTimeMillis()
         val path = JobPhotoStorage.saveBitmap(getApplication(), bitmap, photoId) ?: return
-        val timestamp = SimpleDateFormat("MMM d, yyyy · h:mm a", Locale.US).format(Date(photoId))
+        val hasExif = !captureTimestampLabel.isNullOrBlank()
+        val savedTime = SimpleDateFormat("MMM d, yyyy · h:mm a", Locale.US).format(Date(photoId))
         val entry = JobPhotoEntry(
             id = photoId,
             phaseTag = phaseTag,
             caption = caption,
-            timestampLabel = timestamp,
-            filePath = path
+            timestampLabel = if (hasExif) "Captured (EXIF): $captureTimestampLabel" else "Saved/imported: $savedTime",
+            filePath = path,
+            timestampSource = if (hasExif) "exif_capture" else "saved"
         )
         val updated = current.savedProjects.map { proj ->
             if (proj.id == activeId) proj.copy(photoLog = listOf(entry) + proj.photoLog) else proj
@@ -1710,8 +1903,33 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
             cloudObserverJob = null
             cloudSyncManager.signOut(context)
             _cloudSyncState.value = CloudSyncUiState(
-                statusMessage = "Signed out. All jobs remain safely saved offline on this device."
+                statusMessage = "Signed out. Saved jobs remain on this device offline; cloud sync, AI, weather, billing & speech need a connection."
             )
+        }
+    }
+
+    fun deleteCloudAccountAndData(context: Context) {
+        if (_cloudSyncState.value.signedInUid == null || _cloudSyncState.value.isSyncing) return
+        viewModelScope.launch {
+            _cloudSyncState.value = _cloudSyncState.value.copy(
+                isSyncing = true,
+                errorMessage = null,
+                statusMessage = null
+            )
+            val result = cloudSyncManager.deleteAccountAndCloudData(context)
+            if (result.isSuccess) {
+                cloudObserverJob?.cancel()
+                cloudObserverJob = null
+                _cloudSyncState.value = CloudSyncUiState(
+                    statusMessage = "Your cloud account and all synced cloud jobs/cut sheets have been deleted. Offline copies saved only on this device remain untouched."
+                )
+            } else {
+                val err = result.exceptionOrNull()
+                _cloudSyncState.value = _cloudSyncState.value.copy(
+                    isSyncing = false,
+                    errorMessage = err?.localizedMessage ?: "Could not delete cloud account and data."
+                )
+            }
         }
     }
 
@@ -1765,7 +1983,10 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
                         invoices = cp.invoices.ifEmpty { existing.invoices },
                         crewLogs = cp.crewLogs.ifEmpty { existing.crewLogs },
                         safetySignOffs = cp.safetySignOffs.ifEmpty { existing.safetySignOffs },
-                        timers = cp.timers.ifEmpty { existing.timers }
+                        timers = cp.timers.ifEmpty { existing.timers },
+                        checklistItems = existing.checklistItems,
+                        punchSignOffs = existing.punchSignOffs,
+                        changeOrders = existing.changeOrders
                     )
                 } else {
                     cp

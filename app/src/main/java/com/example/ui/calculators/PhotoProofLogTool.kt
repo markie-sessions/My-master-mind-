@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.ExifInterface
 import android.net.Uri
 import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -68,6 +69,8 @@ import com.example.util.PrintAndShare
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.text.SimpleDateFormat
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -87,7 +90,7 @@ fun PhotoProofLogTool(
     onToggle: () -> Unit,
     isSpanish: Boolean,
     activeProject: SavedProject,
-    onSavePhoto: (Bitmap, String, String) -> Unit,
+    onSavePhoto: (Bitmap, String, String, String?) -> Unit,
     onDeletePhoto: (Long) -> Unit,
     fieldInspectState: FieldInspectUiState = FieldInspectUiState.Idle,
     onRunAiPreInspect: (Bitmap, String) -> Unit = { _, _ -> },
@@ -102,17 +105,17 @@ fun PhotoProofLogTool(
     var openRedlineOnCapture by rememberSaveable { mutableStateOf(true) }
     var pendingCameraAction by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
-    var markupTarget by remember { mutableStateOf<Pair<Bitmap, String>?>(null) }
+    var markupTarget by remember { mutableStateOf<Triple<Bitmap, String, String?>?>(null) }
 
     val atFreePhotoCap = !pro.isProUnlocked && photos.size >= ProLimits.FREE_MAX_JOB_PHOTOS
 
-    fun handleCapturedBitmap(bmp: Bitmap) {
+    fun handleCapturedBitmap(bmp: Bitmap, exifCaptureLabel: String?) {
         if (openRedlineOnCapture) {
-            markupTarget = bmp to captionTxt.trim()
+            markupTarget = Triple(bmp, captionTxt.trim(), exifCaptureLabel)
         } else {
             val tag = PHOTO_PHASE_TAGS[phaseIdx]
             val cap = captionTxt.trim().ifBlank { "$tag inspection proof" }
-            onSavePhoto(bmp, tag, cap)
+            onSavePhoto(bmp, tag, cap, exifCaptureLabel)
             captionTxt = ""
         }
         errorMsg = null
@@ -122,7 +125,7 @@ fun PhotoProofLogTool(
         contract = ActivityResultContracts.TakePicturePreview()
     ) { bmp: Bitmap? ->
         if (bmp != null) {
-            handleCapturedBitmap(bmp)
+            handleCapturedBitmap(bmp, exifCaptureLabel = null)
         }
     }
 
@@ -145,23 +148,24 @@ fun PhotoProofLogTool(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
+            val exifTs = readExifCaptureTimestampLabel(context, uri)
             val bmp = decodeProofBitmap(context, uri, 1080)
             if (bmp != null) {
-                handleCapturedBitmap(bmp)
+                handleCapturedBitmap(bmp, exifCaptureLabel = exifTs)
             } else {
                 errorMsg = "Could not load selected image."
             }
         }
     }
 
-    markupTarget?.let { (srcBmp, initialCap) ->
+    markupTarget?.let { (srcBmp, initialCap, exifTs) ->
         PhotoMarkupDialog(
             sourceBitmap = srcBmp,
             initialCaption = initialCap,
             onSaveAnnotatedBitmap = { annotated, stampCaption ->
                 val tag = PHOTO_PHASE_TAGS[phaseIdx]
                 val finalCap = stampCaption.ifBlank { captionTxt.trim().ifBlank { "$tag inspection proof" } }
-                onSavePhoto(annotated, tag, finalCap)
+                onSavePhoto(annotated, tag, finalCap, exifTs)
                 captionTxt = ""
                 markupTarget = null
             },
@@ -474,7 +478,12 @@ fun PhotoProofLogTool(
                                     Text(Localization.ui("AI_PRE_INSPECT", langCode), color = MastermindColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                                 OutlinedButton(
-                                    onClick = { markupTarget = bmp to entry.caption },
+                                    onClick = {
+                                        val existingExif = if (entry.timestampSource == "exif_capture") {
+                                            entry.timestampLabel.removePrefix("Captured (EXIF): ").trim()
+                                        } else null
+                                        markupTarget = Triple(bmp, entry.caption, existingExif)
+                                    },
                                     shape = RoundedCornerShape(8.dp),
                                     border = BorderStroke(1.dp, MastermindColors.Accent2),
                                     modifier = Modifier
@@ -509,7 +518,7 @@ fun PhotoProofLogTool(
                             </div>
                             """.trimIndent()
                         }
-                        val html = "$letterhead<h2>$escJob — Pre-Cover Photo Proof Log</h2><div class='meta'>${photos.size} timestamped field record(s)</div>$cardsHtml<div class='foot'>My Mastermind · Field Photo Verification</div>"
+                        val html = "$letterhead<h2>$escJob — Pre-Cover Photo Log</h2><div class='meta'>${photos.size} saved jobsite record(s). EXIF capture dates appear only when embedded by the source camera; imported/snapped previews without EXIF show save time.</div>$cardsHtml<div class='foot'>My Mastermind · Jobsite Photo Log</div>"
                         PrintAndShare.printHtml(context, "$escJob Photo Proof", html)
                     }
                 },
@@ -557,6 +566,22 @@ object JobPhotoStorage {
             if (f.exists()) f.delete()
         }
     }
+}
+
+internal fun readExifCaptureTimestampLabel(context: Context, uri: Uri): String? {
+    return runCatching {
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            val exif = ExifInterface(stream)
+            val raw = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
+                ?.takeIf { it.isNotBlank() }
+                ?: exif.getAttribute(ExifInterface.TAG_DATETIME_DIGITIZED)
+                    ?.takeIf { it.isNotBlank() }
+                ?: return@use null
+            val parser = SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US)
+            val parsedDate = parser.parse(raw) ?: return@use raw
+            SimpleDateFormat("MMM d, yyyy · h:mm a", Locale.US).format(parsedDate)
+        }
+    }.getOrNull()
 }
 
 internal fun decodeProofBitmap(context: Context, uri: Uri, maxDim: Int): Bitmap? {

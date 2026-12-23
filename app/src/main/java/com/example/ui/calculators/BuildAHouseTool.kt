@@ -94,7 +94,7 @@ fun BuildAHouseTool(
     onSetPhaseBudgetOverride: (Int, String) -> Unit,
     onSetPhaseNote: (Int, String) -> Unit,
     onTogglePermitCheck: (String) -> Unit,
-    onSavePhoto: (Bitmap, String, String) -> Unit,
+    onSavePhoto: (Bitmap, String, String, String?) -> Unit,
     onDeletePhoto: (Long) -> Unit
 ) {
     val context = LocalContext.current
@@ -132,10 +132,10 @@ fun BuildAHouseTool(
     var pendingCamera by remember { mutableStateOf(false) }
     var photoError by remember { mutableStateOf<String?>(null) }
 
-    fun persistPhasePhoto(bmp: Bitmap) {
+    fun persistPhasePhoto(bmp: Bitmap, exifCaptureLabel: String?) {
         val tag = activeReport.phase.photoTag
         val cap = photoCaption.trim().ifBlank { "${activeReport.phase.fullTitle} field log" }
-        onSavePhoto(bmp, tag, cap)
+        onSavePhoto(bmp, tag, cap, exifCaptureLabel)
         photoCaption = ""
         photoError = null
     }
@@ -143,7 +143,7 @@ fun BuildAHouseTool(
     val takePreviewLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicturePreview()
     ) { bmp ->
-        if (bmp != null) persistPhasePhoto(bmp)
+        if (bmp != null) persistPhasePhoto(bmp, exifCaptureLabel = null)
     }
 
     val cameraPermissionLauncher = rememberLauncherForActivityResult(
@@ -165,8 +165,9 @@ fun BuildAHouseTool(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
+            val exifTs = readExifCaptureTimestampLabel(context, uri)
             val bmp = decodeProofBitmap(context, uri, 1080)
-            if (bmp != null) persistPhasePhoto(bmp)
+            if (bmp != null) persistPhasePhoto(bmp, exifCaptureLabel = exifTs)
             else photoError = "Could not load selected image."
         }
     }
@@ -181,7 +182,7 @@ fun BuildAHouseTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = null,
-        noteText = "Walks in order from Phase 1 Footprint & Permits through Foundation, Framing, Roof & Exterior, MEP Rough-Ins, Interior Finishes, and Final Grading & Sod (no tree work). Saves offline automatically.",
+        noteText = "Walks in order from Phase 1 Footprint & Permits through Foundation, Framing, Roof & Exterior, MEP Rough-Ins, Interior Finishes, and Final Grading & Sod. Excludes stairs, structural headers, excavation, septic/well, appliances, permits/impact fees & tree work. Saved on this device.",
         onAddToBasket = null
     ) {
         // 1. WHOLE-HOUSE ROLLING BUDGET & PROGRESS DASHBOARD
@@ -245,10 +246,25 @@ fun BuildAHouseTool(
                     fontSize = 22.sp,
                     modifier = Modifier.testTag("build_house_rolling_total")
                 )
+                val rollupPerSqFt = if (calc.livingSqFt > 0.0) rollingTotalBudget / calc.livingSqFt else 0.0
                 Text(
-                    text = "Done so far: $${formatInt(completedSpend.roundToInt())} · Remaining: $${formatInt(remainingSpend.roundToInt())} (live across all 7 phases)",
+                    text = "Done so far: $${formatInt(completedSpend.roundToInt())} · Remaining: $${formatInt(remainingSpend.roundToInt())} · Rollup ≈ $${formatNumber(rollupPerSqFt, 0)}/sq ft",
                     color = MastermindColors.Muted,
                     fontSize = 12.sp
+                )
+                Text(
+                    text = "${calc.tierLabel} guide: $${formatInt(calc.tierRatePerSqFt.roundToInt())}/sq ft (~$${formatInt(calc.tierBenchmarkTotal.roundToInt())}). The 7-phase itemized rollup governs.",
+                    color = MastermindColors.Accent,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+                Text(
+                    text = "Excluded scope: ${calc.excludedScope.joinToString(" · ")}",
+                    color = MastermindColors.Muted,
+                    fontSize = 10.5.sp,
+                    lineHeight = 14.sp,
+                    modifier = Modifier.padding(top = 2.dp)
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 LinearProgressIndicator(
@@ -481,11 +497,50 @@ fun BuildAHouseTool(
             fontSize = 14.sp,
             modifier = Modifier.padding(bottom = 4.dp)
         )
-        NativeBlueprintCanvas(
-            aspectRatio = activeReport.aspectRatio,
-            zoomTitle = activeReport.phase.fullTitle,
-            drawBlock = activeReport.drawBlock
-        )
+        val showLotError = calc.lotValidationError != null &&
+            (activeReport.phase == BuildHousePhase.FOOTPRINT_PERMITS || activeReport.phase == BuildHousePhase.FINAL_GRADING_LANDSCAPING)
+        if (showLotError) {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = MastermindColors.CoralError.copy(alpha = 0.14f),
+                border = BorderStroke(1.2.dp, MastermindColors.CoralError),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("build_house_lot_validation_error")
+            ) {
+                Text(
+                    text = "⚠️ ${calc.lotValidationError} Update Lot L, Lot W, or Front Setback in Phase 1 to draw the site plan.",
+                    color = MastermindColors.CoralError,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.5.sp,
+                    lineHeight = 17.sp,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
+        } else {
+            NativeBlueprintCanvas(
+                aspectRatio = activeReport.aspectRatio,
+                zoomTitle = activeReport.phase.fullTitle,
+                drawBlock = activeReport.drawBlock
+            )
+        }
+        if (activeReport.phase == BuildHousePhase.MEP_ROUGH_INS && calc.hvacExceedsResidentialClass) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Surface(
+                shape = RoundedCornerShape(9.dp),
+                color = MastermindColors.CoralError.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, MastermindColors.CoralError),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "⚠️ Heating load (~${formatInt(calc.heatBtuRaw.roundToInt())} BTU/hr at ×1.0 envelope factor) exceeds standard single residential class (120,000 BTU/hr). Dual/zoned or commercial equipment requires Manual J sizing.",
+                    color = MastermindColors.CoralError,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(10.dp)
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(10.dp))
 
@@ -685,7 +740,7 @@ fun BuildAHouseTool(
         ) {
             Column(modifier = Modifier.padding(11.dp)) {
                 Text(
-                    text = "📷 Phase ${activePhaseIdx + 1} Photo Log (${phasePhotos.size} saved offline)",
+                    text = "📷 Phase ${activePhaseIdx + 1} Photo Log (${phasePhotos.size} saved on device)",
                     color = MastermindColors.Accent,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 13.sp
@@ -747,7 +802,7 @@ fun BuildAHouseTool(
                 if (phasePhotos.isEmpty()) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "No photos logged for ${activeReport.phase.shortTitle} yet. Photos save offline to this job automatically.",
+                        text = "No photos logged for ${activeReport.phase.shortTitle} yet. Photos save on this device to the active job.",
                         color = MastermindColors.Muted,
                         fontSize = 12.sp
                     )
@@ -867,12 +922,20 @@ fun BuildAHouseTool(
                     </div>
                     """.trimIndent()
                 }.joinToString("")
+                val excludedHtml = calc.excludedScope.joinToString(" · ") { PrintAndShare.escapeHtml(it) }
+                val lotWarningHtml = calc.lotValidationError?.let {
+                    "<div style='border:1px solid #b91c1c;background:#fef2f2;color:#991b1b;padding:8px;margin-bottom:12px;font-size:12px;'><b>Lot/Setback Warning:</b> ${PrintAndShare.escapeHtml(it)}</div>"
+                } ?: ""
+                val rollupPerSqFtPdf = if (calc.livingSqFt > 0.0) rollingTotalBudget / calc.livingSqFt else 0.0
                 val html = """
                     $letterhead
                     <h2>BUILD-A-HOUSE 7-PHASE PLAN &amp; BUDGET PACKET</h2>
-                    <div class="meta">${PrintAndShare.escapeHtml(summarySub)}</div>
+                    <div class="meta">${PrintAndShare.escapeHtml(summarySub)} · Rollup ≈ $${formatNumber(rollupPerSqFtPdf, 0)}/sq ft</div>
+                    <div class="meta" style="margin-bottom:8px;"><b>Tier Guide vs Rollup:</b> ${PrintAndShare.escapeHtml(calc.tierLabel)} guide is $${formatInt(calc.tierRatePerSqFt.roundToInt())}/sq ft (~$${formatInt(calc.tierBenchmarkTotal.roundToInt())}). The 7-phase itemized rollup ($${formatInt(rollingTotalBudget.roundToInt())}) governs.</div>
+                    $lotWarningHtml
                     $phaseBlocks
-                    <div class="foot">Planning takeoff &amp; budget rollup (no tree work included). My Mastermind · a Mark Richard Sessions project.</div>
+                    <div style='border:1px solid #999;padding:8px;margin-top:10px;font-size:11.5px;color:#333;'><b>Excluded Scope (not priced in this packet):</b> $excludedHtml</div>
+                    <div class="foot">Planning takeoff &amp; budget rollup only. My Mastermind · a Mark Richard Sessions project.</div>
                 """.trimIndent()
                 PrintAndShare.printHtml(context, "Build_A_House_7Phase_Packet", html)
             },

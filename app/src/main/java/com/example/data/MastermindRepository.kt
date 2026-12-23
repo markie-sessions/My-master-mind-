@@ -60,9 +60,10 @@ class MastermindRepository(private val context: Context) {
     }
 
     val academyProgressFlow: Flow<AcademyProgress> = context.mastermindStore.data.map { prefs ->
-        prefs[keyAcademyProgress]?.let {
+        val raw = prefs[keyAcademyProgress]?.let {
             runCatching { json.decodeFromString<AcademyProgress>(it) }.getOrNull()
         } ?: AcademyProgress()
+        raw.sanitizedForMigration()
     }
 
     val buildHouseStateFlow: Flow<BuildHousePlanState> = context.mastermindStore.data.map { prefs ->

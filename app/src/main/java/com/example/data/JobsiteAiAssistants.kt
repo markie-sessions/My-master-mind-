@@ -25,22 +25,16 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 private const val TAG = "JobsiteAiAssistants"
+private const val PRIMARY_MODEL_NAME = "gemini-4-hydrogen"
+private const val FALLBACK_MODEL_NAME = "gemini-3.5-flash-lite"
 private const val PRIMARY_TIMEOUT_MS = 25_000L
 private const val FALLBACK_TIMEOUT_MS = 35_000L
 private const val MAX_AI_IMAGE_DIM = 1280
 
-private val TRANSIENT_HTTP_REGEX = Regex("\\b(?:429|503|504)\\b")
-private val NON_TRANSIENT_HTTP_REGEX = Regex("\\b(?:400|401|403)\\b")
-private val TRANSIENT_PHRASES = listOf(
-    "unavailable",
-    "overloaded",
-    "high demand",
-    "resource exhausted",
-    "resource_exhausted",
-    "quota",
-    "rate limit",
-    "too many requests",
-    "deadline exceeded",
+data class AiCallResult<T>(
+    val data: T,
+    val modelUsed: String,
+    val usedFallback: Boolean
 )
 
 data class ParsedMaterialItem(
@@ -141,33 +135,46 @@ class JobsiteAiAssistants {
         )
     )
 
-    private fun isTransient(e: Exception): Boolean {
-        if (e is RequestTimeoutException || e is QuotaExceededException) return true
-        if (e is ServerException) {
-            val msg = e.message.orEmpty().lowercase()
-            if ("app check" in msg || NON_TRANSIENT_HTTP_REGEX.containsMatchIn(msg)) return false
-            return TRANSIENT_HTTP_REGEX.containsMatchIn(msg) || TRANSIENT_PHRASES.any { it in msg }
-        }
-        return false
-    }
-
     private suspend fun <T> runWithFallback(
         primary: GenerativeModel,
         fallback: GenerativeModel,
         block: suspend (GenerativeModel) -> T
-    ): T {
+    ): AiCallResult<T> {
+        var primaryError: Exception? = null
         try {
-            return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
+            val out = withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
+            return AiCallResult(out, PRIMARY_MODEL_NAME, usedFallback = false)
         } catch (e: TimeoutCancellationException) {
             currentCoroutineContext().ensureActive()
-            Log.w(TAG, "Primary model timed out; failing over", e)
+            primaryError = e
+            Log.w(TAG, "Primary model ($PRIMARY_MODEL_NAME) timed out; failing over to $FALLBACK_MODEL_NAME", e)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (!isTransient(e)) throw e
-            Log.w(TAG, "Primary model hit transient error; failing over", e)
+            primaryError = e
+            Log.w(TAG, "Primary model ($PRIMARY_MODEL_NAME) failed; failing over to $FALLBACK_MODEL_NAME", e)
         }
-        return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
+        return try {
+            val out = withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
+            AiCallResult(out, FALLBACK_MODEL_NAME, usedFallback = true)
+        } catch (e: CancellationException) {
+            if (e is TimeoutCancellationException) {
+                currentCoroutineContext().ensureActive()
+                throw IllegalStateException(
+                    "AI request timed out on both $PRIMARY_MODEL_NAME and $FALLBACK_MODEL_NAME. Check your internet connection and try again.",
+                    e
+                )
+            }
+            throw e
+        } catch (e: Exception) {
+            val reason = e.localizedMessage?.takeIf { it.isNotBlank() }
+                ?: primaryError?.localizedMessage?.takeIf { it.isNotBlank() }
+                ?: "network or service error"
+            throw IllegalStateException(
+                "AI unavailable — requires an active internet connection (both $PRIMARY_MODEL_NAME and $FALLBACK_MODEL_NAME failed: $reason).",
+                e
+            )
+        }
     }
 
     private fun jsonConfig(schema: Schema, level: ThinkingLevel) = generationConfig {
@@ -298,12 +305,12 @@ class JobsiteAiAssistants {
         )
     }
 
-    suspend fun parseSpokenOrTypedMaterials(rawNote: String): List<ParsedMaterialItem> {
+    suspend fun parseSpokenOrTypedMaterials(rawNote: String): AiCallResult<List<ParsedMaterialItem>> {
         val cleaned = rawNote.trim()
-        if (cleaned.isEmpty()) return emptyList()
+        if (cleaned.isEmpty()) return AiCallResult(emptyList(), PRIMARY_MODEL_NAME, false)
 
         val prompt = "Parse this contractor jobsite note into clean individual supply-house cart items:\n\"$cleaned\""
-        val rawJson = runWithFallback(primaryBasketModel, fallbackBasketModel) { model ->
+        val call = runWithFallback(primaryBasketModel, fallbackBasketModel) { model ->
             val sb = StringBuilder()
             model.generateContentStream(prompt).collect { chunk ->
                 val d = chunk.text
@@ -311,10 +318,11 @@ class JobsiteAiAssistants {
             }
             sb.toString()
         }
+        val rawJson = call.data
         if (rawJson.isBlank()) throw IllegalStateException("Empty AI response.")
 
         val root = JSONObject(rawJson)
-        val arr = root.optJSONArray("items") ?: return emptyList()
+        val arr = root.optJSONArray("items") ?: return AiCallResult(emptyList(), call.modelUsed, call.usedFallback)
         val out = mutableListOf<ParsedMaterialItem>()
         for (i in 0 until arr.length()) {
             val obj = arr.optJSONObject(i) ?: continue
@@ -324,10 +332,10 @@ class JobsiteAiAssistants {
                 out.add(ParsedMaterialItem(title, detail.ifEmpty { title }))
             }
         }
-        return out
+        return AiCallResult(out, call.modelUsed, call.usedFallback)
     }
 
-    suspend fun analyzeReceiptPhoto(rawBitmap: Bitmap): ParsedReceipt {
+    suspend fun analyzeReceiptPhoto(rawBitmap: Bitmap): AiCallResult<ParsedReceipt> {
         val scaled = downscaleForUpload(rawBitmap)
         val userPrompt = content {
             image(scaled)
@@ -335,7 +343,7 @@ class JobsiteAiAssistants {
                 "Extract vendor name, expense category, final paid total amount, dateLabel, and a brief note of purchased items from this jobsite receipt."
             )
         }
-        val rawJson = runWithFallback(primaryReceiptModel, fallbackReceiptModel) { model ->
+        val call = runWithFallback(primaryReceiptModel, fallbackReceiptModel) { model ->
             val sb = StringBuilder()
             model.generateContentStream(userPrompt).collect { chunk ->
                 val d = chunk.text
@@ -343,6 +351,7 @@ class JobsiteAiAssistants {
             }
             sb.toString()
         }
+        val rawJson = call.data
         if (rawJson.isBlank()) throw IllegalStateException("Receipt scanner returned an empty response.")
         val root = JSONObject(rawJson)
         val vendor = root.optString("vendor", "Supply House").trim().ifEmpty { "Supply House" }
@@ -350,12 +359,16 @@ class JobsiteAiAssistants {
         val amount = root.optDouble("amount", 0.0).let { if (it.isNaN() || it < 0.0) 0.0 else it }
         val dateLabel = root.optString("dateLabel", "").trim()
         val note = root.optString("note", "").trim()
-        return ParsedReceipt(
-            vendor = vendor,
-            category = category,
-            amount = amount,
-            dateLabel = dateLabel,
-            note = note
+        return AiCallResult(
+            data = ParsedReceipt(
+                vendor = vendor,
+                category = category,
+                amount = amount,
+                dateLabel = dateLabel,
+                note = note
+            ),
+            modelUsed = call.modelUsed,
+            usedFallback = call.usedFallback
         )
     }
 
@@ -363,7 +376,7 @@ class JobsiteAiAssistants {
         rawBitmap: Bitmap,
         phaseTag: String,
         langCode: String
-    ): FieldInspectionAiResult {
+    ): AiCallResult<FieldInspectionAiResult> {
         val scaled = downscaleForUpload(rawBitmap)
         val langOpt = Localization.SUPPORTED_LANGUAGES.firstOrNull { it.code == langCode }
         val langLabel = langOpt?.let { "${it.name} (${it.nativeName})" } ?: "English"
@@ -376,7 +389,7 @@ class JobsiteAiAssistants {
                     "Return strict JSON with overallStatus, passedItems, flags, and summary."
             )
         }
-        val rawJson = runWithFallback(primaryInspectModel, fallbackInspectModel) { model ->
+        val call = runWithFallback(primaryInspectModel, fallbackInspectModel) { model ->
             val sb = StringBuilder()
             model.generateContentStream(userPrompt).collect { chunk ->
                 val d = chunk.text
@@ -384,6 +397,7 @@ class JobsiteAiAssistants {
             }
             sb.toString()
         }
+        val rawJson = call.data
         if (rawJson.isBlank()) throw IllegalStateException("Pre-inspection AI returned an empty response.")
         val root = JSONObject(rawJson)
         val status = root.optString("overallStatus", "CAUTION_CHECK_ITEMS").trim()
@@ -405,18 +419,22 @@ class JobsiteAiAssistants {
         }
         val summary = root.optString("summary", "").trim()
             .ifEmpty { "Visual pre-check complete. Review flagged items before calling inspector." }
-        return FieldInspectionAiResult(
-            overallStatus = status,
-            passedItems = passed,
-            flags = flags,
-            summary = summary
+        return AiCallResult(
+            data = FieldInspectionAiResult(
+                overallStatus = status,
+                passedItems = passed,
+                flags = flags,
+                summary = summary
+            ),
+            modelUsed = call.modelUsed,
+            usedFallback = call.usedFallback
         )
     }
 
-    suspend fun translateCrewCutSheet(sheet: CrewCutSheet, toSpanish: Boolean): CrewCutSheet =
+    suspend fun translateCrewCutSheet(sheet: CrewCutSheet, toSpanish: Boolean): AiCallResult<CrewCutSheet> =
         translateCrewCutSheet(sheet, if (toSpanish) "es" else "en")
 
-    suspend fun translateCrewCutSheet(sheet: CrewCutSheet, targetLangCode: String): CrewCutSheet {
+    suspend fun translateCrewCutSheet(sheet: CrewCutSheet, targetLangCode: String): AiCallResult<CrewCutSheet> {
         val langOpt = Localization.SUPPORTED_LANGUAGES.firstOrNull { it.code == targetLangCode }
         val targetLang = when (targetLangCode) {
             "es" -> "Jobsite Spanish (Español de obra)"
@@ -435,7 +453,7 @@ class JobsiteAiAssistants {
             appendLine(cutsJsonText)
         }
 
-        val rawJson = runWithFallback(primaryTranslateModel, fallbackTranslateModel) { model ->
+        val call = runWithFallback(primaryTranslateModel, fallbackTranslateModel) { model ->
             val sb = StringBuilder()
             model.generateContentStream(prompt).collect { chunk ->
                 val d = chunk.text
@@ -443,6 +461,7 @@ class JobsiteAiAssistants {
             }
             sb.toString()
         }
+        val rawJson = call.data
         if (rawJson.isBlank()) throw IllegalStateException("Translation returned empty response.")
 
         val root = JSONObject(rawJson)
@@ -476,10 +495,14 @@ class JobsiteAiAssistants {
             } else c
         }
 
-        return sheet.copy(
-            title = newTitle,
-            instructions = newInst,
-            cuts = updatedCuts
+        return AiCallResult(
+            data = sheet.copy(
+                title = newTitle,
+                instructions = newInst,
+                cuts = updatedCuts
+            ),
+            modelUsed = call.modelUsed,
+            usedFallback = call.usedFallback
         )
     }
 }

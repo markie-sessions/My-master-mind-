@@ -3,6 +3,7 @@ package com.example.ui.components
 import android.content.Intent
 import android.graphics.Bitmap
 import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -181,10 +182,13 @@ object TapeSpeechEngine {
             return TapeEvalResult(null, "—", "—", "—", norm, "Enter a tape measure like 14' 7 3/8\" − 5' 9 7/8\"")
         }
 
+        // Parse all numeric operands first, then evaluate with standard precedence (* and / before + and -).
+        val values = mutableListOf<Double>()
         val firstVal = parseTapeOperandInches(tokens[0])
             ?: return TapeEvalResult(null, "—", "—", "—", norm, "Check measurement format: \"${tokens[0]}\"")
+        values.add(firstVal)
 
-        var acc = firstVal
+        val validOps = mutableListOf<Char>()
         for (opIdx in ops.indices) {
             val rightRaw = tokens.getOrNull(opIdx + 1) ?: break
             val op = ops[opIdx]
@@ -197,14 +201,39 @@ object TapeSpeechEngine {
             } else {
                 parseTapeOperandInches(rightRaw)
             } ?: return TapeEvalResult(null, "—", "—", "—", norm, "Check measurement format: \"$rightRaw\"")
+            validOps.add(op)
+            values.add(rightVal)
+        }
 
-            acc = when (op) {
-                '+' -> acc + rightVal
-                '-' -> acc - rightVal
-                '*' -> acc * rightVal
-                '/' -> if (abs(rightVal) > 1e-9) acc / rightVal else {
-                    return TapeEvalResult(null, "—", "—", "—", norm, "Cannot divide by zero")
+        // Pass 1: multiplication and division left-to-right
+        val reducedVals = mutableListOf<Double>()
+        val reducedOps = mutableListOf<Char>()
+        var currentVal = values[0]
+        for (idx in validOps.indices) {
+            val op = validOps[idx]
+            val nextVal = values[idx + 1]
+            if (op == '*' || op == '/') {
+                currentVal = if (op == '*') {
+                    currentVal * nextVal
+                } else {
+                    if (abs(nextVal) > 1e-9) currentVal / nextVal else {
+                        return TapeEvalResult(null, "—", "—", "—", norm, "Cannot divide by zero")
+                    }
                 }
+            } else {
+                reducedVals.add(currentVal)
+                reducedOps.add(op)
+                currentVal = nextVal
+            }
+        }
+        reducedVals.add(currentVal)
+
+        // Pass 2: addition and subtraction left-to-right
+        var acc = reducedVals[0]
+        for (idx in reducedOps.indices) {
+            acc = when (reducedOps[idx]) {
+                '+' -> acc + reducedVals[idx + 1]
+                '-' -> acc - reducedVals[idx + 1]
                 else -> acc
             }
         }
@@ -229,8 +258,14 @@ fun QuickTapeMathDialog(
     onSendToCrewQr: (title: String, answerPlain: String, noteText: String?) -> Unit
 ) {
     val context = LocalContext.current
+    val speechAvailable = remember(context) { SpeechRecognizer.isRecognitionAvailable(context) }
     var exprTxt by rememberSaveable { mutableStateOf("14' 7 3/8\" - 5' 9 7/8\"") }
-    var voiceNotice by remember { mutableStateOf<String?>(null) }
+    var voiceNotice by remember {
+        mutableStateOf<String?>(
+            if (speechAvailable) "Speech recognition may require an internet connection depending on your device."
+            else "Voice recognition is unavailable on this device — use the keypad or type above."
+        )
+    }
 
     val speechLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -365,13 +400,17 @@ fun QuickTapeMathDialog(
                 ) {
                     Button(
                         onClick = {
+                            if (!speechAvailable) {
+                                voiceNotice = "Speech recognition is unavailable on this device — use the keypad or type above."
+                                return@Button
+                            }
                             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                                 putExtra(RecognizerIntent.EXTRA_PROMPT, "Say e.g. \"14 foot 7 and 3 eighths minus 5 foot 9\"")
                             }
                             runCatching { speechLauncher.launch(intent) }
                                 .onFailure {
-                                    voiceNotice = "Speech keyboard unavailable on this device — use keypad or type above."
+                                    voiceNotice = "Speech service unavailable or requires a connection — use the keypad or type above."
                                 }
                         },
                         shape = RoundedCornerShape(9.dp),
@@ -554,7 +593,7 @@ fun InviteAppQrDialog(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    "Pass it to your saw crew, apprentices, students, or homeowners — all 64 calculators, Blueprint Studios & Crew QR Scan work offline.",
+                    "Pass it to your saw crew, apprentices, students, or homeowners — calculators, Blueprint Studios, saved jobs & Crew QR Scan work offline; AI, weather, cloud sync, billing & speech need a connection.",
                     color = MastermindColors.Muted,
                     fontSize = 13.sp,
                     textAlign = TextAlign.Center
@@ -580,7 +619,7 @@ fun InviteAppQrDialog(
                 Button(
                     onClick = {
                         val msg = buildString {
-                            appendLine("Check out My Mastermind — 64 offline construction calculators, Blueprint Studios, Saw Crew QR cut sheets & Trade/X-Y Math Academy:")
+                            appendLine("Check out My Mastermind — construction calculators, Blueprint Studios, Saw Crew QR cut sheets & Trade/X-Y Math Academy (calculators & saved jobs work offline; AI, weather, cloud sync, billing & speech need a connection):")
                             appendLine(shareLink)
                         }
                         PrintAndShare.shareText(context, "Share My Mastermind", msg)

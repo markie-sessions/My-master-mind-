@@ -117,9 +117,9 @@ fun ProUpgradeDialog(
                         )
                         Text(
                             text = if (isProUnlocked) {
-                                "Active license: ${planLabel.ifBlank { "Pro" }} — works 100% offline."
+                                "Active license: ${planLabel.ifBlank { "Pro" }} — calculators & saved jobs work offline; AI, weather, cloud sync, billing & speech need a connection."
                             } else {
-                                "All 64 trade & school calculators, Digital Level & Crew QR Scan stay free forever. Pro unlocks the complete contractor kit:"
+                                "All 64 trade & school tools, Digital Level & Crew QR Scan stay free forever. Pro unlocks the complete contractor kit:"
                             },
                             color = MastermindColors.Muted,
                             fontSize = 13.sp
@@ -257,7 +257,7 @@ fun ProUpgradeDialog(
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = if (billingReady) {
-                            "Billed in your local currency through Google Play. Subscriptions auto-renew unless canceled at least 24 hrs before renewal in Google Play → Subscriptions. Lifetime is a single payment. Pro works 100% offline."
+                            "Billed in your local currency through Google Play. Subscriptions auto-renew unless canceled at least 24 hrs before renewal in Google Play → Subscriptions. Lifetime is a single payment. Calculators & saved jobs work offline; AI, weather, cloud sync, billing & speech need a connection."
                         } else {
                             "Connect via Google Play to view local-currency pricing, complete checkout, or restore an existing license. Subscriptions auto-renew unless canceled anytime in Google Play → Subscriptions."
                         },
@@ -280,6 +280,8 @@ fun ProUpgradeDialog(
                 ) {
                     Text("🔄 Restore Google Play Purchase", color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
                 }
+                Spacer(modifier = Modifier.height(8.dp))
+                LegalLinksRow(testTagPrefix = "paywall_legal")
             }
         }
     }

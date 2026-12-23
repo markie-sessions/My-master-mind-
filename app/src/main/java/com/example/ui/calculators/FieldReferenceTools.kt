@@ -213,27 +213,27 @@ fun FieldReferenceTool(
             "12 AWG Copper · 20A Breaker" to "Kitchen, bath, garage, outdoor GFCI (20A max)",
             "10 AWG Copper · 30A Breaker" to "Dryer, 240V water heater, 30A RV/subpanel",
             "8 AWG Copper · 40A Breaker" to "Ranges/ovens, 40A EV or mini-split",
-            "6 AWG CU · 55A NM / 65A THHN" to "50A stove/welder; 60A subpanel in conduit",
-            "1 AWG AL / 3 AWG CU · 100A" to "100A subpanel (2 AWG AL for dwelling main)",
-            "4/0 AL / 2/0 CU · 200A" to "200A main service entrance conductors",
-            "Voltage Drop Rule" to "Bump wire 1 gauge size if run exceeds ~100 ft"
+            "6 AWG CU · 55A NM / 65A @ 75°C" to "50A stove/welder; 60A breaker on 65A 75°C THWN/THHN (THHN 90°C = 75A)",
+            "1 AWG AL / 3 AWG CU · 100A" to "100A subpanel (2 AWG AL / 4 AWG CU only for full-load dwelling main, NEC 310.12)",
+            "4/0 AL / 2/0 CU · 200A (dwelling)" to "200A single-phase dwelling service/feeder carrying full load (NEC 310.12)",
+            "Voltage Drop (rule of thumb)" to "Rough heuristic: bump 1 gauge past ~100 ft — verify amps & voltage (NEC 210.19(A) note: 3% branch / 5% total)"
         )
         1 -> listOf(
-            "3/16\" Tapcon Masonry Screw" to "Use 5/32\" carbide bit (drill 1/2\" deeper)",
-            "1/4\" Tapcon Masonry Screw" to "Use 3/16\" carbide bit (1\" min embedment)",
-            "3/8\" × 3\" Wedge Anchor" to "Use 3/8\" carbide bit (min 1 5/8\" embedment)",
-            "1/2\" Anchor Bolt (sill)" to "Drill 1/2\" hole in treated sill, 7\" in concrete",
+            "3/16\" Tapcon Masonry Screw" to "Use 5/32\" carbide bit (1\" min embed; drill 1/4\" min deeper than embed)",
+            "1/4\" Tapcon Masonry Screw" to "Use 3/16\" carbide bit (1\" min embed)",
+            "3/8\" × 3\" Wedge Anchor" to "Use 3/8\" carbide bit (min 1-3/4\" embedment typical; verify anchor ICC-ES)",
+            "1/2\" Anchor Bolt (sill)" to "9/16\"–5/8\" sill hole + washer; 7\" min cast-in-place embed (IRC R403.1.6)",
             "#8 Wood Screw Pilot" to "3/32\" hardwood · 7/64\" clearance · #2 Phillips/T20",
             "#10 Wood / Deck Screw" to "1/8\" hardwood pilot · T25 star drive",
             "3/8\" Structural Lag Screw" to "1/4\" pilot hole + washer under head",
-            "1/2\" Lag Bolt" to "5/16\"–11/32\" pilot hole in framing"
+            "1/2\" Lag Bolt" to "5/16\"–11/32\" pilot in DF (9/32\"–5/16\" SPF; 1/2\" shank clearance)"
         )
         2 -> listOf(
             "24T Framing Blade (7-1/4\")" to "Fast rip & crosscut in 2× lumber, PT, OSB",
             "40T Combo Blade (10\"/12\")" to "General clean trim, plywood, stair treads",
             "60T–80T Finish Blade" to "Crown molding, oak/maple casing, zero splinter",
             "80T+ Melamine / Vinyl" to "Pre-finished cabinets, LVP, PVC trim",
-            "16d Common / Sinkers" to "Framing studs, plates, double headers (3-1/2\")",
+            "16d Common / Sinkers" to "16d common = 3-1/2\" (0.162\"); 16d sinker = 3-1/4\" (0.148\") — not always code-interchangeable",
             "8d Ring-Shank Nails" to "Subfloor & roof sheathing (2-3/8\" @ 6\"/12\" OC)",
             "Simpson Hanger Nails" to "NEVER use drywall screws — 10d × 1-1/2\" or SD #9/#10",
             "Brad vs Finish Nails" to "18ga = shoe/stops · 16ga = casing · 15ga = doors"
@@ -242,9 +242,9 @@ fun FieldReferenceTool(
             "1-1/4\" to 2\" Drain Slope" to "1/4\" drop per foot (2% grade) — sinks, showers",
             "3\" to 4\" Drain Slope" to "1/8\" to 1/4\" per foot (1–2%) — toilets, mains",
             "Rule of Thumb Slope" to "1/4\" bubble just touching the high line on level",
-            "Copper Nominal Size" to "OD is always 1/8\" larger than ID (1/2\" = 5/8\" OD)",
+            "Copper Nominal Size" to "OD is 1/8\" larger than nominal size (not ID — e.g. 1/2\" Type L: 0.625\" OD, 0.545\" ID)",
             "PEX-A vs PEX-B" to "A = expansion rings (more freeze tolerant) · B = crimp/cinch",
-            "4\" Cleanout Max Spacing" to "Every 100 ft on mains & >45° turns (1 covers turns within 40 ft, MPC/IPC 708.1.4)"
+            "Drain Cleanout Max Spacing" to "Every 100 ft on horizontal drains (IPC 708.1.1) & >45° turns (1 covers turns within 40 ft, IPC 708.1.4)"
         )
         else -> listOf(
             "Standard 80-lb Concrete" to "~3 qt water/bag · adds 0.60 cu ft/bag (45 bags/yd)",

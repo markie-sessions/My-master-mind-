@@ -1,0 +1,426 @@
+MY MASTERMIND — ACADEMY + APP FIX PACK
+Prepared Dec 21, 2026 from academy-fact-check-2026-12-21.md
+Source audited: GitHub markie-sessions/My-master-mind- head 3979c0ec
+
+HOW TO USE
+1. Paste PROMPT 1 into AI Studio first. It fixes every safety, high, and
+   medium Academy finding, plus the Play Billing blocker, in one pass.
+2. Then paste PROMPT 2 for the app-wide medium findings.
+3. LISTING CORRECTIONS at the end are for the Play Console store listing,
+   not AI Studio. Do not paste those into AI Studio.
+
+======================================================================
+PROMPT 1 — PASTE INTO AI STUDIO (ACADEMY SAFETY + HIGH + MEDIUM FIXES)
+======================================================================
+
+Fix the following fact-checked errors in My Mastermind. Change NOTHING
+else: no redesign, no new features, no refactoring beyond what each fix
+requires, no changes to correct quiz answers or formulas.
+
+GLOBAL RULES FOR THIS PASS
+- Every changed user-facing string must be updated in ALL 11 languages
+  in the same commit, with the same meaning and the same numbers. Do not
+  leave any language with the old wrong text.
+- Where a fix changes a number, formula, or answer, update the worked
+  solution, the answer key, and every language variant to match.
+- Bump versionCode from 1 to 2 (keep versionName 1.0 unless you must
+  change it; if you change it, say so in the summary).
+- Upgrade Play Billing Library from 7.1.1 to the latest stable 8.x
+  release and fix any compile errors that upgrade causes, changing
+  nothing else about billing behavior or product IDs
+  (mastermind_pro_monthly / mastermind_pro_yearly / mastermind_pro_lifetime
+  stay exactly as they are).
+- When done, show a diff summary listing each numbered fix below, the
+  files changed, and confirmation that all 11 languages were updated
+  for each changed string. If any fix cannot be done as written, stop
+  and say which one and why instead of improvising.
+
+SAFETY FIXES
+
+S1. Mushroom rebar caps (TranslatedOshaAndDrillsBank.kt, OSHA topic,
+all 11 languages).
+WRONG TEXT teaches: "Install protective mushroom caps over all exposed
+vertical rebar ends" as sufficient protection. Standard mushroom caps
+are scratch protection only and give zero impalement protection, even
+from a 3-ft fall.
+REPLACE WITH text that teaches, in substance: "Mushroom caps alone do
+NOT protect against impalement. Guard every exposed vertical rebar end
+with steel-reinforced impalement caps, wood troughs, or bend the bars
+over — or use fall protection that keeps workers from falling onto
+them (OSHA 29 CFR 1926.701(b))."
+
+S2. 811 hand-dig distance (TranslatedOshaAndDrillsBank.kt, all
+11 languages).
+WRONG TEXT: "Hand-dig within 24\" of marked utilities."
+Tolerance zones are state law. Michigan requires soft excavation
+(hand digging / vacuum) inside a caution zone 4 ft on EITHER SIDE of
+the marks.
+REPLACE WITH text that teaches, in substance: "Call 811 before you
+dig. Tolerance zones are set by state law — in Michigan, use soft
+excavation (hand dig or vacuum) within 4 ft on either side of the
+utility marks. Check your state's zone before digging anywhere else."
+Remove the 24-inch figure everywhere it appears.
+
+S3. Nail-gun distance (TranslatedOshaAndDrillsBank.kt, all
+11 languages).
+WRONG TEXT: "Keep hands 6\"+ clear of framing nailer path." There is
+no OSHA 6-inch rule and deflected nails travel farther than 6 inches.
+DELETE the 6-inch figure. REPLACE WITH text that teaches, in
+substance: "Never put a hand in the nailer's line of fire — nails can
+deflect through studs and travel well past the work. Use a
+full-sequential trigger, keep the tool pointed away from yourself and
+others, disconnect air/power before clearing jams or handing the tool
+off, and wear eye protection."
+
+S4. Header jack-stud drill (code-violation drill, all 11 languages).
+WRONG BEHAVIOR: the drill implies 1 jack stud per end is enough for a
+6-ft load-bearing header, with no load conditions stated. Jack count
+comes from IRC Tables R602.7(1) and R602.7(2) and depends on span,
+building width, stories supported, and snow load; a 6-ft exterior
+load-bearing header commonly needs 2 jack studs per end.
+FIX: restate the drill so the correct answer teaches that jack-stud
+count is read from IRC Tables R602.7(1)/(2) for the actual span and
+loads, and that 1 jack per end is NOT assumed enough for a 6-ft
+load-bearing header. Keep the drill's hotspot mechanics unchanged.
+
+S5. Rebar lap splice length (WorkforceSchoolLabTool.kt lab text, all
+11 languages).
+WRONG TEXT teaches a 12-inch lap as the splice length. 12 inches is
+only the ACI 318 minimum floor. A #4 Grade 60 Class B lap splice is
+about 25 inches in 4,000 psi concrete and about 29 inches in
+3,000 psi concrete.
+REPLACE WITH text that teaches, in substance: "Lap length depends on
+bar size, grade, concrete strength, and splice class — 12 in. is only
+the code minimum floor, not the working lap. Example: #4 Gr60 Class B
+lap is about 25 in. at 4,000 psi and about 29 in. at 3,000 psi. Use
+the lap table for your bar and mix."
+
+HIGH FIXES
+
+H1. Lab 1 concrete under-order (WorkforceSchoolLabTool.kt, all
+11 languages).
+WRONG ANSWER orders 10.0 cu yd. The scenario includes 12 in. x 12 in.
+thickened edges, which the answer ignores. True volume is about
+11.46 cu yd; with 10% waste that is about 12.6 cu yd, so the correct
+order is about 13 cu yd.
+FIX: rewrite the worked solution to include the thickened-edge volume
+step by step, ending at approximately 11.46 cu yd net, 12.6 cu yd
+with 10% waste, order 13 cu yd. Update the answer key and every
+language variant to the same numbers.
+
+H2. Certificate overclaim and farming (WorkforceSchoolLabTool.kt
+certificate + rank logic, all 11 languages where strings exist;
+certificate screen itself must also be translated if it is currently
+English-only).
+WRONG BEHAVIOR: certificate says "verified jobsite & algebra
+proficiency," prints at 0/0 with a default name, rank is a lifetime
+cumulative counter over 8 repeating questions (Master Builder can be
+earned by answering the same question right 10 times, e.g. 10 correct
+out of 100 attempts), accuracy is ignored, and exam mode can be
+toggled mid-question.
+FIX ALL OF THE FOLLOWING:
+a) Reword the certificate to participation/progress language. It must
+   NOT say "verified proficiency" or anything claiming certification.
+   Use wording in substance: "Certificate of Completion — My
+   Mastermind Academy practice: shop quiz, code drills, and X-Y
+   coordinate challenges."
+b) Certificate cannot print/save until: a real name is entered (not
+   the default/blank name), all 8 unique quiz questions have been
+   answered correctly at least once, and all 3 X-Y lesson modes (or
+   the XY challenges the certificate lists) are completed. At 0/0 the
+   print action is disabled with a short explanation of what is left.
+c) Rank progress counts UNIQUE questions answered correctly, not total
+   correct taps. Repeating one question gives no additional rank
+   credit. Master Builder requires all 8 unique quiz questions correct
+   plus the XY completion in (b).
+d) Accuracy counts: track total attempts and correct attempts; rank
+   advancement and certificate eligibility require at least 80%
+   accuracy on unique-question first attempts. Show the accuracy on
+   the Academy screen and on the certificate.
+e) Exam mode cannot be toggled while a question is in progress;
+   changing mode resets the current question.
+
+H3. Fake gradebook students (SpotViolationLabSection.kt).
+WRONG BEHAVIOR: gradebook ships pre-loaded with "Jordan M. 8/10" and
+"Elena R. 9/10," and those fake rows are included in CSV export.
+FIX: seed the roster EMPTY. CSV export contains only students the
+user actually added. On upgrade, if an existing roster contains
+exactly those two untouched seed rows and nothing else, clear them.
+
+MEDIUM ACADEMY FIXES
+
+M1. Lab 1 rebar count method (all 11 languages).
+WRONG METHOD teaches 13 + 16 runs while also teaching 3 in. edge
+clearance. At 24 in. on center with 3 in. clear each side, the
+correct counts are 12 + 15 runs. Rewrite the worked solution using
+the clear dimension (slab dimension minus 6 in. total) so the method
+and the count agree, and update the final stick count/answer key if
+the corrected method changes it.
+
+M2. Stair variance rule (all 11 languages).
+WRONG TEXT states the 3/8 in. riser/tread variance limit as a
+consecutive-step rule. IRC limits the difference between the
+GREATEST and SMALLEST riser height (and tread depth) within the
+flight to 3/8 in. Correct the wording to greatest-vs-smallest in the
+flight.
+
+M3. NEC drill measurement point (all 11 languages).
+WRONG TEXT measures the 1-1/4 in. distance from the "drywall edge."
+NEC 300.4(A)(1) measures from the edge of the hole to the nearest
+edge of the wood member; holes closer than 1-1/4 in. need a steel
+plate at least 1/16 in. thick. Correct the measurement wording; the
+citation and plate requirement are already right, keep them.
+
+M4. Fall-protection bullet (all 11 languages).
+WRONG TEXT: "100% fall protection at 6 ft+" overstates the rule, and
+the guardrail bullet omits the specs.
+REPLACE WITH text that teaches, in substance: "Fall protection is
+generally required at 6 ft in construction, but trigger heights
+differ by task — scaffolds 10 ft, ladders and steel erection have
+their own rules. Guardrails: top rail 42 in. plus or minus 3 in.,
+midrail halfway down, toeboards where needed. Hole covers must
+support at least twice the weight of workers, equipment, and
+materials that may cross them, and be marked 'HOLE' or 'COVER'."
+
+M5. Silica bullet (all 11 languages).
+WRONG TEXT is generic. OSHA silica Table 1 (29 CFR 1926.1153) is
+task-specific, and some tasks require respirators even when the
+listed controls are used.
+REPLACE WITH text that teaches, in substance: "Silica controls are
+task-specific under OSHA Table 1 — the required control depends on
+the tool and task, and some tasks require a respirator even with wet
+methods or ventilation running. Check Table 1 for your exact task
+before cutting, grinding, or mixing."
+
+M6. French GFCI rating (French OSHA text only).
+WRONG TEXT: "différentiel 30 mA / GFCI" — 30 mA is the EU RCD
+rating. A US GFCI trips at 4–6 mA.
+FIX: in the French text, state the US GFCI trip level as 4–6 mA and
+remove the 30 mA figure. Check the other 10 languages for the same
+error and fix any that have it.
+
+M7. Lab 2 plate height wording (all 11 languages).
+WRONG TEXT: "9' plate height" paired with 104-5/8 in. studs. Those
+studs make a wall about 109-1/8 in. tall with plates, not 9 ft.
+FIX: restate the scenario consistently — either call it a
+104-5/8 in. precut stud wall (about 9 ft 1-1/8 in. overall) and keep
+the precut math, or change the stud length to match a true 9 ft
+plate. The precut is standard; prefer fixing the wording, not the
+math. Keep all language variants numerically identical.
+
+M8. Lab 6 joist/rim double-count (all 11 languages).
+WRONG METHOD double-counts the end joists and the rim board, and
+joists at exactly 14 ft 0 in. leave no bearing allowance.
+FIX: rewrite the count so end joists and rim board are each counted
+once, and state the required bearing/trim allowance instead of an
+exact-fit 14 ft 0 in. joist. The span claim (2x10 SPF at 16 in. OC
+spans 15 ft 5 in.) is correct — keep it.
+
+M9. Lab 3 rafter math (all 11 languages).
+WRONG WORKED SOLUTION: claims a half-ridge deduction but never
+applies it; 174.4 in. converts to 14 ft 6-7/16 in., not 6-3/8 in.;
+the shingle bundle count excludes starter course and ridge cap; fly
+rafters are shown with no outlookers.
+FIX: apply the half-ridge deduction in the arithmetic, correct the
+fraction to 6-7/16 in. (or recompute cleanly and use the recomputed
+value everywhere), add starter and ridge-cap material to the bundle
+count, and either add outlookers for the fly rafters or remove the
+fly-rafter detail. Answer key and all languages must match.
+
+M10. Certificate drills row.
+WRONG BEHAVIOR: certificate row "Trade Math & Code Drills" shows quiz
+results only; drill results are never persisted or certificated.
+FIX: persist code-drill results (surviving cold restart, same as quiz
+and XY persistence) and show the actual drill score on the
+certificate, or rename the row to "Trade Math" so it does not claim
+drills. Prefer persisting and showing the real drill score.
+
+M11. Student lab QR answer leak.
+WRONG BEHAVIOR: the built-in student lab QR contains the worked
+answers (defeating the Pro answer-key gate), is English-only, and the
+custom QR silently truncates long questions.
+FIX: student QR payload contains the questions only, no answers;
+answers stay behind the Pro answer-key gate. Localize the QR content
+to the selected language. If a custom question is too long for the
+QR payload, show a clear error instead of silently truncating.
+
+M12. Trench bullet completeness (all 11 languages).
+WRONG TEXT omits: the stable-rock exception, the rule that a
+competent person must inspect and decide on protection for trenches
+under 5 ft, and daily inspection.
+ADD those three points to the trench bullet, in substance: "Trenches
+5 ft or deeper need a protective system unless the excavation is
+entirely in stable rock. Under 5 ft, a competent person still
+inspects and decides if protection is needed. The competent person
+inspects the excavation daily and after rain or any event that could
+change conditions." Keep the rest of the bullet, which is accurate.
+
+ALSO IN THIS PASS (persistence gap found with the Academy audit):
+Code-drill results, roster, student names, and custom labs currently
+use rememberSaveable only and are lost on cold restart. Persist them
+the same way quiz and XY progress are persisted (DataStore), so
+nothing in Academy is lost when the app closes.
+
+END OF PROMPT 1. Show the diff summary described in the global rules.
+
+======================================================================
+PROMPT 2 — PASTE INTO AI STUDIO AFTER PROMPT 1 (APP-WIDE MEDIUMS)
+======================================================================
+
+Fix the following fact-checked app-wide issues in My Mastermind.
+Change NOTHING else: no redesign, no new features beyond what each fix
+requires. Every changed user-facing string must be updated in ALL 11
+languages in the same commit. When done, show a diff summary listing
+each numbered fix and the files changed.
+
+A1. Rebar calculator overbuy (ConcreteAndSiteTools.kt).
+The calculator teaches 3 in. edge clearance but computes runs on the
+full slab dimension, overbuying about 4 sticks (~8%, ~$36) on the
+default 30x24 slab. FIX: compute run counts on the clear dimension
+(slab dimension minus 0.5 ft total, i.e. 3 in. each side) so the math
+matches the clearance the app teaches.
+
+A2. Fence calculator double-sell.
+With pre-built panels selected, the calculator still sells rails
+(26 rails on a 100 ft panel job), and pickets ignore post width and
+the short last section. FIX: when pre-built panels are selected,
+rails = 0; picket count accounts for post width and the actual last
+section length.
+
+A3. Punch list per-job + saved sign-off.
+Punch list is currently global, not per-job, and sign-off is blank
+print lines with no in-app signature or date. FIX: punch lists belong
+to a saved job; sign-off captures signer name, signature, and date
+in-app, persists with the job, and prints on the punch-list PDF.
+
+A4. Change orders must save.
+Change orders currently do not save — no list, numbering, or history.
+FIX: change orders save to the job with sequential numbering, date,
+amount, description, and approval status, and remain viewable in a
+per-job history list after app restart.
+
+A5. Delivery tracker fields.
+Delivery tracker is manual 3-state status only, with no ETA or
+vendor. FIX: each delivery record gets vendor/supplier, expected
+date/time (ETA), and notes fields, persisted with the job, alongside
+the existing status.
+
+A6. Build-a-House estimating errors.
+Fix all of: (a) two-story trim undercount — trim perimeter is counted
+once for a two-story house; count it per story. (b) lot/setback
+inputs can be coerced into drawing an impossible lot — validate and
+show an error instead of drawing it. (c) finish-tier $/sq ft does not
+reconcile (default mid plan totals about $160/sq ft against a $205
+tier) — make the tier rate and the rolled-up total agree, and show
+which one governs. (d) HVAC sizing uses a x0.65 factor with a silent
+120k BTU cap that can undersize — remove the silent cap, show the
+uncapped load, and warn when the selected equipment is below it.
+(e) missing scope is silently absent (stairs, headers, excavation,
+septic/well, appliances) — list excluded scope explicitly on the
+budget screen and printout instead of omitting it.
+
+A7. Drawing accuracy claims.
+Board Feet claims "drawn to proportion," Roofing claims "drawn to
+pitch" while exaggerating pitch about 1.6x, and On The 45 claims
+"row by row" while drawing a correct-spacing hatch. FIX: either make
+each drawing match its claim (true proportion, true pitch, actual
+rows) or change the claim text to say the drawing is schematic.
+Slab/rebar/stair/rafter/flooring drawings are genuinely to scale —
+do not touch them.
+
+A8. Photo proof timestamp honesty.
+Photo timestamp is save/import time, not EXIF capture time, and there
+is no GPS. FIX: read EXIF capture time when available and label it as
+capture time; when only save/import time exists, label it exactly
+that. Do not present import time as proof of when the photo was taken.
+
+A9. Voice Tape Math honesty and math order.
+Offline speech recognition is not guaranteed, and the math evaluates
+left-to-right with no operator precedence. FIX: if offline
+recognition is unavailable on the device, say so in the UI instead of
+implying it works offline; apply standard operator precedence
+(multiplication/division before addition/subtraction) or clearly
+label the result as left-to-right tape math.
+
+A10. "100% offline" claim.
+The blanket offline claim is overbroad: AI assistants, weather, cloud
+sync, billing, and speech recognition need network or Play services.
+FIX: change the claim everywhere in-app to state that calculators and
+saved jobs work offline, and name the features that need a
+connection.
+
+A11. AI assistant fallback.
+AI calls are real, but a non-transient failure of the primary model
+may not fall back. FIX: on any primary-model failure, fall back to
+the secondary model and tell the user which one answered; if both
+fail, show a clear offline/error message instead of hanging or
+returning empty text.
+
+END OF PROMPT 2. Show the diff summary described above.
+
+======================================================================
+LISTING CORRECTIONS — PLAY CONSOLE STORE LISTING (NOT AI STUDIO)
+======================================================================
+
+These correct ~/workspace/my-mastermind-play/store-listing/listing.txt
+against the fact-check. Apply in Play Console when the listing is next
+edited; do not paste into AI Studio.
+
+L1. Tool count: 64 tools, 44 estimating calculators — not 61.
+- REPLACE "61 construction estimating and jobsite tools" WITH
+  "64 jobsite tools — 44 estimating calculators plus planning,
+  training, and crew tools".
+- REPLACE "Free to download. All 61 calculators are in the free tier."
+  WITH "Free to download. All 44 estimating calculators are in the
+  free tier."
+- Never say "64 calculators"; 64 is the tool count, 44 is the
+  calculator count.
+
+L2. Remove drag-the-bars claim for Android.
+The Android build uses typed fields; there is no drag/slider input.
+Drag-the-bars describes the web version only.
+- SHORT DESCRIPTION REPLACE "Visual job-site calculator — drag the
+  bars, every tool draws the job." WITH "Visual job-site tools —
+  every calculator draws the job to scale." (64 characters)
+- FULL DESCRIPTION REPLACE "Instead of typing numbers into a blank
+  box and hoping, you drag the bars and watch the slab, wall, roof,
+  deck, or floor plan change to scale right in front of you. See it
+  built before you build it." WITH "Type in your measurements and
+  watch the slab, wall, roof, deck, or floor plan drawn to scale
+  right in front of you. See it built before you build it."
+- DELETE bullet "Drag-the-bars inputs — fast with gloves, dust, and
+  glare". REPLACE WITH "Big typed inputs and plain answers — fast
+  with gloves, dust, and glare".
+- SOFTEN bullet "Every calculator draws the job to scale" — fence,
+  roofing, and board-feet drawings are schematic. REPLACE WITH
+  "Calculators draw the job — slab, stair, rafter, and floor plans
+  to scale".
+
+L3. Language claim fix.
+11 languages are real for app screens, Academy, OSHA talks, and Crew
+QR voice, but calculator bodies (labels, answers, notes) are
+English-only in every language, including Spanish.
+- REPLACE bullet "11 languages, so the whole crew can read the sheet"
+  WITH "11 languages for app screens, Academy training, and safety
+  talks; calculator screens in English".
+- Do not claim tools/calculators run in 11 languages until calculator
+  bodies are actually translated.
+
+L4. Offline claim fix (matches Prompt 2 item A10).
+- REPLACE bullet "Works offline on the job, in dead zones" WITH
+  "Calculators and saved jobs work offline in dead zones; AI,
+  weather, and sync need a connection".
+
+======================================================================
+TRACEABILITY
+======================================================================
+Prompt 1 items S1–S5, H1–H3, M1–M12 map one-to-one to the Safety,
+High, and Medium (Academy) sections of
+academy-fact-check-2026-12-21.md. The persistence paragraph maps to
+the report's Academy feature table (drills/roster/names/custom labs
+rememberSaveable-only). Billing 8.x + versionCode 2 map to the known
+Play blocker (AAB on Billing 7.1.1, Play requires 8.0.0+).
+Prompt 2 items A1–A11 map to the report's Medium (app-wide) section.
+Listing items L1–L4 map to the report's tool-count, drag-bars,
+language, and offline findings. No fix in this pack comes from
+outside the report.

@@ -2,13 +2,21 @@ package com.example
 
 import com.example.data.JobsiteWeatherService
 import com.example.data.JobsiteWeatherSnapshot
+import com.example.model.AcademyConstants
+import com.example.model.AcademyProgress
+import com.example.model.BasketItem
 import com.example.model.BuildHousePhase
 import com.example.model.BuildHousePlanState
+import com.example.model.ChangeOrderRecord
 import com.example.model.CrewTimeLog
+import com.example.model.FieldUiCopy
+import com.example.model.JobPhotoEntry
+import com.example.model.JobsiteChecklists
 import com.example.model.Localization
 import com.example.model.MaterialEstimator
 import com.example.model.PriceBook
 import com.example.model.ProgressInvoice
+import com.example.model.PunchSignOffRecord
 import com.example.model.SavedProject
 import com.example.model.StockOptimizer
 import com.example.model.TapeMeasureParser
@@ -20,7 +28,9 @@ import com.example.model.TranslatedOshaAndDrillsBank
 import com.example.model.TranslatedQuizBank
 import com.example.model.UserRole
 import com.example.model.WorkspaceTab
+import com.example.ui.calculators.buildLocalizedStudentLabQrSheet
 import com.example.ui.calculators.calculateBuildHousePlan
+import com.example.ui.calculators.validateCustomQrPayload
 import com.example.ui.components.TapeSpeechEngine
 import com.example.util.CrewCutSpeech
 import org.junit.Assert.assertEquals
@@ -330,5 +340,252 @@ class TradeMathVerificationTest {
         assertEquals(13, deckSheet.cuts.first { it.label == "Deck Joists" }.qty)
         assertEquals("12 ft", deckSheet.cuts.first { it.label == "Deck Joists" }.length)
         assertEquals(8, deckSheet.cuts.first { it.label == "Support Posts (4×4/6×6)" }.qty)
+    }
+
+    @Test
+    fun academyProgress_preventsQuestionFarmingAndGatesCertificateHonesty() {
+        // Farming question 0 ten times must not advance rank or certificate eligibility
+        var farmed = AcademyProgress(studentName = "Sam Rivera", solvedChallenges = listOf(0, 1, 2, 3))
+        repeat(10) { farmed = farmed.recordQuizAttempt(canonicalQuestionIndex = 0, isCorrect = true) }
+        assertEquals(1, farmed.uniqueCorrectCount)
+        assertEquals(1, farmed.firstAttemptCount)
+        assertEquals(0, farmed.rankTier)
+        assertFalse(farmed.isCertificateEligible)
+
+        // Getting all 8 unique questions right eventually, but failing 3 on first attempt (62% < 80%) fails eligibility
+        var lowAcc = AcademyProgress(studentName = "Sam Rivera", solvedChallenges = listOf(0, 1, 2, 3))
+        for (i in 0..7) {
+            if (i < 3) lowAcc = lowAcc.recordQuizAttempt(i, false)
+            lowAcc = lowAcc.recordQuizAttempt(i, true)
+        }
+        assertEquals(8, lowAcc.uniqueCorrectCount)
+        assertEquals(62, lowAcc.firstAttemptAccuracyPct)
+        assertEquals(0, lowAcc.rankTier)
+        assertFalse(lowAcc.isCertificateEligible)
+
+        // Passing 7/8 on first attempt (87% >= 80%), solving all 8 unique + 4/4 X-Y, but blank/placeholder name blocks cert
+        var validNoName = AcademyProgress(studentName = "Student", solvedChallenges = listOf(0, 1, 2, 3))
+        validNoName = validNoName.recordQuizAttempt(0, false)
+        for (i in 0..7) validNoName = validNoName.recordQuizAttempt(i, true)
+        assertEquals(8, validNoName.uniqueCorrectCount)
+        assertEquals(87, validNoName.firstAttemptAccuracyPct)
+        assertEquals(2, validNoName.rankTier)
+        assertFalse(validNoName.isCertificateEligible)
+
+        // Real student name unlocks certificate eligibility
+        val eligible = validNoName.copy(studentName = "Sam Rivera")
+        assertTrue(eligible.isCertificateEligible)
+    }
+
+    @Test
+    fun academyProgress_clearsLegacySeedRosterOnMigrationAndKeepsRealRows() {
+        val legacy = AcademyProgress(rosterRows = AcademyConstants.LEGACY_SEED_ROSTER)
+        assertTrue(legacy.sanitizedForMigration().rosterRows.isEmpty())
+
+        val realRows = listOf("Alex P.|8/8 (100%)|4/4")
+        val real = AcademyProgress(rosterRows = realRows)
+        assertEquals(realRows, real.sanitizedForMigration().rosterRows)
+        assertTrue(AcademyProgress().rosterRows.isEmpty())
+    }
+
+    @Test
+    fun oshaAndLabs_verifiedSafetyAndMathAcrossAllElevenLanguages() {
+        val allLangs = listOf("en", "es", "fr", "de", "pt", "vi", "zh", "tl", "pl", "it", "ja")
+        allLangs.forEach { code ->
+            val oshaBlob = TranslatedOshaAndDrillsBank.oshaTopics(code)
+                .joinToString("\n") { it.title + " " + it.bullets.joinToString(" ") }
+            assertFalse("Stale 24\" found in OSHA ($code)", oshaBlob.contains("24\""))
+            assertFalse("Stale 60 cm found in OSHA ($code)", oshaBlob.contains("60 cm"))
+            assertFalse("Stale 6\"+ found in OSHA ($code)", oshaBlob.contains("6\"+"))
+            assertFalse("Stale 15 cm found in OSHA ($code)", oshaBlob.contains("15 cm"))
+            assertFalse("Stale 30 mA found in OSHA ($code)", oshaBlob.contains("30 mA"))
+            assertTrue("Missing 4–6 mA / 4-6 mA GFCI trip in OSHA ($code)", oshaBlob.contains("4–6 mA") || oshaBlob.contains("4-6 mA"))
+            assertTrue("Missing 1926.701(b) in OSHA ($code)", oshaBlob.contains("1926.701(b)"))
+            assertTrue("Missing 1926.1153 in OSHA ($code)", oshaBlob.contains("1926.1153"))
+
+            val drill2 = TranslatedOshaAndDrillsBank.codeDrills(code)[1]
+            val drill2Blob = "${drill2.prompt} ${drill2.explanation}"
+            assertTrue("Drill 2 missing R602.7 ($code)", drill2Blob.contains("R602.7"))
+
+            val labs = TranslatedClassroomLabs.labsFor(code)
+            val lab1Blob = labs[0].scenarioPrompt + " " + labs[0].problems.joinToString(" ") { "${it.first} ${it.second}" }
+            assertTrue("Lab 1 missing 11.46/11,46 ($code)", lab1Blob.contains("11.46") || lab1Blob.contains("11,46"))
+            assertTrue("Lab 1 missing 13.0/13,0 ($code)", lab1Blob.contains("13.0") || lab1Blob.contains("13,0"))
+            assertTrue("Lab 1 missing 759.5/759,5 ($code)", lab1Blob.contains("759.5") || lab1Blob.contains("759,5"))
+            assertTrue("Lab 1 missing 819.9/819,9 ($code)", lab1Blob.contains("819.9") || lab1Blob.contains("819,9"))
+            assertTrue("Lab 1 missing 41 sticks ($code)", lab1Blob.contains("41"))
+            assertTrue("Lab 1 missing 19\" lap ($code)", lab1Blob.contains("19\""))
+            assertTrue("Lab 1 missing 25\" lap ($code)", lab1Blob.contains("25\""))
+            assertTrue("Lab 1 missing 22\" lap ($code)", lab1Blob.contains("22\""))
+            assertTrue("Lab 1 missing 28\" lap ($code)", lab1Blob.contains("28\""))
+            assertFalse("Stale 29\" lap found in Lab 1 ($code)", lab1Blob.contains("29\""))
+
+            val lab2Blob = labs[1].scenarioPrompt
+            assertTrue("Lab 2 missing 104-5/8\" ($code)", lab2Blob.contains("104-5/8\""))
+
+            val lab3Blob = labs[2].problems.joinToString(" ") { "${it.first} ${it.second}" }
+            assertTrue("Lab 3 missing 14' 5-9/16\" ($code)", lab3Blob.contains("14' 5-9/16\""))
+            assertTrue("Lab 3 missing 37 bundles ($code)", lab3Blob.contains("37"))
+
+            val lab6Blob = labs[5].problems.joinToString(" ") { "${it.first} ${it.second}" }
+            assertTrue("Lab 6 missing 72' rim ($code)", lab6Blob.contains("72'"))
+            assertTrue("Lab 6 missing 16' stock ($code)", lab6Blob.contains("16'"))
+
+            // Certificate copy & drill captions exist in all 11 languages
+            assertTrue("Missing CERT_TITLE for $code", FieldUiCopy.text("CERT_TITLE", code) != "CERT_TITLE")
+            assertTrue("Missing ROSTER_EMPTY_HINT for $code", FieldUiCopy.text("ROSTER_EMPTY_HINT", code) != "ROSTER_EMPTY_HINT")
+            assertTrue("Missing QR_TOO_LONG_ERR for $code", FieldUiCopy.text("QR_TOO_LONG_ERR", code) != "QR_TOO_LONG_ERR")
+            for (d in 0..3) {
+                assertTrue("Missing drillCaption $d for $code", FieldUiCopy.drillCaption(d, code).isNotBlank())
+            }
+        }
+    }
+
+    @Test
+    fun studentLabQr_excludesWorkedAnswersAndValidatesCustomLimits() {
+        val allLangs = listOf("en", "es", "fr", "de", "pt", "vi", "zh", "tl", "pl", "it", "ja")
+        allLangs.forEach { code ->
+            val lab1 = TranslatedClassroomLabs.labsFor(code)[0]
+            val sheet = buildLocalizedStudentLabQrSheet(
+                lab = lab1,
+                courseName = "CTE Carpentry 101",
+                instructorName = "Coach Rivera",
+                langCode = code,
+                nowMillis = 1234L
+            )
+            val combined = buildString {
+                append(sheet.title).append(' ')
+                append(sheet.instructions).append(' ')
+                sheet.cuts.forEach { append(it.label).append(' ').append(it.length).append(' ').append(it.note).append(' ') }
+            }
+            assertFalse("Student QR leaked 11.46 ($code)", combined.contains("11.46") || combined.contains("11,46"))
+            assertFalse("Student QR leaked 13.0 ($code)", combined.contains("13.0") || combined.contains("13,0"))
+            assertFalse("Student QR leaked 759.5 ($code)", combined.contains("759.5") || combined.contains("759,5"))
+            assertFalse("Student QR leaked 819.9 ($code)", combined.contains("819.9") || combined.contains("819,9"))
+            assertFalse("Student QR leaked 762.75 ($code)", combined.contains("762.75") || combined.contains("762,75"))
+            assertEquals(4, sheet.cuts.size)
+        }
+
+        val items = JobsiteChecklists.defaultItems().associateBy { it.id }
+        assertTrue("fin_3 must check water seal", items.getValue("fin_3").text.contains("water seal"))
+        assertTrue("frm_2 must cite IRC R602.3.2 24\" min", items.getValue("frm_2").text.contains("24\"") && items.getValue("frm_2").text.contains("R602.3.2"))
+        assertTrue("mep_1 must cite NEC 300.4(A)(1)", items.getValue("mep_1").text.contains("300.4(A)(1)"))
+
+        // Valid custom QR returns no issues
+        val okIssues = validateCustomQrPayload(
+            title = "Period 1 Check",
+            foreman = "Coach Rivera",
+            course = "CTE Framing",
+            scenario = "Show your work.",
+            questions = listOf("Find the slope between A(0,2) and B(8,6).")
+        )
+        assertTrue(okIssues.isEmpty())
+
+        // Oversized question and instructions are flagged instead of silently truncated
+        val badIssues = validateCustomQrPayload(
+            title = "A".repeat(85),
+            foreman = "B".repeat(45),
+            course = "C".repeat(95),
+            scenario = "D".repeat(420),
+            questions = listOf("Q".repeat(130))
+        )
+        assertEquals(5, badIssues.size)
+    }
+
+    @Test
+    fun prompt2_buildAHouseValidatesLotScalesTrimUncapsHvacAndListsExclusions() {
+        val pb = PriceBook()
+        val oneStory = BuildHousePlanState(
+            styleIdx = 0,
+            lengthFt = "40",
+            widthFt = "30",
+            stories = 1,
+            ceilFt = "9",
+            pitch = "6",
+            winCount = "10",
+            doorCount = "2",
+            lotLengthFt = "90",
+            lotWidthFt = "100",
+            frontSetbackFt = "25",
+            climateZoneIdx = 0,
+            hasGarage = false,
+            hasPorch = false,
+            hasPatio = false,
+            hasIsland = false
+        )
+        val c1 = calculateBuildHousePlan(oneStory, pb)
+        val c2 = calculateBuildHousePlan(oneStory.copy(stories = 2), pb)
+        assertNull(c1.lotValidationError)
+        assertTrue(c1.excludedScope.any { it.contains("Stairs", ignoreCase = true) })
+        assertTrue(c1.excludedScope.any { it.contains("Septic", ignoreCase = true) })
+        assertTrue(c1.excludedScope.any { it.contains("Tree", ignoreCase = true) })
+        assertEquals(c1.livingSqFt * c1.tierRatePerSqFt, c1.tierBenchmarkTotal, 0.01)
+
+        // Two-story trim must scale with stories (perimeter * stories + partitions * stories)
+        val trim1 = Regex("(\\d+) lin ft baseboard").find(
+            c1.phases[5].materialRows.first { it.first.contains("Doors & Interior Trim") }.second
+        )!!.groupValues[1].toInt()
+        val trim2 = Regex("(\\d+) lin ft baseboard").find(
+            c2.phases[5].materialRows.first { it.first.contains("Doors & Interior Trim") }.second
+        )!!.groupValues[1].toInt()
+        assertTrue("Expected 2-story trim ($trim2) much higher than 1-story ($trim1)", trim2 > trim1 + 250)
+
+        // Invalid tiny lot must flag error instead of silently clamping
+        val badLot = calculateBuildHousePlan(
+            oneStory.copy(lotLengthFt = "20", lotWidthFt = "30", frontSetbackFt = "25"),
+            pb
+        )
+        assertTrue("Expected lotValidationError on tiny lot", !badLot.lotValidationError.isNullOrBlank())
+
+        // Zero lot dimensions must still produce a validation error cleanly
+        val zeroLot = calculateBuildHousePlan(oneStory.copy(lotLengthFt = "0", lotWidthFt = "0"), pb)
+        assertTrue("Expected lotValidationError on zero lot", !zeroLot.lotValidationError.isNullOrBlank())
+
+        // Large 2-story cold climate house with neutral 1.0 envelope factor exceeds 120,000 BTU residential class
+        assertTrue("Expected uncapped HVAC load > 120k BTU for 2400 sq ft very cold home", c2.heatBtuRaw > 120000.0)
+        assertTrue(c2.hvacExceedsResidentialClass)
+        val hvacRow = c2.phases[4].materialRows.first { it.first.startsWith("HVAC") }.second
+        assertTrue("Expected EXCEEDS 120k warning in HVAC row: $hvacRow", hvacRow.contains("EXCEEDS 120k"))
+    }
+
+    @Test
+    fun prompt2_tapeSpeechEngineRespectsOperatorPrecedence() {
+        assertEquals(14.0, TapeSpeechEngine.evaluate("2\" + 3\" * 4").valueInches!!, 0.0001)
+        assertEquals(8.0, TapeSpeechEngine.evaluate("10\" - 4\" / 2").valueInches!!, 0.0001)
+        assertEquals(11.0, TapeSpeechEngine.evaluate("2\" + 6 * 3 / 2").valueInches!!, 0.0001)
+        assertEquals("Cannot divide by zero", TapeSpeechEngine.evaluate("10\" + 4\" / 0").error)
+    }
+
+    @Test
+    fun prompt2_allElevenTaglinesAreHonestAboutOfflineVsOnline() {
+        val allLangs = listOf("en", "es", "fr", "de", "pt", "vi", "zh", "tl", "pl", "it", "ja")
+        allLangs.forEach { code ->
+            val tag = Localization.tagline(code)
+            assertFalse("Tagline should not claim 100% offline ($code)", tag.contains("100%"))
+            assertTrue("Tagline should mention AI ($code): $tag", tag.contains("AI") || tag.contains("IA") || tag.contains("KI"))
+            assertTrue("Tagline should be substantive ($code): $tag", tag.length >= 40)
+        }
+    }
+
+    @Test
+    fun prompt2_modelsSupportPunchSignOffsChangeOrdersDeliveriesAndExifSource() {
+        val co = ChangeOrderRecord(
+            id = 1L,
+            number = 3,
+            dateLabel = "Dec 22, 2026",
+            title = "Add Outlet",
+            description = "Add 20A GFCI outlet on patio wall",
+            amount = 250.0,
+            clientInitials = "JS"
+        )
+        assertEquals("CO-003", co.displayCode)
+        val item = BasketItem(id = 2L, title = "Rebar", text = "20 sticks", vendor = "White Cap", etaLabel = "Tue AM", deliveryNote = "Gate 2")
+        assertEquals("White Cap", item.vendor)
+        val sign = PunchSignOffRecord(phase = "Final", signerName = "Alex R.", signatureBase64 = "abc", signedDateLabel = "Dec 22")
+        val photo = JobPhotoEntry(id = 5L, phaseTag = "Framing", caption = "Straps", timestampLabel = "Captured (EXIF): Dec 20", filePath = "/tmp/a.jpg", timestampSource = "exif_capture")
+        val proj = SavedProject(id = 10L, name = "Lot 4", punchSignOffs = listOf(sign), changeOrders = listOf(co), photoLog = listOf(photo))
+        assertEquals(1, proj.punchSignOffs.size)
+        assertEquals("CO-003", proj.changeOrders.first().displayCode)
+        assertEquals("exif_capture", proj.photoLog.first().timestampSource)
     }
 }

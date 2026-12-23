@@ -13,7 +13,7 @@ android {
         applicationId = "com.aistudio.mymastermind.krmqvx"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
+        versionCode = 2
         versionName = "1.0"
     }
 
@@ -85,7 +85,7 @@ dependencies {
         version { strictly("24.0.1") }
     }
     implementation(libs.firebase.appcheck.recaptcha)
-    implementation(libs.firebase.appcheck.debug)
+    debugImplementation(libs.firebase.appcheck.debug)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.googleid)

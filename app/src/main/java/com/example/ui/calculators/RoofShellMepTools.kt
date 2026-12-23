@@ -204,10 +204,15 @@ fun RoofingShinglesTool(
                 val slopeLen = (w / 2.0 + oh) * sf
                 val sc = size.width / 760f
                 withTransform({ scale(sc, sc, Offset.Zero) }) {
-                    val bx = 110f
+                    val halfRunBase = 210f
+                    val rawPitchRatio = (pitch.toFloat().coerceAtLeast(0.5f)) / 12f
+                    val rawRise = rawPitchRatio * halfRunBase
+                    val maxDrawRise = 165f
+                    val roofScale = if (rawRise > maxDrawRise) maxDrawRise / rawRise else 1f
+                    val bw = (halfRunBase * 2f) * roofScale
+                    val bh = rawRise * roofScale
+                    val bx = 380f - bw / 2f
                     val by = 240f
-                    val bw = 420f
-                    val bh = min(170f, (pitch.toFloat() / 12f) * 420f * 0.8f)
                     val path = Path().apply {
                         moveTo(bx, by)
                         lineTo(bx + bw / 2f, by - bh)
@@ -223,7 +228,7 @@ fun RoofingShinglesTool(
                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f))
                     )
                     val p = makeTextPaint(android.graphics.Color.parseColor("#F2F0EB"), 17f, true)
-                    drawContext.canvas.nativeCanvas.drawText("$pitchTxt/12 pitch · slope ${formatNumber(slopeLen, 1)} ft", 380f, 282f, p)
+                    drawContext.canvas.nativeCanvas.drawText("$pitchTxt/12 true pitch · slope ${formatNumber(slopeLen, 1)} ft", 380f, 282f, p)
                     drawContext.canvas.nativeCanvas.drawText("ridge", bx + bw / 2f, by - bh - 12f, p)
                 }
             }
@@ -807,7 +812,7 @@ fun ElectricalLoadTool(
         val panel = listOf(100, 125, 150, 200, 225, 400).firstOrNull { it >= amps } ?: 400
         val circuits = ceilDiv(sq * 3.0, 1440.0) + (if (rg > 0) 1 else 0) + (if (dr > 0) 1 else 0) + (if (wh > 0) 1 else 0) + (if (ac > 0) 2 else 0) + 2
         styledAnswer {
-            text("Connected load ≈ ").accent("${formatInt(total.roundToInt())} VA").text(" → ")
+            text("Estimated demand ≈ ").accent("${formatInt(total.roundToInt())} VA").text(" → ")
                 .alt("${amps.roundToInt()} amps").text(" of demand")
             newline().text("• Service / panel: ").alt("$panel amp").text(" panel is the planning answer")
             if (amps > 110 && panel < 200) text(" — most builders round to 200 for EV and hot-tub headroom")
@@ -822,7 +827,7 @@ fun ElectricalLoadTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
-        noteText = "General lighting at 3 VA/sq ft + kitchen/laundry circuits with NEC demand factors. An electrician's real load calc governs.",
+        noteText = "Simplified planning estimate (3 VA/sq ft general lighting + kitchen/laundry + appliance allowances) — not a full NEC 220.42/220.82/220.53 worksheet. A licensed electrician's load calc governs.",
         onAddToBasket = onAddToBasket
     ) {
         InputRow {
@@ -939,13 +944,18 @@ fun HvacSizeTool(
         val heat = sq * hf * adj
         val tonsRaw = (sq / cpt) * adj
         val tons = max(1.5, (tonsRaw * 2.0).roundToInt() / 2.0)
-        val furn = listOf(40000, 60000, 80000, 100000, 120000).firstOrNull { it >= heat } ?: 120000
+        val furn = listOf(40000, 60000, 80000, 100000, 120000).firstOrNull { it >= heat }
         styledAnswer {
-            text("Heating load ≈ ").accent("${formatInt(heat.roundToInt())} BTU/hr").text(" → furnace ")
-                .alt("${formatInt(furn)} BTU").text(" class (at 96% AFUE that's ~${(furn * 0.96 / 1000.0).roundToInt()}k delivered)")
+            text("Heating load ≈ ").accent("${formatInt(heat.roundToInt())} BTU/hr").text(" → ")
+            if (furn != null) {
+                text("furnace ").alt("${formatInt(furn)} BTU")
+                    .text(" class (at 96% AFUE that's ~${(furn * 0.96 / 1000.0).roundToInt()}k delivered)")
+            } else {
+                warn("exceeds single residential class (>120,000 BTU/hr) — size dual/zoned systems or commercial equipment via Manual J")
+            }
             newline().text("• Cooling: ").alt("$tons tons").text(" AC (≈ ${formatInt((tons * 12000).roundToInt())} BTU) · Airflow ≈ ")
                 .alt("${formatInt((tons * 400).roundToInt())} CFM")
-            newline().text("• If the number lands between sizes, the smaller unit usually serves better — long runs beat short blasts")
+            newline().text("• If the number lands between residential sizes, the smaller unit usually serves better — long runs beat short blasts")
         }
     } else styledAnswer { text("Enter the house size.") }
 

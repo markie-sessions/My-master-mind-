@@ -817,6 +817,7 @@ fun MastermindApp(vm: MastermindViewModel = viewModel()) {
                                                 localCutSheetCount = state.cutSheets.size,
                                                 onSignInClicked = { ctx -> vm.signInToCloud(ctx) },
                                                 onSignOutClicked = { ctx -> vm.signOutFromCloud(ctx) },
+                                                onDeleteAccountClicked = { ctx -> vm.deleteCloudAccountAndData(ctx) },
                                                 onPushToCloud = vm::pushLocalToCloud,
                                                 onMergeCloudToLocal = vm::mergeCloudToLocal,
                                                 onDismissMessages = vm::clearCloudMessages
@@ -1441,7 +1442,7 @@ private fun MastermindFooter(
             text = if (isProUnlocked) {
                 "Mastermind Pro active (${proPlanLabel.ifBlank { "Pro" }}) — built for real trades, homeowners & schools."
             } else {
-                "All 64 trade & school calculators, House Studio, X-Y Lab & Crew QR Scan stay free forever. Pro ($9.99/mo · $59.99/yr w/ 1-mo free trial · $149.99 once) unlocks Voice Cuts, Cut Optimizer, Answer Keys, PDF Proposals & Letterhead."
+                "All 64 trade & school tools, House Studio, X-Y Lab & Crew QR Scan stay free forever. Pro ($9.99/mo · $59.99/yr w/ 1-mo free trial · $149.99 once) unlocks Voice Cuts, Cut Optimizer, Answer Keys, PDF Proposals & Letterhead."
             },
             color = MastermindColors.Muted,
             fontSize = 12.5.sp,
@@ -1632,7 +1633,7 @@ private fun RenderTool(
             onSetPhaseBudgetOverride = vm::setHousePhaseBudgetOverride,
             onSetPhaseNote = vm::setHousePhaseNote,
             onTogglePermitCheck = vm::toggleHousePermitCheck,
-            onSavePhoto = vm::addJobPhotoProof,
+            onSavePhoto = { bmp, tag, cap, exif -> vm.addJobPhotoProof(bmp, tag, cap, exif) },
             onDeletePhoto = vm::deleteJobPhotoProof
         )
         ToolId.BLUEPRINT_POLE_BARN -> BlueprintPoleBuildingTool(expanded, onToggle, isSpanish)
@@ -1684,6 +1685,7 @@ private fun RenderTool(
             onQuickAddFromNote = vm::quickAddMaterialsFromNote,
             onClearVoiceStatus = vm::clearVoiceBasketStatus,
             onCycleDeliveryStatus = vm::cycleBasketItemDelivery,
+            onUpdateDeliveryDetails = vm::updateBasketItemDeliveryDetails,
             onJumpToShortages = { vm.jumpToTool(ToolId.MID_JOB_SHORT) }
         )
         ToolId.PRICE_BOOK -> PriceBookTool(
@@ -1726,14 +1728,16 @@ private fun RenderTool(
             onToggleItem = vm::toggleChecklistItem,
             onAddCustomItem = vm::addCustomPunchItem,
             onDeleteItem = vm::deleteChecklistItem,
-            onResetPhase = vm::resetChecklistPhase
+            onResetPhase = vm::resetChecklistPhase,
+            punchSignOffs = state.activeProject.punchSignOffs,
+            onSavePunchSignOff = vm::savePunchSignOff
         )
         ToolId.JOB_PHOTO_LOG -> PhotoProofLogTool(
             expanded = expanded,
             onToggle = onToggle,
             isSpanish = isSpanish,
             activeProject = state.activeProject,
-            onSavePhoto = vm::addJobPhotoProof,
+            onSavePhoto = { bmp, tag, cap, exif -> vm.addJobPhotoProof(bmp, tag, cap, exif) },
             onDeletePhoto = vm::deleteJobPhotoProof,
             fieldInspectState = state.fieldInspectState,
             onRunAiPreInspect = vm::runAiPreInspection,
@@ -1746,6 +1750,12 @@ private fun RenderTool(
             academyProgress = state.academyProgress,
             onRecordQuizAnswer = vm::recordQuizAnswer,
             onMarkXyChallengeSolved = vm::markXyChallengeSolved,
+            onMarkCodeDrillSolved = vm::markCodeDrillSolved,
+            onUpdateStudentName = vm::updateAcademyStudentName,
+            onUpdateCourseInfo = vm::updateAcademyCourseInfo,
+            onAddRosterRow = vm::addAcademyRosterRow,
+            onRemoveRosterRow = vm::removeAcademyRosterRow,
+            onUpdateCustomLab = vm::updateAcademyCustomLab,
             onResetAcademyProgress = vm::resetAcademyProgress,
             onOpenInviteQr = vm::openInviteQr
         )
@@ -1762,7 +1772,10 @@ private fun RenderTool(
             onAddInvoice = vm::addProgressInvoice,
             onCycleInvoiceStatus = vm::cycleProgressInvoiceStatus,
             onDeleteInvoice = vm::deleteProgressInvoice,
-            onSaveClientSignature = vm::saveClientSignature
+            onSaveClientSignature = vm::saveClientSignature,
+            onAddChangeOrder = vm::addChangeOrder,
+            onCycleChangeOrderStatus = vm::cycleChangeOrderStatus,
+            onDeleteChangeOrder = vm::deleteChangeOrder
         )
         ToolId.JOB_EXPENSES -> JobExpenseTrackerTool(
             expanded = expanded,

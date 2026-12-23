@@ -62,6 +62,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import com.example.model.BasketItem
+import com.example.model.ChangeOrderRecord
 import com.example.model.CompanyProfile
 import com.example.model.FieldUiCopy
 import com.example.model.ProgressInvoice
@@ -440,6 +441,7 @@ fun ProjectBasketTool(
     onQuickAddFromNote: (String) -> Unit = {},
     onClearVoiceStatus: () -> Unit = {},
     onCycleDeliveryStatus: (Long) -> Unit = {},
+    onUpdateDeliveryDetails: (id: Long, vendor: String, etaLabel: String, note: String) -> Unit = { _, _, _, _ -> },
     onJumpToShortages: () -> Unit = {},
     activeProject: SavedProject = SavedProject(1L, "My project"),
     activeCutSheet: CrewCutSheet? = null,
@@ -1038,6 +1040,76 @@ fun ProjectBasketTool(
                             ) {
                                 Text(statusLabel, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
                             }
+                            var showDelivEdit by rememberSaveable(item.id) { mutableStateOf(false) }
+                            OutlinedButton(
+                                onClick = { showDelivEdit = !showDelivEdit },
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, if (item.vendor.isNotBlank() || item.etaLabel.isNotBlank()) MastermindColors.BlueprintBlue else MastermindColors.Line),
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("basket_delivery_edit_${item.id}")
+                            ) {
+                                Text(
+                                    if (item.vendor.isNotBlank() || item.etaLabel.isNotBlank()) "📋 Delivery Info" else "+ Vendor / ETA",
+                                    color = if (item.vendor.isNotBlank() || item.etaLabel.isNotBlank()) MastermindColors.BlueprintBlue else MastermindColors.Muted,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp
+                                )
+                            }
+                            if (!showDelivEdit && (item.vendor.isNotBlank() || item.etaLabel.isNotBlank() || item.deliveryNote.isNotBlank())) {
+                                Text(
+                                    text = listOfNotNull(
+                                        item.vendor.takeIf { it.isNotBlank() }?.let { "Supplier: $it" },
+                                        item.etaLabel.takeIf { it.isNotBlank() }?.let { "ETA: $it" },
+                                        item.deliveryNote.takeIf { it.isNotBlank() }
+                                    ).joinToString(" · "),
+                                    color = MastermindColors.BlueprintBlue,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
+                                )
+                            }
+                            if (showDelivEdit) {
+                                val delivColors = OutlinedTextFieldDefaults.colors(
+                                    focusedContainerColor = MastermindColors.Card,
+                                    unfocusedContainerColor = MastermindColors.Card,
+                                    focusedBorderColor = MastermindColors.BlueprintBlue,
+                                    unfocusedBorderColor = MastermindColors.Line,
+                                    focusedTextColor = MastermindColors.Ink,
+                                    unfocusedTextColor = MastermindColors.Ink
+                                )
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                                        OutlinedTextField(
+                                            value = item.vendor,
+                                            onValueChange = { v -> onUpdateDeliveryDetails(item.id, v, item.etaLabel, item.deliveryNote) },
+                                            label = { Text("Vendor / Supplier") },
+                                            singleLine = true,
+                                            colors = delivColors,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        OutlinedTextField(
+                                            value = item.etaLabel,
+                                            onValueChange = { e -> onUpdateDeliveryDetails(item.id, item.vendor, e, item.deliveryNote) },
+                                            label = { Text("ETA Date / Time") },
+                                            placeholder = { Text("e.g. Fri 8 AM", color = MastermindColors.Muted) },
+                                            singleLine = true,
+                                            colors = delivColors,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    OutlinedTextField(
+                                        value = item.deliveryNote,
+                                        onValueChange = { n -> onUpdateDeliveryDetails(item.id, item.vendor, item.etaLabel, n) },
+                                        label = { Text("Delivery Notes (PO #, drop spot, forklift)") },
+                                        singleLine = true,
+                                        colors = delivColors,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -1080,7 +1152,12 @@ fun ProjectBasketTool(
                             }
                             appendLine("--- ITEMS NEEDED (${orderItems.size}) ---")
                             orderItems.forEach { item ->
-                                appendLine("• ${item.title}: ${item.text.replace("\n", " | ")}")
+                                val meta = listOfNotNull(
+                                    item.vendor.takeIf { it.isNotBlank() }?.let { "Vendor: $it" },
+                                    item.etaLabel.takeIf { it.isNotBlank() }?.let { "ETA: $it" },
+                                    item.deliveryNote.takeIf { it.isNotBlank() }
+                                ).joinToString(" | ")
+                                appendLine("• ${item.title}: ${item.text.replace("\n", " | ")}${if (meta.isNotBlank()) " [$meta]" else ""}")
                             }
                             appendLine("Please confirm availability & delivery window. Thank you!")
                         }.trim()
@@ -1387,7 +1464,10 @@ fun LaborBidTool(
     onAddInvoice: (title: String, milestoneType: String, amount: Double, dueDateLabel: String, notes: String) -> Unit = { _, _, _, _, _ -> },
     onCycleInvoiceStatus: (Long) -> Unit = {},
     onDeleteInvoice: (Long) -> Unit = {},
-    onSaveClientSignature: (String) -> Unit = {}
+    onSaveClientSignature: (String) -> Unit = {},
+    onAddChangeOrder: (title: String, description: String, amount: Double, clientInitials: String, status: String) -> Unit = { _, _, _, _, _ -> },
+    onCycleChangeOrderStatus: (Long) -> Unit = {},
+    onDeleteChangeOrder: (Long) -> Unit = {}
 ) {
     val context = LocalContext.current
     val pro = LocalProAccess.current
@@ -2302,7 +2382,9 @@ fun LaborBidTool(
                                 else -> "<h3>Primary Scope</h3><p>${PrintAndShare.escapeHtml("$jobLabel — $qtyTxt $unit")}</p>"
                             }
 
-                            val headingText = if (isChangeOrder) "CHANGE ORDER AUTHORIZATION" else "PROJECT ESTIMATE &amp; PROPOSAL"
+                            val nextCoNum = (activeProject.changeOrders.maxOfOrNull { it.number } ?: 0) + 1
+                            val coCode = "CO-${nextCoNum.toString().padStart(3, '0')}"
+                            val headingText = if (isChangeOrder) "CHANGE ORDER $coCode AUTHORIZATION" else "PROJECT ESTIMATE &amp; PROPOSAL"
                             val escTerms = PrintAndShare.escapeHtml(scopeTerms).replace("\n", "<br/>")
                             val letterhead = PrintAndShare.letterheadHtml(companyProfile, pro.isProUnlocked)
                             val approvalBadgeHtml = if (isChangeOrder && clientInitials.isNotBlank()) {
@@ -2378,6 +2460,31 @@ fun LaborBidTool(
                         ) {
                             Button(
                                 onClick = {
+                                    val desc = changeOrderReason.trim().ifBlank { "$jobLabel ($qtyTxt $unit)" }
+                                    val status = if (clientInitials.isNotBlank()) "approved" else "pending"
+                                    onAddChangeOrder(
+                                        quoteTitle.ifBlank { jobName.ifBlank { "Change Order" } },
+                                        desc,
+                                        bid,
+                                        clientInitials.trim(),
+                                        status
+                                    )
+                                    basketMsg = "Saved Change Order CO-${((activeProject.changeOrders.maxOfOrNull { it.number } ?: 0) + 1).toString().padStart(3, '0')} to ${activeProject.name}"
+                                    changeOrderReason = ""
+                                },
+                                shape = RoundedCornerShape(9.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MastermindColors.BlueprintBlue,
+                                    contentColor = Color.White
+                                ),
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("change_order_save_btn")
+                            ) {
+                                Text("💾 Save CO to Job", fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
+                            }
+                            Button(
+                                onClick = {
                                     PrintAndShare.shareText(context, "Change Order Slip — ${quoteTitle.ifBlank { jobName }}", coSlipText)
                                 },
                                 shape = RoundedCornerShape(9.dp),
@@ -2400,6 +2507,79 @@ fun LaborBidTool(
                                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                             ) {
                                 Text("📋 Copy Slip", color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        if (activeProject.changeOrders.isEmpty()) {
+                            Text(
+                                "No saved change orders on ${activeProject.name} yet. Tap Save CO to Job to log sequential numbered COs.",
+                                color = MastermindColors.Muted,
+                                fontSize = 12.sp
+                            )
+                        } else {
+                            val totalApprovedCo = activeProject.changeOrders.filter { it.status == "approved" }.sumOf { it.amount }
+                            Text(
+                                "Saved Change Order History (${activeProject.changeOrders.size}) · Approved: $${formatInt(totalApprovedCo.roundToInt())}",
+                                color = MastermindColors.Accent,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 12.5.sp
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            activeProject.changeOrders.sortedByDescending { it.number }.forEach { co ->
+                                val (stLabel, stColor) = when (co.status) {
+                                    "approved" -> "✅ Approved" to MastermindColors.Accent2
+                                    "declined" -> "❌ Declined" to MastermindColors.CoralError
+                                    else -> "⏳ Pending" to MastermindColors.Accent
+                                }
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MastermindColors.Card,
+                                    border = BorderStroke(1.dp, stColor.copy(alpha = 0.5f))
+                                ) {
+                                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                "${co.displayCode} · ${co.dateLabel}",
+                                                color = MastermindColors.BlueprintBlue,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontSize = 12.5.sp
+                                            )
+                                            Text(
+                                                "$${formatInt(co.amount.roundToInt())}",
+                                                color = MastermindColors.Ink,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontSize = 13.5.sp
+                                            )
+                                        }
+                                        Text(co.description, color = MastermindColors.Ink, fontSize = 12.5.sp)
+                                        if (co.clientInitials.isNotBlank()) {
+                                            Text("Client initials: ${co.clientInitials}", color = MastermindColors.Muted, fontSize = 11.5.sp)
+                                        }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            OutlinedButton(
+                                                onClick = { onCycleChangeOrderStatus(co.id) },
+                                                modifier = Modifier.defaultMinSize(minHeight = 40.dp),
+                                                shape = RoundedCornerShape(7.dp),
+                                                border = BorderStroke(1.dp, stColor)
+                                            ) {
+                                                Text(stLabel, color = stColor, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                                            }
+                                            OutlinedButton(
+                                                onClick = { onDeleteChangeOrder(co.id) },
+                                                modifier = Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 40.dp),
+                                                shape = RoundedCornerShape(7.dp),
+                                                border = BorderStroke(1.dp, MastermindColors.Line)
+                                            ) {
+                                                Text("✕", color = MastermindColors.CoralError, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -2543,10 +2723,10 @@ fun PermitFrost811Tool(
         }
         if (p == "roof") {
             add("📋 Permit: a straight tear-off and re-roof in the same material often needs none; new decking, structural changes, or a second layer usually trigger one.")
-            add("❄️ Ground snow load (pg): verify county value before truss/rafter orders — e.g., MI runs ~25 psf southern tier, ~40 psf central/west, 50–70+ psf northern Lower, and 70–100+ psf UP (MRC Table R301.2(5)).")
+            add("❄️ Ground snow load (pg): verify county value before truss/rafter orders — e.g., MI runs 20–25 psf southern tier, ~35–40 psf central/west, 50–70+ psf northern Lower, and 70–100+ psf UP (MRC Table R301.2(5)).")
         }
         if (p == "deck" && zoneIdx <= 1) {
-            add("❄️ Snow load check: verify local county ground snow load (MI ranges ~25 psf south to 70–100+ psf UP) for freestanding roofs/pergolas & beam sizing.")
+            add("❄️ Snow load check: verify local county ground snow load (MI ranges 20–25 psf south to 70–100+ psf UP) for freestanding roofs/pergolas & beam sizing.")
         }
         if (p in listOf("deck", "fence", "footing", "dig")) {
             add("📞 Call 811 (MISS DIG 811 in MI, PA 174) at least 3 business days before digging — hand/soft-dig inside the 48 in caution zone in MI (18–24 in in many other states) and check Positive Response.")
@@ -2554,7 +2734,7 @@ fun PermitFrost811Tool(
         if (p == "dig") {
             add("📋 Permit & Trench Safety: trenches 4 ft+ need a ladder within 25 ft; trenches 5 ft+ need shoring/benching/sloping under OSHA & MIOSHA Part 9 rules.")
         }
-        add("🏛️ Final word is always your local building department (in MI, confirm whether your municipality enforces 2015 vs. 2021 MRC rules).")
+        add("🏛️ Final word is always your local building department (in MI, the 2015 MRC remains active statewide while the 2021 update is stayed; confirm your local edition).")
     }
 
     val ans = styledAnswer {

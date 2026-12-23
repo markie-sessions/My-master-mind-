@@ -212,7 +212,7 @@ fun CrewQrTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = null,
-        noteText = "Works 100% offline in dead zones. Send cuts from any calculator or Blueprint Studio packet, then let your cut guy snap the QR right off your screen or printed blueprint.",
+        noteText = "QR creation and scanning work offline in dead zones. Send cuts from any calculator or Blueprint Studio packet, then let your cut guy snap the QR right off your screen or printed blueprint. AI translation and speech input require a connection.",
         onAddToBasket = null
     ) {
         // Primary Foreman / Saw Crew actions

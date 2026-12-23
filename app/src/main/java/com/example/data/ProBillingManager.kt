@@ -192,13 +192,13 @@ class ProBillingManager(
             )
             .build()
 
-        billingClient.queryProductDetailsAsync(subsParams) { subResult, subList ->
+        billingClient.queryProductDetailsAsync(subsParams) { subResult, subQueryResult ->
             if (subResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                subList.forEach { productDetailsMap[it.productId] = it }
+                subQueryResult.productDetailsList.forEach { productDetailsMap[it.productId] = it }
             }
-            billingClient.queryProductDetailsAsync(inAppParams) { inAppResult, inAppList ->
+            billingClient.queryProductDetailsAsync(inAppParams) { inAppResult, inAppQueryResult ->
                 if (inAppResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                    inAppList.forEach { productDetailsMap[it.productId] = it }
+                    inAppQueryResult.productDetailsList.forEach { productDetailsMap[it.productId] = it }
                 }
                 rebuildPlanList()
             }

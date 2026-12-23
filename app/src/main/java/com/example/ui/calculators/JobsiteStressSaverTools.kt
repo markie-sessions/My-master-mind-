@@ -62,10 +62,12 @@ import com.example.model.FieldUiCopy
 import com.example.model.JobsiteChecklists
 import com.example.model.Localization
 import com.example.model.ProLimits
+import com.example.model.PunchSignOffRecord
 import com.example.model.SavedProject
 import com.example.model.ToolId
 import com.example.model.formatInt
 import com.example.model.formatNumber
+import com.example.ui.components.ClientSignatureDialog
 import com.example.ui.components.LocalLanguageCode
 import com.example.ui.components.LocalProAccess
 import com.example.ui.components.SelectField
@@ -91,7 +93,9 @@ fun JobsiteChecklistTool(
     onToggleItem: (String) -> Unit,
     onAddCustomItem: (phase: String, text: String) -> Unit,
     onDeleteItem: (String) -> Unit,
-    onResetPhase: (String) -> Unit
+    onResetPhase: (String) -> Unit,
+    punchSignOffs: List<PunchSignOffRecord> = emptyList(),
+    onSavePunchSignOff: (phase: String, signerName: String, signatureBase64: String) -> Unit = { _, _, _ -> }
 ) {
     val context = LocalContext.current
     val pro = LocalProAccess.current
@@ -128,9 +132,16 @@ fun JobsiteChecklistTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = null,
-        noteText = "Catches the small misses (hanger nails, rebar chairs, nail plates, ledger flashing) BEFORE the inspector shows up — or before you pull off the driveway.",
+        noteText = "Saved per job (${jobName.ifBlank { "My project" }}). Catches small misses (hanger nails, rebar chairs, nail plates, ledger flashing) and stores signer name, signature & date right on the punch-list PDF.",
         onAddToBasket = null
     ) {
+        Text(
+            text = "Active Job: ${jobName.ifBlank { "My project" }}",
+            color = MastermindColors.Accent,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 13.sp,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -312,6 +323,90 @@ fun JobsiteChecklistTool(
             Text(voiceStatusMsg!!, color = MastermindColors.Accent2, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
 
+        val savedSignOff = remember(punchSignOffs, activePhase) {
+            punchSignOffs.firstOrNull { it.phase == activePhase }
+        }
+        var signerNameTxt by rememberSaveable(activePhase, savedSignOff?.signerName) {
+            mutableStateOf(savedSignOff?.signerName.orEmpty())
+        }
+        var showSignOffDialog by rememberSaveable { mutableStateOf(false) }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(10.dp),
+            color = MastermindColors.InputBg,
+            border = BorderStroke(
+                1.dp,
+                if (!savedSignOff?.signatureBase64.isNullOrBlank()) MastermindColors.Accent2 else MastermindColors.Line
+            )
+        ) {
+            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = if (!savedSignOff?.signatureBase64.isNullOrBlank()) {
+                        "✍️ Signed off by ${savedSignOff?.signerName?.ifBlank { "Inspector / Lead" }} · ${savedSignOff?.signedDateLabel}"
+                    } else {
+                        "✍️ In-App Phase Sign-Off (saved with job & printed on PDF)"
+                    },
+                    color = if (!savedSignOff?.signatureBase64.isNullOrBlank()) MastermindColors.Accent2 else MastermindColors.Ink,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.5.sp
+                )
+                OutlinedTextField(
+                    value = signerNameTxt,
+                    onValueChange = { signerNameTxt = it },
+                    label = { Text("Signer Name (Lead / Foreman / Inspector)") },
+                    singleLine = true,
+                    colors = fieldColors,
+                    shape = RoundedCornerShape(9.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("punch_signer_name_input")
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = { showSignOffDialog = true },
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("punch_capture_sig_btn"),
+                        shape = RoundedCornerShape(9.dp),
+                        border = BorderStroke(1.dp, MastermindColors.Accent2)
+                    ) {
+                        Text(
+                            if (!savedSignOff?.signatureBase64.isNullOrBlank()) "🔄 Update Signature" else "✍️ Capture Signature & Date",
+                            color = MastermindColors.Accent2,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.5.sp
+                        )
+                    }
+                    if (!savedSignOff?.signatureBase64.isNullOrBlank()) {
+                        OutlinedButton(
+                            onClick = { onSavePunchSignOff(activePhase, "", "") },
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                            shape = RoundedCornerShape(9.dp),
+                            border = BorderStroke(1.dp, MastermindColors.Line)
+                        ) {
+                            Text("Clear", color = MastermindColors.Muted, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (showSignOffDialog) {
+            ClientSignatureDialog(
+                existingBase64 = savedSignOff?.signatureBase64.orEmpty(),
+                onSaveBase64 = { b64 ->
+                    onSavePunchSignOff(activePhase, signerNameTxt.trim(), b64)
+                },
+                onClearSignature = {
+                    onSavePunchSignOff(activePhase, "", "")
+                },
+                onDismiss = { showSignOffDialog = false }
+            )
+        }
+
         Spacer(modifier = Modifier.height(10.dp))
         Button(
             onClick = {
@@ -326,14 +421,24 @@ fun JobsiteChecklistTool(
                         val mark = if (item.done) "☑" else "☐"
                         "<tr><td style='width:36px;font-size:18px;text-align:center;'>$mark</td><td>${PrintAndShare.escapeHtml(item.text)}</td><td class='val'>${if (item.done) "PASS" else "OPEN"}</td></tr>"
                     }
+                    val signerNameDisplay = savedSignOff?.signerName?.ifBlank { signerNameTxt.trim() }.orEmpty()
+                    val signedDateDisplay = savedSignOff?.signedDateLabel?.ifBlank { today }.orEmpty()
+                    val sigBlockHtml = if (!savedSignOff?.signatureBase64.isNullOrBlank()) {
+                        "<img src='data:image/png;base64,${savedSignOff!!.signatureBase64}' style='max-height:66px;max-width:240px;display:block;margin-bottom:4px;' />" +
+                            "<div style='border-top:1px solid #333;padding-top:6px;font-size:12px;'>" +
+                            "Signed by: <b>${PrintAndShare.escapeHtml(signerNameDisplay.ifBlank { "Authorized Signer" })}</b> · ${PrintAndShare.escapeHtml(signedDateDisplay)}" +
+                            "</div>"
+                    } else {
+                        "<div style='border-top:1px solid #333;padding-top:6px;font-size:12px;'>Lead / Foreman Sign-Off &amp; Date (not signed in-app)</div>"
+                    }
                     val html = """
                         $letterhead
                         <h2>INSPECTION &amp; PUNCH-LIST SIGN-OFF</h2>
                         <div class="meta">$escJob · $escPhase · $today ($doneCount/$totalCount complete)</div>
                         <table>$rowsHtml</table>
                         <div style='margin-top:28px;display:flex;justify-content:space-between;gap:24px;'>
-                          <div style='flex:1;border-top:1px solid #333;padding-top:6px;font-size:12px;'>Lead / Foreman Sign-Off &amp; Date</div>
-                          <div style='flex:1;border-top:1px solid #333;padding-top:6px;font-size:12px;'>Customer / Inspector Sign-Off</div>
+                          <div style='flex:1;'>$sigBlockHtml</div>
+                          <div style='flex:1;padding-top:${if (!savedSignOff?.signatureBase64.isNullOrBlank()) "70px" else "0px"};'><div style='border-top:1px solid #333;padding-top:6px;font-size:12px;'>Customer / Inspector Sign-Off &amp; Date</div></div>
                         </div>
                         <div class="foot">My Mastermind · a Mark Richard Sessions project.</div>
                     """.trimIndent()

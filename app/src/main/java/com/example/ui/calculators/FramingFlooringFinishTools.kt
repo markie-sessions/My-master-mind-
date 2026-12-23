@@ -319,7 +319,7 @@ fun BoardFeetTool(
                         drawLine(grain, Offset(x, gy), Offset(x + bw, gy), 1f)
                     }
                     val p = makeTextPaint(android.graphics.Color.parseColor("#F2F0EB"), 17f, true)
-                    drawContext.canvas.nativeCanvas.drawText("$lTxt ft long · $wTxt in wide · $tTxt in thick", 380f, y + bh + 24f, p)
+                    drawContext.canvas.nativeCanvas.drawText("$lTxt ft long · $wTxt in wide · $tTxt in thick (schematic)", 380f, y + bh + 24f, p)
                 }
             }
         }

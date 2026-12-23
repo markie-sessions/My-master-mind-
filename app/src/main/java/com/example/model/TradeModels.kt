@@ -125,7 +125,7 @@ enum class ToolId(
     REBAR_GRID(TradeCategory.CONCRETE, "Rebar — Slab Grid", "Bars both ways, total footage, 20 ft sticks with laps, and weight."),
     ROUND_CONCRETE_ARCH(TradeCategory.CONCRETE, "Sonotubes, Round Slabs & Arches", "Pier footings, circular patios/forms, and exact arch radius & layout points — drawn to scale."),
 
-    FENCE_RUN(TradeCategory.FENCE, "Fence Run — Panels or Pickets", "Posts, panels or pickets, rails, and post concrete — run drawn to scale."),
+    FENCE_RUN(TradeCategory.FENCE, "Fence Run — Panels or Pickets", "Posts, panels or pickets, rails (picket style), and post concrete — schematic layout."),
 
     MULCH_GRAVEL(TradeCategory.LANDSCAPING, "Mulch, Gravel & Topsoil", "Cubic yards for the truck, bags for the car — bed drawn to scale."),
     SOD(TradeCategory.LANDSCAPING, "Sod", "Rolls or pallets for the yard — measured, not guessed."),
@@ -133,12 +133,12 @@ enum class ToolId(
 
     STUD_WALL(TradeCategory.FRAMING, "Stud Wall", "Studs, plates, and sheathing — wall drawn with every stud."),
     STAIR_STRINGER(TradeCategory.FRAMING, "Stair Stringer & Step Layout", "Risers, treads, and stringers — drawn and checked to IRC."),
-    BOARD_FEET(TradeCategory.FRAMING, "Board Feet", "For the lumber yard run — board drawn to proportion."),
+    BOARD_FEET(TradeCategory.FRAMING, "Board Feet", "For the lumber yard run — schematic board diagram."),
     FLOOR_FRAMING(TradeCategory.FRAMING, "Floor Framing — Joists & Subfloor", "Joist count with a span check, rim board, center beam if the span needs one, and subfloor sheets."),
     SQUARE_UP_RAKE(TradeCategory.FRAMING, "Square-Up 3-4-5 & Gable Rake Wall", "Corner-to-corner diagonal check plus every decreasing gable rake stud cut length — drawn and ready for Crew QR."),
 
     FLOORING_LAYOUT(TradeCategory.FLOORING, "Flooring Layout", "The room, the rows, the waste — drawn. Straight lay at 10% waste."),
-    ON_THE_45(TradeCategory.FLOORING, "On The 45 — Diagonal Floor Planner ⭐", "The flagship. A 45° diagonal lay, drawn row by row across your room — boards, boxes, and the waste figured honestly."),
+    ON_THE_45(TradeCategory.FLOORING, "On The 45 — Diagonal Floor Planner ⭐", "The flagship. A 45° diagonal strip layout across your room — boards, boxes, and the waste figured honestly."),
     TILE(TradeCategory.FLOORING, "Tile", "Tiles, thinset, and grout for floors and showers."),
 
     KITCHEN_CABINETS(TradeCategory.FINISH, "Kitchen Cabinets & Countertop", "Cabinet count from your runs — base, wall, tall — plus countertop square feet."),
@@ -209,7 +209,10 @@ data class BasketItem(
     val text: String,
     val costText: String = "",
     val checked: Boolean = false,
-    val deliveryStatus: String = "needed"
+    val deliveryStatus: String = "needed",
+    val vendor: String = "",
+    val etaLabel: String = "",
+    val deliveryNote: String = ""
 )
 
 @Serializable
@@ -227,7 +230,8 @@ data class JobPhotoEntry(
     val phaseTag: String,
     val caption: String,
     val timestampLabel: String,
-    val filePath: String
+    val filePath: String,
+    val timestampSource: String = "saved" // "exif_capture" or "saved"
 )
 
 @Serializable
@@ -278,6 +282,28 @@ data class JobTimerEntry(
 )
 
 @Serializable
+data class PunchSignOffRecord(
+    val phase: String,
+    val signerName: String = "",
+    val signatureBase64: String = "",
+    val signedDateLabel: String = ""
+)
+
+@Serializable
+data class ChangeOrderRecord(
+    val id: Long,
+    val number: Int,
+    val dateLabel: String,
+    val title: String,
+    val description: String,
+    val amount: Double,
+    val clientInitials: String = "",
+    val status: String = "pending" // "pending", "approved", "declined"
+) {
+    val displayCode: String get() = "CO-${number.toString().padStart(3, '0')}"
+}
+
+@Serializable
 data class SavedProject(
     val id: Long,
     val name: String,
@@ -294,7 +320,10 @@ data class SavedProject(
     val housePlan: BuildHousePlanState? = null,
     val safetySignOffs: List<SafetySignOff> = emptyList(),
     val timers: List<JobTimerEntry> = emptyList(),
-    val clientSignatureBase64: String = ""
+    val clientSignatureBase64: String = "",
+    val checklistItems: List<ChecklistItemState> = emptyList(),
+    val punchSignOffs: List<PunchSignOffRecord> = emptyList(),
+    val changeOrders: List<ChangeOrderRecord> = emptyList()
 )
 
 @Serializable
