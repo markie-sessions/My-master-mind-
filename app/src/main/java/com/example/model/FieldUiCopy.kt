@@ -218,9 +218,9 @@ object FieldUiCopy {
             "ja" -> "受講生・見習い氏名"; else -> "Student / Apprentice Name (for certificate)"
         }
         "PRINT_CERT" -> when (lang) {
-            "es" -> "Imprimir constancia"; "fr" -> "Imprimer attestation"; "de" -> "Bescheinigung drucken"; "pt" -> "Imprimir certificado"
-            "vi" -> "In giấy hoàn thành"; "zh" -> "打印完成证明"; "tl" -> "Print Certificate"; "pl" -> "Drukuj zaświadczenie"
-            "it" -> "Stampa attestato"; "ja" -> "修了証を印刷"; else -> "Print Completion Certificate"
+            "es" -> "Imprimir constancia / progreso"; "fr" -> "Imprimer attestation / progrès"; "de" -> "Abschluss- / Fortschrittsbeleg drucken"; "pt" -> "Imprimir certificado / progresso"
+            "vi" -> "In giấy hoàn thành / tiến độ"; "zh" -> "打印完成与进度证明"; "tl" -> "Print Completion / Progress"; "pl" -> "Drukuj zaświadczenie / postęp"
+            "it" -> "Stampa attestato / progresso"; "ja" -> "修了・進捗記録を印刷"; else -> "Print Completion / Progress Certificate"
         }
         "SHARE_BADGE" -> when (lang) {
             "es" -> "Compartir progreso"; "fr" -> "Partager progrès"; "de" -> "Fortschritt teilen"; "pt" -> "Compartilhar"
@@ -233,23 +233,23 @@ object FieldUiCopy {
             "it" -> "Invia riepilogo"; "ja" -> "練習記録を共有"; else -> "Share Progress Slip"
         }
         "CERT_TITLE" -> when (lang) {
-            "es" -> "CERTIFICADO DE CONCLUSIÓN"; "fr" -> "ATTESTATION DE FIN DE PRATIQUE"; "de" -> "TEILNAHME- & ABSCHLUSSBESCHEINIGUNG"
-            "pt" -> "CERTIFICADO DE CONCLUSÃO"; "vi" -> "CHỨNG NHẬN HOÀN THÀNH"; "zh" -> "练习完成证明"
-            "tl" -> "CERTIFICATE OF COMPLETION"; "pl" -> "ZAŚWIADCZENIE UKOŃCZENIA"; "it" -> "ATTESTATO DI COMPLETAMENTO"
-            "ja" -> "修了証"; else -> "CERTIFICATE OF COMPLETION"
+            "es" -> "CONSTANCIA DE FINALIZACIÓN / PROGRESO"; "fr" -> "ATTESTATION DE FIN DE PARCOURS / PROGRESSION"; "de" -> "ABSCHLUSS- / FORTSCHRITTSBESCHEINIGUNG"
+            "pt" -> "CERTIFICADO DE CONCLUSÃO / PROGRESSO"; "vi" -> "CHỨNG NHẬN HOÀN THÀNH / TIẾN ĐỘ"; "zh" -> "完成与进度证明"
+            "tl" -> "CERTIFICATE OF COMPLETION / PROGRESS"; "pl" -> "ZAŚWIADCZENIE UKOŃCZENIA / POSTĘPU"; "it" -> "ATTESTATO DI COMPLETAMENTO / PROGRESSO"
+            "ja" -> "修了・進捗記録書"; else -> "CERTIFICATE OF COMPLETION / PROGRESS"
         }
         "CERT_SUBTITLE" -> when (lang) {
-            "es" -> "Certificado de Conclusión — Práctica en My Mastermind Academy: quiz de taller, ejercicios de código y retos de coordenadas X-Y."
-            "fr" -> "Attestation de Fin de Pratique — Pratique My Mastermind Academy : quiz d'atelier, exercices de code et défis de coordonnées X-Y."
-            "de" -> "Abschlussbescheinigung — My Mastermind Academy Praxis: Werkstatt-Quiz, Baucode-Übungen und X-Y-Koordinatenaufgaben."
-            "pt" -> "Certificado de Conclusão — Prática My Mastermind Academy: quiz de obra, exercícios de código e desafios de coordenadas X-Y."
-            "vi" -> "Chứng nhận Hoàn thành — Thực hành My Mastermind Academy: trắc nghiệm nghề, bài tập quy chuẩn và thử thách tọa độ X-Y."
-            "zh" -> "完成证明 — My Mastermind Academy 练习：车间测验、规范纠错演练与 X-Y 坐标挑战。"
-            "tl" -> "Certificate of Completion — My Mastermind Academy practice: shop quiz, code drills, at X-Y coordinate challenges."
-            "pl" -> "Zaświadczenie Ukończenia — Praktyka My Mastermind Academy: quiz warsztatowy, ćwiczenia normowe i zadania współrzędnych X-Y."
-            "it" -> "Attestato di Completamento — Pratica My Mastermind Academy: quiz di cantiere, esercizi normativi e sfide di coordinate X-Y."
-            "ja" -> "修了証 — My Mastermind Academy 実践練習：作業クイズ・建築規準演習・X-Y座標チャレンジ。"
-            else -> "Certificate of Completion — My Mastermind Academy practice: shop quiz, code drills, and X-Y coordinate challenges."
+            "es" -> "Constancia de Finalización / Progreso — Práctica en My Mastermind Academy: quiz de taller, ejercicios de código y retos de coordenadas X-Y."
+            "fr" -> "Attestation de Fin de Parcours / Progression — Pratique My Mastermind Academy : quiz d'atelier, exercices de code et défis de coordonnées X-Y."
+            "de" -> "Abschluss- / Fortschrittsbescheinigung — My Mastermind Academy Praxis: Werkstatt-Quiz, Baucode-Übungen und X-Y-Koordinatenaufgaben."
+            "pt" -> "Certificado de Conclusão / Progresso — Prática My Mastermind Academy: quiz de obra, exercícios de código e desafios de coordenadas X-Y."
+            "vi" -> "Chứng nhận Hoàn thành / Tiến độ — Thực hành My Mastermind Academy: trắc nghiệm nghề, bài tập quy chuẩn và thử thách tọa độ X-Y."
+            "zh" -> "完成与进度证明 — My Mastermind Academy 练习：车间测验、规范纠错演练与 X-Y 坐标挑战。"
+            "tl" -> "Certificate of Completion / Progress — My Mastermind Academy practice: shop quiz, code drills, at X-Y coordinate challenges."
+            "pl" -> "Zaświadczenie Ukończenia / Postępu — Praktyka My Mastermind Academy: quiz warsztatowy, ćwiczenia normowe i zadania współrzędnych X-Y."
+            "it" -> "Attestato di Completamento / Progresso — Pratica My Mastermind Academy: quiz di cantiere, esercizi normativi e sfide di coordinate X-Y."
+            "ja" -> "修了・進捗記録書 — My Mastermind Academy 実践練習：作業クイズ・建築規準演習・X-Y座標チャレンジ。"
+            else -> "Certificate of Completion / Progress — My Mastermind Academy practice: shop quiz, code drills, and X-Y coordinate challenges."
         }
         "CERT_ROW_RANK" -> when (lang) {
             "es" -> "Nivel de progreso"; "fr" -> "Niveau de progression"; "de" -> "Fortschrittsstufe"; "pt" -> "Nível de progresso"
@@ -415,9 +415,9 @@ object FieldUiCopy {
             "it" -> "Compito QR perso"; "ja" -> "独自課題 QR"; else -> "Custom Assignment QR"
         }
         "CLASS_APP_QR" -> when (lang) {
-            "es" -> "QR App para clase"; "fr" -> "QR App classe"; "de" -> "Klassen-App-QR"; "pt" -> "QR App turma"
-            "vi" -> "QR ứng dụng lớp"; "zh" -> "班级应用 QR"; "tl" -> "Class App QR"; "pl" -> "QR aplikacji"
-            "it" -> "QR App classe"; "ja" -> "クラス用アプリQR"; else -> "Share Class App QR"
+            "es" -> "🎓 QR Invitación Clase"; "fr" -> "🎓 QR Invitation Classe"; "de" -> "🎓 Klassen-QR-Einladung"; "pt" -> "🎓 Convite QR Turma"
+            "vi" -> "🎓 Mời lớp học QR"; "zh" -> "🎓 班级邀请 QR"; "tl" -> "🎓 Class QR Invite"; "pl" -> "🎓 Zaproszenie QR klasy"
+            "it" -> "🎓 Invito QR Classe"; "ja" -> "🎓 クラス招待QR"; else -> "🎓 Class QR Invite"
         }
         "PROJECT_QR" -> when (lang) {
             "es" -> "Proyectar QR a clase"; "fr" -> "Projeter QR classe"; "de" -> "QR an Klasse zeigen"; "pt" -> "Projetar QR"

@@ -68,6 +68,7 @@ import androidx.compose.material3.IconButton
 import com.example.model.CrewCutSheet
 import com.example.model.Localization
 import com.example.model.MaterialEstimator
+import com.example.model.Phase1UiCopy
 import com.example.model.PriceBook
 import com.example.model.TapeMeasureParser
 import com.example.model.ToolId
@@ -222,7 +223,7 @@ fun ToolCard(
                         ) {
                             Icon(
                                 imageVector = if (isPinned) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                                contentDescription = if (isPinned) "Unpin $title from Daily Deck" else "Pin $title to Daily Deck",
+                                contentDescription = Phase1UiCopy.pinToolDesc(title, isPinned, langCode),
                                 tint = if (isPinned) MastermindColors.Accent else MastermindColors.Muted
                             )
                         }

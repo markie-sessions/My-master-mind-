@@ -26,6 +26,7 @@ import com.example.model.CrewCutSheet
 import com.example.model.CrewQrCodec
 import com.example.model.CrewTimeLog
 import com.example.model.CutItem
+import com.example.model.InviteQrMode
 import com.example.model.JobExpense
 import com.example.model.JobPhotoEntry
 import com.example.model.JobTimerEntry
@@ -102,7 +103,7 @@ data class MastermindUiState(
     val pinnedTools: List<ToolId> = emptyList(),
     val academyProgress: AcademyProgress = AcademyProgress(),
     val quickTapeMathOpen: Boolean = false,
-    val inviteQrOpen: Boolean = false,
+    val inviteQrMode: InviteQrMode? = null,
     val buildHouseState: BuildHousePlanState = BuildHousePlanState(),
     val receiptScanState: ReceiptScanUiState = ReceiptScanUiState.Idle,
     val fieldInspectState: FieldInspectUiState = FieldInspectUiState.Idle
@@ -157,7 +158,7 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
     private val _crewTranslateError = MutableStateFlow<String?>(null)
     private val _cloudSyncState = MutableStateFlow(CloudSyncUiState())
     private val _quickTapeMathOpen = MutableStateFlow(false)
-    private val _inviteQrOpen = MutableStateFlow(false)
+    private val _inviteQrMode = MutableStateFlow<InviteQrMode?>(null)
     private val _receiptScanState = MutableStateFlow<ReceiptScanUiState>(ReceiptScanUiState.Idle)
     private val _fieldInspectState = MutableStateFlow<FieldInspectUiState>(FieldInspectUiState.Idle)
     private val photoAiMatcher by lazy { MaterialPhotoAiMatcher() }
@@ -324,7 +325,7 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
         val pinnedTools: List<ToolId>,
         val academyProgress: AcademyProgress,
         val quickTapeMathOpen: Boolean,
-        val inviteQrOpen: Boolean,
+        val inviteQrMode: InviteQrMode?,
         val buildHouseState: BuildHousePlanState
     )
 
@@ -354,9 +355,9 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
     private val workspaceFlow = combine(
         workspacePartA,
         workspacePartB,
-        _inviteQrOpen,
+        _inviteQrMode,
         repo.buildHouseStateFlow
-    ) { partA, partB, inviteOpen, buildHouse ->
+    ) { partA, partB, inviteMode, buildHouse ->
         @Suppress("UNCHECKED_CAST")
         WorkspaceSnapshot(
             activeTab = partA[0] as WorkspaceTab,
@@ -369,7 +370,7 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
             cloudSync = partB[2] as CloudSyncUiState,
             pinnedTools = partB[3] as List<ToolId>,
             academyProgress = partB[4] as AcademyProgress,
-            inviteQrOpen = inviteOpen,
+            inviteQrMode = inviteMode,
             buildHouseState = buildHouse
         )
     }
@@ -430,7 +431,7 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
             pinnedTools = ws.pinnedTools,
             academyProgress = ws.academyProgress,
             quickTapeMathOpen = ws.quickTapeMathOpen,
-            inviteQrOpen = ws.inviteQrOpen,
+            inviteQrMode = ws.inviteQrMode,
             buildHouseState = ws.buildHouseState,
             receiptScanState = fieldAi.first,
             fieldInspectState = fieldAi.second
@@ -725,10 +726,28 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
         updateActiveProjectItems { items ->
             items.map { item ->
                 if (item.id == id) {
-                    val nextStatus = nextBasketDeliveryStatus(item.deliveryStatus)
+                    val nextStatus = nextBasketDeliveryStatus(item.effectiveDeliveryStatus())
                     item.copy(
                         deliveryStatus = nextStatus,
                         checked = nextStatus == "delivered"
+                    )
+                } else item
+            }
+        }
+    }
+
+    fun setBasketItemDelivery(id: Long, status: String) {
+        val normalized = when (status.lowercase(Locale.US)) {
+            "ordered" -> "ordered"
+            "delivered" -> "delivered"
+            else -> "needed"
+        }
+        updateActiveProjectItems { items ->
+            items.map { item ->
+                if (item.id == id) {
+                    item.copy(
+                        deliveryStatus = normalized,
+                        checked = normalized == "delivered"
                     )
                 } else item
             }
@@ -775,12 +794,20 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
         _quickTapeMathOpen.value = false
     }
 
-    fun openInviteQr() {
-        _inviteQrOpen.value = true
+    fun openInviteQr(mode: InviteQrMode = InviteQrMode.GENERAL) {
+        _inviteQrMode.value = mode
+    }
+
+    fun openCrewInviteQr() {
+        _inviteQrMode.value = InviteQrMode.CREW
+    }
+
+    fun openClassInviteQr() {
+        _inviteQrMode.value = InviteQrMode.CLASS
     }
 
     fun closeInviteQr() {
-        _inviteQrOpen.value = false
+        _inviteQrMode.value = null
     }
 
     fun recordQuizAnswer(questionIndex: Int, isCorrect: Boolean) {
@@ -1220,11 +1247,18 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
         description: String,
         amount: Double,
         clientInitials: String,
-        status: String = "pending"
+        status: String = "pending",
+        initialsTimestampLabel: String = ""
     ) {
         val current = uiState.value
         val activeId = current.activeProject.id
         val dateStr = SimpleDateFormat("MMM d, yyyy", Locale.US).format(Date())
+        val cleanInitials = clientInitials.trim().uppercase(Locale.US)
+        val stampStr = when {
+            cleanInitials.isBlank() -> ""
+            initialsTimestampLabel.isNotBlank() -> initialsTimestampLabel.trim()
+            else -> SimpleDateFormat("MMM d, yyyy · h:mm a", Locale.US).format(Date())
+        }
         val updated = current.savedProjects.map { proj ->
             if (proj.id == activeId) {
                 val nextNum = (proj.changeOrders.maxOfOrNull { it.number } ?: 0) + 1
@@ -1235,10 +1269,35 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
                     title = title.trim().ifBlank { "Change Order" },
                     description = description.trim(),
                     amount = amount,
-                    clientInitials = clientInitials.trim().uppercase(Locale.US),
+                    clientInitials = cleanInitials,
+                    initialsTimestampLabel = stampStr,
                     status = status
                 )
                 proj.copy(changeOrders = listOf(record) + proj.changeOrders)
+            } else proj
+        }
+        viewModelScope.launch {
+            repo.saveProjects(updated, activeId)
+        }
+    }
+
+    fun stampChangeOrderInitials(orderId: Long, initials: String) {
+        val clean = initials.trim().uppercase(Locale.US)
+        if (clean.isBlank()) return
+        val current = uiState.value
+        val activeId = current.activeProject.id
+        val stamp = SimpleDateFormat("MMM d, yyyy · h:mm a", Locale.US).format(Date())
+        val updated = current.savedProjects.map { proj ->
+            if (proj.id == activeId) {
+                proj.copy(changeOrders = proj.changeOrders.map { co ->
+                    if (co.id == orderId) {
+                        co.copy(
+                            clientInitials = clean,
+                            initialsTimestampLabel = stamp,
+                            status = "approved"
+                        )
+                    } else co
+                })
             } else proj
         }
         viewModelScope.launch {
@@ -1903,7 +1962,7 @@ class MastermindViewModel(application: Application) : AndroidViewModel(applicati
             cloudObserverJob = null
             cloudSyncManager.signOut(context)
             _cloudSyncState.value = CloudSyncUiState(
-                statusMessage = "Signed out. Saved jobs remain on this device offline; cloud sync, AI, weather, billing & speech need a connection."
+                statusMessage = "Signed out. Saved jobs remain on this device offline; cloud sync, AI, weather, billing & speech depend on network or device support."
             )
         }
     }

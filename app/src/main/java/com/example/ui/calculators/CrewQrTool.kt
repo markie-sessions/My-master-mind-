@@ -68,6 +68,7 @@ import com.example.model.CrewQrCodec
 import com.example.model.CutItem
 import com.example.model.FieldUiCopy
 import com.example.model.Localization
+import com.example.model.Phase1UiCopy
 import com.example.model.ProLimits
 import com.example.model.StockLengthPreset
 import com.example.model.StockOptimizer
@@ -212,7 +213,7 @@ fun CrewQrTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = null,
-        noteText = "QR creation and scanning work offline in dead zones. Send cuts from any calculator or Blueprint Studio packet, then let your cut guy snap the QR right off your screen or printed blueprint. AI translation and speech input require a connection.",
+        noteText = Phase1UiCopy.text("SAW_NOTE_OFFLINE", langCode),
         onAddToBasket = null
     ) {
         // Primary Foreman / Saw Crew actions
@@ -263,7 +264,7 @@ fun CrewQrTool(
                 shape = RoundedCornerShape(10.dp),
                 border = BorderStroke(1.dp, MastermindColors.Line)
             ) {
-                Text("📲 Crew App QR", color = MastermindColors.Ink, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                Text(Phase1UiCopy.text("CREW_INVITE_BTN", langCode), color = MastermindColors.Ink, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
             }
         }
 
@@ -624,7 +625,7 @@ fun CrewQrTool(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "🪚 NEXT CUT AT SAW (${safeIdx + 1} OF ${pendingCuts.size} LEFT)",
+                                        text = "${Phase1UiCopy.text("SAW_NEXT_CUT_HDR", langCode)} (${safeIdx + 1}/${pendingCuts.size})",
                                         color = MastermindColors.Accent,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 11.5.sp
@@ -674,7 +675,7 @@ fun CrewQrTool(
                                                 .defaultMinSize(minHeight = 56.dp)
                                                 .testTag("saw_station_prev_btn")
                                         ) {
-                                            Text("←", color = MastermindColors.Ink, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                                            Text(Phase1UiCopy.text("SAW_PREV_BTN", langCode), color = MastermindColors.Ink, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                                         }
                                     }
                                     Button(
@@ -704,9 +705,13 @@ fun CrewQrTool(
                                             .testTag("saw_station_done_next_btn")
                                     ) {
                                         Text(
-                                            text = if (pendingCuts.size > 1) "✅ DONE — NEXT CUT →" else "✅ DONE — FINISH SHEET",
+                                            text = if (pendingCuts.size > 1) {
+                                                Phase1UiCopy.text("SAW_DONE_NEXT_BTN", langCode)
+                                            } else {
+                                                Phase1UiCopy.text("SAW_DONE_FINISH_BTN", langCode)
+                                            },
                                             fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 15.sp
+                                            fontSize = 14.5.sp
                                         )
                                     }
                                     if (pendingCuts.size > 1) {
@@ -720,7 +725,7 @@ fun CrewQrTool(
                                                 .defaultMinSize(minHeight = 56.dp)
                                                 .testTag("saw_station_skip_btn")
                                         ) {
-                                            Text("Skip", color = MastermindColors.Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                            Text(Phase1UiCopy.text("SAW_SKIP_BTN", langCode), color = MastermindColors.Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                         }
                                     }
                                 }
@@ -736,7 +741,7 @@ fun CrewQrTool(
                             border = BorderStroke(1.5.dp, MastermindColors.Accent2)
                         ) {
                             Text(
-                                text = "🎉 ALL $totalCount CUTS COMPLETE — READY FOR INSTALL!",
+                                text = "${Phase1UiCopy.text("SAW_ALL_DONE_BANNER", langCode)} ($doneCount/$totalCount)",
                                 color = MastermindColors.Accent2,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 14.5.sp,
@@ -847,7 +852,7 @@ fun CrewQrTool(
                                     shape = RoundedCornerShape(9.dp),
                                     border = BorderStroke(1.dp, MastermindColors.Line)
                                 ) {
-                                    Text("📤 Share Cut List", color = MastermindColors.Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text(Phase1UiCopy.text("SAW_SHARE_CUT_LIST_BTN", langCode), color = MastermindColors.Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                 }
                             }
                             if (!lastSpokenText.isNullOrBlank() && pro.isProUnlocked) {

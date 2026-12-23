@@ -28,7 +28,12 @@ class JobsiteAlertReceiver : BroadcastReceiver() {
 
         JobsiteNotificationScheduler.markFired(context, alertId)
 
-        if (!JobsiteNotificationScheduler.hasNotificationPermission(context)) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
 
         val tapIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -50,8 +55,10 @@ class JobsiteAlertReceiver : BroadcastReceiver() {
             .setContentIntent(tapPending)
             .build()
 
-        runCatching {
+        try {
             NotificationManagerCompat.from(context).notify(alertId, notification)
+        } catch (_: SecurityException) {
+            // Permission revoked concurrently
         }
     }
 }
@@ -210,11 +217,7 @@ object JobsiteNotificationScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pending)
-            } else {
-                am.set(AlarmManager.RTC_WAKEUP, triggerAtMillis, pending)
-            }
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pending)
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit()
                 .putLong("alert_$requestCode", triggerAtMillis)

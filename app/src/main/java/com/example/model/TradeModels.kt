@@ -213,7 +213,13 @@ data class BasketItem(
     val vendor: String = "",
     val etaLabel: String = "",
     val deliveryNote: String = ""
-)
+) {
+    fun effectiveDeliveryStatus(): String = when {
+        deliveryStatus.equals("delivered", ignoreCase = true) || checked -> "delivered"
+        deliveryStatus.equals("ordered", ignoreCase = true) -> "ordered"
+        else -> "needed"
+    }
+}
 
 @Serializable
 data class JobExpense(
@@ -298,6 +304,7 @@ data class ChangeOrderRecord(
     val description: String,
     val amount: Double,
     val clientInitials: String = "",
+    val initialsTimestampLabel: String = "",
     val status: String = "pending" // "pending", "approved", "declined"
 ) {
     val displayCode: String get() = "CO-${number.toString().padStart(3, '0')}"

@@ -69,6 +69,7 @@ import com.example.model.ProgressInvoice
 import com.example.util.JobsiteNotificationScheduler
 import com.example.model.CrewCutSheet
 import com.example.model.Localization
+import com.example.model.Phase1UiCopy
 import com.example.model.PriceBook
 import com.example.model.ProLimits
 import com.example.model.SavedProject
@@ -441,6 +442,7 @@ fun ProjectBasketTool(
     onQuickAddFromNote: (String) -> Unit = {},
     onClearVoiceStatus: () -> Unit = {},
     onCycleDeliveryStatus: (Long) -> Unit = {},
+    onSetDeliveryStatus: ((id: Long, status: String) -> Unit)? = null,
     onUpdateDeliveryDetails: (id: Long, vendor: String, etaLabel: String, note: String) -> Unit = { _, _, _, _ -> },
     onJumpToShortages: () -> Unit = {},
     activeProject: SavedProject = SavedProject(1L, "My project"),
@@ -869,18 +871,22 @@ fun ProjectBasketTool(
 
         if (basketItems.isEmpty()) {
             Text(
-                "Basket is empty. Run a tool, tap “Add to Basket,” and it lands here.",
+                Phase1UiCopy.text("BASKET_EMPTY_HINT", langCode),
                 color = MastermindColors.Muted,
                 fontSize = 15.sp
             )
         } else {
-            val loadedCount = basketItems.count { it.checked || it.deliveryStatus == "delivered" }
-            val orderedCount = basketItems.count { !it.checked && it.deliveryStatus == "ordered" }
-            val neededCount = (basketItems.size - loadedCount - orderedCount).coerceAtLeast(0)
+            val neededLabel = Phase1UiCopy.text("STATUS_NEEDED", langCode)
+            val orderedLabel = Phase1UiCopy.text("STATUS_ORDERED", langCode)
+            val deliveredLabel = Phase1UiCopy.text("STATUS_DELIVERED", langCode)
+            val deliveredCount = basketItems.count { it.effectiveDeliveryStatus() == "delivered" }
+            val orderedCount = basketItems.count { it.effectiveDeliveryStatus() == "ordered" }
+            val neededCount = (basketItems.size - deliveredCount - orderedCount).coerceAtLeast(0)
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 8.dp),
+                    .padding(bottom = 8.dp)
+                    .testTag("basket_summary_bar"),
                 shape = RoundedCornerShape(10.dp),
                 color = MastermindColors.Card,
                 border = BorderStroke(1.dp, MastermindColors.Line)
@@ -893,7 +899,7 @@ fun ProjectBasketTool(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "📦 $neededCount Needed · 🚚 $orderedCount Ordered · ✅ $loadedCount On Site",
+                        text = "📦 $neededCount $neededLabel · 🚚 $orderedCount $orderedLabel · ✅ $deliveredCount $deliveredLabel",
                         color = MastermindColors.Ink,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.5.sp,
@@ -907,7 +913,12 @@ fun ProjectBasketTool(
                             .defaultMinSize(minHeight = 48.dp)
                             .testTag("basket_shortage_jump_btn")
                     ) {
-                        Text("Shortage?", color = MastermindColors.Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(
+                            Phase1UiCopy.text("BASKET_SHORTAGE_BTN", langCode),
+                            color = MastermindColors.Accent,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
                     }
                 }
             }
@@ -919,8 +930,8 @@ fun ProjectBasketTool(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "🛒 Lumber Yard Cart: $loadedCount / ${basketItems.size} on site",
-                    color = if (loadedCount == basketItems.size) MastermindColors.Accent2 else MastermindColors.Accent,
+                    text = "${Phase1UiCopy.text("BASKET_CART_HDR", langCode)} $deliveredCount / ${basketItems.size} $deliveredLabel",
+                    color = if (deliveredCount == basketItems.size) MastermindColors.Accent2 else MastermindColors.Accent,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 13.5.sp,
                     modifier = Modifier.align(Alignment.CenterVertically)
@@ -936,28 +947,30 @@ fun ProjectBasketTool(
                         .defaultMinSize(minHeight = 48.dp)
                         .testTag("basket_snap_checkoff_btn")
                 ) {
-                    Text("📸 Snap to Checkoff", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                    Text(Phase1UiCopy.text("BASKET_SNAP_BTN", langCode), fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
                 }
-                if (loadedCount > 0 || orderedCount > 0) {
+                if (deliveredCount > 0 || orderedCount > 0) {
                     OutlinedButton(
                         onClick = onResetCartChecks,
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, MastermindColors.Line),
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                     ) {
-                        Text("↺ Reset Cart", color = MastermindColors.Muted, fontSize = 12.5.sp)
+                        Text(Phase1UiCopy.text("BASKET_RESET_BTN", langCode), color = MastermindColors.Muted, fontSize = 12.5.sp)
                     }
                 }
             }
             basketItems.forEach { item ->
+                val itemStatus = item.effectiveDeliveryStatus()
+                val isDelivered = itemStatus == "delivered"
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 5.dp)
                         .clickable { onToggleItemChecked(item.id) },
                     shape = RoundedCornerShape(10.dp),
-                    color = if (item.checked) MastermindColors.InputBg.copy(alpha = 0.65f) else MastermindColors.InputBg,
-                    border = BorderStroke(1.dp, if (item.checked) MastermindColors.Accent2.copy(alpha = 0.6f) else MastermindColors.Line)
+                    color = if (isDelivered) MastermindColors.InputBg.copy(alpha = 0.65f) else MastermindColors.InputBg,
+                    border = BorderStroke(1.dp, if (isDelivered) MastermindColors.Accent2.copy(alpha = 0.6f) else MastermindColors.Line)
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Row(
@@ -966,7 +979,7 @@ fun ProjectBasketTool(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Checkbox(
-                                checked = item.checked,
+                                checked = isDelivered,
                                 onCheckedChange = { onToggleItemChecked(item.id) },
                                 colors = CheckboxDefaults.colors(
                                     checkedColor = MastermindColors.Accent2,
@@ -977,8 +990,8 @@ fun ProjectBasketTool(
                             Text(
                                 text = item.title,
                                 fontWeight = FontWeight.Bold,
-                                color = if (item.checked) MastermindColors.Muted else MastermindColors.Ink,
-                                textDecoration = if (item.checked) androidx.compose.ui.text.style.TextDecoration.LineThrough else androidx.compose.ui.text.style.TextDecoration.None,
+                                color = if (isDelivered) MastermindColors.Muted else MastermindColors.Ink,
+                                textDecoration = if (isDelivered) androidx.compose.ui.text.style.TextDecoration.LineThrough else androidx.compose.ui.text.style.TextDecoration.None,
                                 modifier = Modifier.weight(1f)
                             )
                             OutlinedButton(
@@ -987,14 +1000,14 @@ fun ProjectBasketTool(
                                 border = BorderStroke(1.dp, MastermindColors.Line),
                                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                             ) {
-                                Text("✕ remove", fontSize = 12.5.sp, color = MastermindColors.Muted)
+                                Text(Phase1UiCopy.text("BASKET_REMOVE_BTN", langCode), fontSize = 12.5.sp, color = MastermindColors.Muted)
                             }
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = item.text,
                             fontSize = 14.sp,
-                            color = if (item.checked) MastermindColors.Muted else MastermindColors.Ink,
+                            color = if (isDelivered) MastermindColors.Muted else MastermindColors.Ink,
                             lineHeight = 20.sp
                         )
                         Spacer(modifier = Modifier.height(8.dp))
@@ -1003,7 +1016,7 @@ fun ProjectBasketTool(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("Est. cost $", fontSize = 14.sp, color = MastermindColors.Muted)
+                                Text(Phase1UiCopy.text("BASKET_EST_COST_LBL", langCode), fontSize = 14.sp, color = MastermindColors.Muted)
                                 OutlinedTextField(
                                     value = item.costText,
                                     onValueChange = { onUpdateCost(item.id, it) },
@@ -1020,25 +1033,42 @@ fun ProjectBasketTool(
                                     modifier = Modifier.width(105.dp)
                                 )
                             }
-                            val statusEffective = if (item.checked) "delivered" else item.deliveryStatus
-                            val (statusLabel, statusColor) = when (statusEffective) {
-                                "ordered" -> "🚚 Ordered" to MastermindColors.Accent
-                                "delivered" -> "✅ On Site" to MastermindColors.Accent2
-                                else -> "📦 Needed" to MastermindColors.Muted
-                            }
-                            OutlinedButton(
-                                onClick = { onCycleDeliveryStatus(item.id) },
-                                shape = RoundedCornerShape(8.dp),
-                                border = BorderStroke(1.dp, statusColor),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = statusColor.copy(alpha = 0.14f),
-                                    contentColor = statusColor
-                                ),
-                                modifier = Modifier
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .testTag("basket_delivery_pill_${item.id}")
-                            ) {
-                                Text(statusLabel, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
+                            listOf(
+                                Triple("needed", "📦 $neededLabel", MastermindColors.Muted),
+                                Triple("ordered", "🚚 $orderedLabel", MastermindColors.Accent),
+                                Triple("delivered", "✅ $deliveredLabel", MastermindColors.Accent2)
+                            ).forEach { (statusKey, chipText, chipColor) ->
+                                val selectedChip = itemStatus == statusKey
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (selectedChip) chipColor.copy(alpha = 0.22f) else MastermindColors.Card,
+                                    border = BorderStroke(
+                                        if (selectedChip) 1.5.dp else 1.dp,
+                                        if (selectedChip) chipColor else MastermindColors.Line
+                                    ),
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .clickable {
+                                            if (onSetDeliveryStatus != null) {
+                                                onSetDeliveryStatus(item.id, statusKey)
+                                            } else {
+                                                onCycleDeliveryStatus(item.id)
+                                            }
+                                        }
+                                        .testTag("basket_status_chip_${item.id}_$statusKey")
+                                ) {
+                                    Box(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = chipText,
+                                            color = if (selectedChip) chipColor else MastermindColors.Muted,
+                                            fontWeight = if (selectedChip) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                            fontSize = 12.sp
+                                        )
+                                    }
+                                }
                             }
                             var showDelivEdit by rememberSaveable(item.id) { mutableStateOf(false) }
                             OutlinedButton(
@@ -1465,12 +1495,15 @@ fun LaborBidTool(
     onCycleInvoiceStatus: (Long) -> Unit = {},
     onDeleteInvoice: (Long) -> Unit = {},
     onSaveClientSignature: (String) -> Unit = {},
-    onAddChangeOrder: (title: String, description: String, amount: Double, clientInitials: String, status: String) -> Unit = { _, _, _, _, _ -> },
+    onAddChangeOrder: (title: String, description: String, amount: Double, clientInitials: String, status: String, initialsTimestampLabel: String) -> Unit = { _, _, _, _, _, _ -> },
     onCycleChangeOrderStatus: (Long) -> Unit = {},
-    onDeleteChangeOrder: (Long) -> Unit = {}
+    onStampChangeOrderInitials: (Long, String) -> Unit = { _, _ -> },
+    onDeleteChangeOrder: (Long) -> Unit = {},
+    onUpdateBaseBid: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val pro = LocalProAccess.current
+    val bidLang = LocalLanguageCode.current
     val jobs = listOf(
         Triple("Roofing — tear-off + install (per square)", 2.3, "square"),
         Triple("Roofing — install only (per square)", 1.5, "square"),
@@ -1505,6 +1538,10 @@ fun LaborBidTool(
     var scopeTerms by rememberSaveable { mutableStateOf("Includes materials, labor, and standard cleanup. Proposal valid for 30 days. 50% deposit due upon material order.") }
     var changeOrderReason by rememberSaveable { mutableStateOf("") }
     var clientInitials by rememberSaveable { mutableStateOf("") }
+    var clientInitialsTimestamp by rememberSaveable { mutableStateOf("") }
+    var coBaseBidTxt by rememberSaveable(activeProject.id, activeProject.quotedBidAmount) {
+        mutableStateOf(activeProject.quotedBidAmount)
+    }
     var hideMarkup by rememberSaveable { mutableStateOf(true) }
     var includeBasketItems by rememberSaveable { mutableStateOf(true) }
 
@@ -1614,7 +1651,7 @@ fun LaborBidTool(
                     .defaultMinSize(minHeight = 48.dp)
                     .testTag("toggle_change_order_btn")
             ) {
-                Text("🧾 Change Order Slip", color = MastermindColors.Accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(Phase1UiCopy.text("CO_SLIP_BTN", bidLang), color = MastermindColors.Accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
             OutlinedButton(
                 onClick = { showInvoiceBuilder = !showInvoiceBuilder },
@@ -2124,11 +2161,30 @@ fun LaborBidTool(
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
-                        if (isChangeOrder) "🧾 MID-JOB CHANGE ORDER AUTHORIZATION" else "📄 CLIENT-READY PROPOSAL / QUOTE PDF",
+                        if (isChangeOrder) Phase1UiCopy.text("CO_HDR", bidLang) else "📄 CLIENT-READY PROPOSAL / QUOTE PDF",
                         color = if (isChangeOrder) MastermindColors.Accent else MastermindColors.Accent2,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 13.sp
                     )
+                    if (isChangeOrder) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Surface(
+                            shape = RoundedCornerShape(7.dp),
+                            color = MastermindColors.Accent.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, MastermindColors.Accent.copy(alpha = 0.55f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("change_order_field_record_badge")
+                        ) {
+                            Text(
+                                text = "📋 ${Phase1UiCopy.text("CO_FIELD_RECORD_BADGE", bidLang)}",
+                                color = MastermindColors.Accent,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.5.sp,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -2257,12 +2313,18 @@ fun LaborBidTool(
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (isChangeOrder) {
+                        val baseContractVal = coBaseBidTxt.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+                        val priorApprovedCoTotal = activeProject.changeOrders
+                            .filter { it.status == "approved" }
+                            .sumOf { it.amount }
+                        val updatedContractWithThisCo = baseContractVal + priorApprovedCoTotal + bid
+
                         Spacer(modifier = Modifier.height(8.dp))
                         OutlinedTextField(
                             value = changeOrderReason,
                             onValueChange = { changeOrderReason = it },
-                            label = { Text("Extra Work / Unforeseen Condition Description") },
-                            placeholder = { Text("e.g. Replace rotted subfloor discovered after tear-out", color = MastermindColors.Muted) },
+                            label = { Text(Phase1UiCopy.text("CO_REASON_LBL", bidLang)) },
+                            placeholder = { Text(Phase1UiCopy.text("CO_REASON_HINT", bidLang), color = MastermindColors.Muted) },
                             minLines = 2,
                             maxLines = 4,
                             colors = fieldColors,
@@ -2270,18 +2332,95 @@ fun LaborBidTool(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedTextField(
-                            value = clientInitials,
-                            onValueChange = { clientInitials = it.take(12).uppercase() },
-                            label = { Text("Client Approval Initials (on-site / pre-text sign-off)") },
-                            placeholder = { Text("e.g. J.D.", color = MastermindColors.Muted) },
-                            singleLine = true,
-                            colors = fieldColors,
-                            shape = RoundedCornerShape(9.dp),
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = coBaseBidTxt,
+                                onValueChange = { raw ->
+                                    coBaseBidTxt = raw
+                                    onUpdateBaseBid(raw)
+                                },
+                                label = { Text(Phase1UiCopy.text("CO_BASE_CONTRACT_LBL", bidLang)) },
+                                placeholder = { Text("0", color = MastermindColors.Muted) },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                colors = fieldColors,
+                                shape = RoundedCornerShape(9.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("change_order_base_bid_input")
+                            )
+                            OutlinedTextField(
+                                value = clientInitials,
+                                onValueChange = { raw ->
+                                    val clean = raw.take(12).uppercase()
+                                    clientInitials = clean
+                                    clientInitialsTimestamp = if (clean.isNotBlank()) {
+                                        SimpleDateFormat("MMM d, yyyy · h:mm a", Locale.US).format(Date())
+                                    } else {
+                                        ""
+                                    }
+                                },
+                                label = { Text(Phase1UiCopy.text("CO_INITIALS_LBL", bidLang)) },
+                                placeholder = { Text(Phase1UiCopy.text("CO_INITIALS_HINT", bidLang), color = MastermindColors.Muted) },
+                                singleLine = true,
+                                colors = fieldColors,
+                                shape = RoundedCornerShape(9.dp),
+                                modifier = Modifier
+                                    .weight(1.2f)
+                                    .testTag("change_order_initials_input")
+                            )
+                        }
+                        if (clientInitials.isNotBlank() && clientInitialsTimestamp.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "🕒 ${Phase1UiCopy.text("CO_STAMP_PREFIX", bidLang)} $clientInitials ($clientInitialsTimestamp) · ${Phase1UiCopy.text("CO_FIELD_RECORD_BADGE", bidLang)}",
+                                color = MastermindColors.Accent2,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 11.5.sp,
+                                modifier = Modifier.testTag("change_order_initials_timestamp_txt")
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .testTag("change_order_initials_input")
-                        )
+                                .testTag("change_order_contract_total_card"),
+                            shape = RoundedCornerShape(9.dp),
+                            color = MastermindColors.Card,
+                            border = BorderStroke(1.dp, MastermindColors.Accent2.copy(alpha = 0.6f))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    Phase1UiCopy.text("CO_CONTRACT_HDR", bidLang),
+                                    color = MastermindColors.Accent2,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 11.sp
+                                )
+                                Text(
+                                    "${Phase1UiCopy.text("CO_ORIG_CONTRACT_LBL", bidLang)}: $${formatInt(baseContractVal.roundToInt())} · ${Phase1UiCopy.text("CO_PRIOR_CO_LBL", bidLang)}: +$${formatInt(priorApprovedCoTotal.roundToInt())}",
+                                    color = MastermindColors.Muted,
+                                    fontSize = 12.sp
+                                )
+                                Text(
+                                    "${Phase1UiCopy.text("CO_THIS_CO_LBL", bidLang)}: +$${formatInt(bid.roundToInt())}",
+                                    color = MastermindColors.Ink,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    "${Phase1UiCopy.text("CO_UPDATED_TOTAL_LBL", bidLang)}: $${formatInt(updatedContractWithThisCo.roundToInt())}",
+                                    color = MastermindColors.Accent,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 14.5.sp
+                                )
+                            }
+                        }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
@@ -2384,11 +2523,21 @@ fun LaborBidTool(
 
                             val nextCoNum = (activeProject.changeOrders.maxOfOrNull { it.number } ?: 0) + 1
                             val coCode = "CO-${nextCoNum.toString().padStart(3, '0')}"
-                            val headingText = if (isChangeOrder) "CHANGE ORDER $coCode AUTHORIZATION" else "PROJECT ESTIMATE &amp; PROPOSAL"
+                            val headingText = if (isChangeOrder) "CHANGE ORDER $coCode — FIELD APPROVAL RECORD" else "PROJECT ESTIMATE &amp; PROPOSAL"
                             val escTerms = PrintAndShare.escapeHtml(scopeTerms).replace("\n", "<br/>")
                             val letterhead = PrintAndShare.letterheadHtml(companyProfile, pro.isProUnlocked)
-                            val approvalBadgeHtml = if (isChangeOrder && clientInitials.isNotBlank()) {
-                                "<p><b>On-Site Client Approval Initials:</b> ${PrintAndShare.escapeHtml(clientInitials)} ($today)</p>"
+                            val baseContractVal = coBaseBidTxt.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+                            val priorApprovedCoTotal = activeProject.changeOrders.filter { it.status == "approved" }.sumOf { it.amount }
+                            val updatedContractTotal = baseContractVal + priorApprovedCoTotal + bid
+                            val stampDisplay = clientInitialsTimestamp.ifBlank { today }
+                            val approvalBadgeHtml = if (isChangeOrder) {
+                                buildString {
+                                    append("<p style='font-size:12.5px;color:#555;'><b>${PrintAndShare.escapeHtml(Phase1UiCopy.text("CO_FIELD_RECORD_BADGE", bidLang))}</b></p>")
+                                    if (clientInitials.isNotBlank()) {
+                                        append("<p><b>${PrintAndShare.escapeHtml(Phase1UiCopy.text("CO_INITIALS_LBL", bidLang))}:</b> ${PrintAndShare.escapeHtml(clientInitials)} (${PrintAndShare.escapeHtml(stampDisplay)})</p>")
+                                    }
+                                    append("<p><b>${PrintAndShare.escapeHtml(Phase1UiCopy.text("CO_ORIG_CONTRACT_LBL", bidLang))}:</b> $${formatInt(baseContractVal.roundToInt())} · <b>${PrintAndShare.escapeHtml(Phase1UiCopy.text("CO_PRIOR_CO_LBL", bidLang))}:</b> +$${formatInt(priorApprovedCoTotal.roundToInt())} · <b>${PrintAndShare.escapeHtml(Phase1UiCopy.text("CO_UPDATED_TOTAL_LBL", bidLang))}:</b> $${formatInt(updatedContractTotal.roundToInt())}</p>")
+                                }
                             } else ""
 
                             val clientSigBlock = if (activeProject.clientSignatureBase64.isNotBlank()) {
@@ -2408,7 +2557,7 @@ fun LaborBidTool(
                                 <h3>Terms &amp; Notes</h3>
                                 <p style='font-size:13px;line-height:1.5;'>$escTerms</p>
                                 <div style='margin-top:28px;display:flex;justify-content:space-between;gap:24px;'>
-                                  <div style='flex:1;'>$clientSigBlock<div style='border-top:1px solid #333;padding-top:6px;font-size:12px;'>Customer Acceptance &amp; Date</div></div>
+                                  <div style='flex:1;'>$clientSigBlock<div style='border-top:1px solid #333;padding-top:6px;font-size:12px;'>Customer Field Acceptance &amp; Date</div></div>
                                   <div style='flex:1;padding-top:${if (clientSigBlock.isNotEmpty()) "72px" else "0px"};'><div style='border-top:1px solid #333;padding-top:6px;font-size:12px;'>Contractor Signature &amp; Date</div></div>
                                 </div>
                                 <div class='foot'>Prepared with My Mastermind · Mark Richard Sessions</div>
@@ -2427,9 +2576,9 @@ fun LaborBidTool(
                     ) {
                         Text(
                             text = when {
-                                !pro.isProUnlocked && isChangeOrder -> "🖨️ Save Signed Change Order PDF · PRO"
+                                !pro.isProUnlocked && isChangeOrder -> Phase1UiCopy.text("CO_PRINT_PDF_PRO", bidLang)
                                 !pro.isProUnlocked -> "🖨️ Save Customer Quote PDF · PRO"
-                                isChangeOrder -> "🖨️ Print / Save Signed Change Order PDF"
+                                isChangeOrder -> Phase1UiCopy.text("CO_PRINT_PDF", bidLang)
                                 else -> "🖨️ Print / Save Customer Quote PDF"
                             },
                             fontWeight = FontWeight.ExtraBold,
@@ -2437,18 +2586,33 @@ fun LaborBidTool(
                         )
                     }
                     if (isChangeOrder) {
-                        val coSlipText = remember(quoteTitle, customerName, changeOrderReason, bid, qtyTxt, unit, jobLabel, clientInitials) {
+                        val baseContractVal = coBaseBidTxt.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+                        val priorApprovedCoTotal = activeProject.changeOrders.filter { it.status == "approved" }.sumOf { it.amount }
+                        val updatedContractWithThisCo = baseContractVal + priorApprovedCoTotal + bid
+                        val updatedContractSavedOnly = baseContractVal + priorApprovedCoTotal
+
+                        val coSlipText = remember(
+                            quoteTitle, customerName, changeOrderReason, bid, qtyTxt, unit, jobLabel,
+                            clientInitials, clientInitialsTimestamp, baseContractVal, priorApprovedCoTotal, bidLang
+                        ) {
                             val todaySlip = SimpleDateFormat("MMM d, yyyy · h:mm a", Locale.US).format(Date())
+                            val stampToUse = clientInitialsTimestamp.ifBlank { todaySlip }
                             buildString {
-                                appendLine("CHANGE ORDER APPROVAL SLIP")
-                                appendLine("Job: ${quoteTitle.ifBlank { jobName.ifBlank { "Project" } }}")
+                                appendLine(Phase1UiCopy.text("CO_SLIP_TITLE", bidLang))
+                                appendLine("(${Phase1UiCopy.text("CO_FIELD_RECORD_BADGE", bidLang)})")
+                                appendLine("${quoteTitle.ifBlank { jobName.ifBlank { "Project" } }}")
                                 if (customerName.isNotBlank()) appendLine("Client: $customerName")
-                                appendLine("Added Scope: ${changeOrderReason.ifBlank { "$jobLabel ($qtyTxt $unit)" }}")
-                                appendLine("Additional Amount: $${formatInt(bid.roundToInt())}")
+                                appendLine("${Phase1UiCopy.text("CO_REASON_LBL", bidLang)}: ${changeOrderReason.ifBlank { "$jobLabel ($qtyTxt $unit)" }}")
+                                appendLine("${Phase1UiCopy.text("CO_ORIG_CONTRACT_LBL", bidLang)}: $${formatInt(baseContractVal.roundToInt())}")
+                                if (priorApprovedCoTotal > 0.0) {
+                                    appendLine("${Phase1UiCopy.text("CO_PRIOR_CO_LBL", bidLang)}: +$${formatInt(priorApprovedCoTotal.roundToInt())}")
+                                }
+                                appendLine("${Phase1UiCopy.text("CO_THIS_CO_LBL", bidLang)}: +$${formatInt(bid.roundToInt())}")
+                                appendLine("${Phase1UiCopy.text("CO_UPDATED_TOTAL_LBL", bidLang)}: $${formatInt(updatedContractWithThisCo.roundToInt())}")
                                 if (clientInitials.isNotBlank()) {
-                                    appendLine("Client Initials Confirmed: $clientInitials ($todaySlip)")
+                                    appendLine("${Phase1UiCopy.text("CO_STAMP_PREFIX", bidLang)} $clientInitials ($stampToUse)")
                                 } else {
-                                    appendLine("Approval: Reply \"APPROVE\" to authorize before work proceeds ($todaySlip)")
+                                    appendLine("${Phase1UiCopy.text("CO_SMS_APPROVAL_HINT", bidLang)} ($todaySlip)")
                                 }
                             }.trim()
                         }
@@ -2462,15 +2626,23 @@ fun LaborBidTool(
                                 onClick = {
                                     val desc = changeOrderReason.trim().ifBlank { "$jobLabel ($qtyTxt $unit)" }
                                     val status = if (clientInitials.isNotBlank()) "approved" else "pending"
+                                    val stamp = if (clientInitials.isNotBlank()) {
+                                        clientInitialsTimestamp.ifBlank {
+                                            SimpleDateFormat("MMM d, yyyy · h:mm a", Locale.US).format(Date())
+                                        }
+                                    } else ""
                                     onAddChangeOrder(
                                         quoteTitle.ifBlank { jobName.ifBlank { "Change Order" } },
                                         desc,
                                         bid,
                                         clientInitials.trim(),
-                                        status
+                                        status,
+                                        stamp
                                     )
                                     basketMsg = "Saved Change Order CO-${((activeProject.changeOrders.maxOfOrNull { it.number } ?: 0) + 1).toString().padStart(3, '0')} to ${activeProject.name}"
                                     changeOrderReason = ""
+                                    clientInitials = ""
+                                    clientInitialsTimestamp = ""
                                 },
                                 shape = RoundedCornerShape(9.dp),
                                 colors = ButtonDefaults.buttonColors(
@@ -2481,7 +2653,7 @@ fun LaborBidTool(
                                     .defaultMinSize(minHeight = 48.dp)
                                     .testTag("change_order_save_btn")
                             ) {
-                                Text("💾 Save CO to Job", fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
+                                Text(Phase1UiCopy.text("CO_SAVE_BTN", bidLang), fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
                             }
                             Button(
                                 onClick = {
@@ -2496,30 +2668,29 @@ fun LaborBidTool(
                                     .defaultMinSize(minHeight = 48.dp)
                                     .testTag("change_order_sms_btn")
                             ) {
-                                Text("📱 Send Change Order Text Slip", fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
+                                Text(Phase1UiCopy.text("CO_SEND_SLIP_BTN", bidLang), fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
                             }
                             OutlinedButton(
                                 onClick = {
-                                    PrintAndShare.copyToClipboard(context, "Change Order", coSlipText, "Copied change-order slip")
+                                    PrintAndShare.copyToClipboard(context, "Change Order", coSlipText, Phase1UiCopy.text("COPIED_WORD", bidLang))
                                 },
                                 shape = RoundedCornerShape(9.dp),
                                 border = BorderStroke(1.dp, MastermindColors.Line),
                                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                             ) {
-                                Text("📋 Copy Slip", color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
+                                Text(Phase1UiCopy.text("CO_COPY_SLIP_BTN", bidLang), color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
                             }
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         if (activeProject.changeOrders.isEmpty()) {
                             Text(
-                                "No saved change orders on ${activeProject.name} yet. Tap Save CO to Job to log sequential numbered COs.",
+                                Phase1UiCopy.text("CO_EMPTY_HISTORY", bidLang),
                                 color = MastermindColors.Muted,
                                 fontSize = 12.sp
                             )
                         } else {
-                            val totalApprovedCo = activeProject.changeOrders.filter { it.status == "approved" }.sumOf { it.amount }
                             Text(
-                                "Saved Change Order History (${activeProject.changeOrders.size}) · Approved: $${formatInt(totalApprovedCo.roundToInt())}",
+                                "${Phase1UiCopy.text("CO_HISTORY_HDR", bidLang)} (${activeProject.changeOrders.size}) · ${Phase1UiCopy.text("CO_PRIOR_CO_LBL", bidLang)}: $${formatInt(priorApprovedCoTotal.roundToInt())} · ${Phase1UiCopy.text("CO_UPDATED_TOTAL_LBL", bidLang)}: $${formatInt(updatedContractSavedOnly.roundToInt())}",
                                 color = MastermindColors.Accent,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 12.5.sp
@@ -2527,9 +2698,9 @@ fun LaborBidTool(
                             Spacer(modifier = Modifier.height(6.dp))
                             activeProject.changeOrders.sortedByDescending { it.number }.forEach { co ->
                                 val (stLabel, stColor) = when (co.status) {
-                                    "approved" -> "✅ Approved" to MastermindColors.Accent2
-                                    "declined" -> "❌ Declined" to MastermindColors.CoralError
-                                    else -> "⏳ Pending" to MastermindColors.Accent
+                                    "approved" -> Phase1UiCopy.text("CO_APPROVED_CHIP", bidLang) to MastermindColors.Accent2
+                                    "declined" -> Phase1UiCopy.text("CO_DECLINED_CHIP", bidLang) to MastermindColors.CoralError
+                                    else -> Phase1UiCopy.text("CO_PENDING_CHIP", bidLang) to MastermindColors.Accent
                                 }
                                 Surface(
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
@@ -2550,7 +2721,7 @@ fun LaborBidTool(
                                                 fontSize = 12.5.sp
                                             )
                                             Text(
-                                                "$${formatInt(co.amount.roundToInt())}",
+                                                "+$${formatInt(co.amount.roundToInt())}",
                                                 color = MastermindColors.Ink,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 fontSize = 13.5.sp
@@ -2558,12 +2729,49 @@ fun LaborBidTool(
                                         }
                                         Text(co.description, color = MastermindColors.Ink, fontSize = 12.5.sp)
                                         if (co.clientInitials.isNotBlank()) {
-                                            Text("Client initials: ${co.clientInitials}", color = MastermindColors.Muted, fontSize = 11.5.sp)
+                                            val ts = co.initialsTimestampLabel.ifBlank { co.dateLabel }
+                                            Text(
+                                                "${Phase1UiCopy.text("CO_STAMP_PREFIX", bidLang)} ${co.clientInitials} ($ts) — ${Phase1UiCopy.text("CO_FIELD_RECORD_BADGE", bidLang)}",
+                                                color = MastermindColors.Accent2,
+                                                fontSize = 11.5.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        } else {
+                                            var inlineInit by rememberSaveable(co.id) { mutableStateOf("") }
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                OutlinedTextField(
+                                                    value = inlineInit,
+                                                    onValueChange = { inlineInit = it.take(12).uppercase() },
+                                                    placeholder = { Text(Phase1UiCopy.text("CO_INITIALS_HINT", bidLang), color = MastermindColors.Muted) },
+                                                    singleLine = true,
+                                                    colors = fieldColors,
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        if (inlineInit.isNotBlank()) {
+                                                            onStampChangeOrderInitials(co.id, inlineInit)
+                                                            inlineInit = ""
+                                                        }
+                                                    },
+                                                    enabled = inlineInit.isNotBlank(),
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    border = BorderStroke(1.dp, MastermindColors.Accent2),
+                                                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                                ) {
+                                                    Text(Phase1UiCopy.text("CO_STAMP_BTN", bidLang), color = MastermindColors.Accent2, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                                }
+                                            }
                                         }
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                             OutlinedButton(
                                                 onClick = { onCycleChangeOrderStatus(co.id) },
-                                                modifier = Modifier.defaultMinSize(minHeight = 40.dp),
+                                                modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                                                 shape = RoundedCornerShape(7.dp),
                                                 border = BorderStroke(1.dp, stColor)
                                             ) {
@@ -2571,7 +2779,7 @@ fun LaborBidTool(
                                             }
                                             OutlinedButton(
                                                 onClick = { onDeleteChangeOrder(co.id) },
-                                                modifier = Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 40.dp),
+                                                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
                                                 shape = RoundedCornerShape(7.dp),
                                                 border = BorderStroke(1.dp, MastermindColors.Line)
                                             ) {

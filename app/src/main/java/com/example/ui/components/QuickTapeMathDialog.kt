@@ -51,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.model.InviteQrMode
+import com.example.model.Phase1UiCopy
 import com.example.model.TapeMeasureParser
 import com.example.model.formatNumber
 import com.example.ui.calculators.formatSixteenth
@@ -258,12 +260,13 @@ fun QuickTapeMathDialog(
     onSendToCrewQr: (title: String, answerPlain: String, noteText: String?) -> Unit
 ) {
     val context = LocalContext.current
+    val langCode = LocalLanguageCode.current
     val speechAvailable = remember(context) { SpeechRecognizer.isRecognitionAvailable(context) }
     var exprTxt by rememberSaveable { mutableStateOf("14' 7 3/8\" - 5' 9 7/8\"") }
-    var voiceNotice by remember {
+    var voiceNotice by remember(langCode, speechAvailable) {
         mutableStateOf<String?>(
-            if (speechAvailable) "Speech recognition may require an internet connection depending on your device."
-            else "Voice recognition is unavailable on this device — use the keypad or type above."
+            if (speechAvailable) Phase1UiCopy.text("VOICE_BEST_EFFORT_NOTE", langCode)
+            else Phase1UiCopy.text("VOICE_UNAVAILABLE_NOTE", langCode)
         )
     }
 
@@ -276,11 +279,21 @@ fun QuickTapeMathDialog(
             ?.trim()
         if (!spoken.isNullOrBlank()) {
             exprTxt = TapeSpeechEngine.normalizeSpokenMath(spoken)
-            voiceNotice = "🎙️ Heard: \"$spoken\""
+            voiceNotice = "${Phase1UiCopy.text("VOICE_HEARD", langCode)} \"$spoken\""
         }
     }
 
     val eval = remember(exprTxt) { TapeSpeechEngine.evaluate(exprTxt) }
+    val localizedError = remember(eval.error, langCode) {
+        val raw = eval.error ?: return@remember null
+        when {
+            raw == "Cannot divide by zero" -> Phase1UiCopy.text("TAPE_DIV_ZERO_ERR", langCode)
+            raw.startsWith("Check measurement format:") ->
+                raw.replace("Check measurement format:", Phase1UiCopy.text("TAPE_FMT_ERR", langCode))
+            raw.startsWith("Enter a tape measure like") -> Phase1UiCopy.text("TAPE_ENTER_HINT", langCode)
+            else -> raw
+        }
+    }
 
     fun appendToken(tok: String) {
         exprTxt = if (exprTxt.isBlank()) tok else exprTxt + tok
@@ -312,13 +325,13 @@ fun QuickTapeMathDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "📏 QUICK TAPE & VOICE MATH",
+                            Phase1UiCopy.text("TAPE_TITLE", langCode),
                             color = MastermindColors.Accent,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 16.sp
                         )
                         Text(
-                            "Gloves-on feet, inches & 1/16\" fractions anywhere in the app.",
+                            Phase1UiCopy.text("TAPE_SUB", langCode),
                             color = MastermindColors.Muted,
                             fontSize = 12.sp
                         )
@@ -331,7 +344,11 @@ fun QuickTapeMathDialog(
                         shape = RoundedCornerShape(9.dp),
                         border = BorderStroke(1.dp, MastermindColors.Line)
                     ) {
-                        Text("Close ✕", color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
+                        Text(
+                            Phase1UiCopy.text("CLOSE_BTN", langCode),
+                            color = MastermindColors.Ink,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
 
@@ -342,12 +359,12 @@ fun QuickTapeMathDialog(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     color = MastermindColors.InputBg,
-                    border = BorderStroke(1.2.dp, if (eval.error == null) MastermindColors.Accent2 else MastermindColors.CoralError)
+                    border = BorderStroke(1.2.dp, if (localizedError == null) MastermindColors.Accent2 else MastermindColors.CoralError)
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
-                        if (eval.error != null) {
+                        if (localizedError != null) {
                             Text(
-                                eval.error,
+                                localizedError,
                                 color = MastermindColors.CoralError,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
@@ -375,7 +392,7 @@ fun QuickTapeMathDialog(
                 OutlinedTextField(
                     value = exprTxt,
                     onValueChange = { exprTxt = it },
-                    label = { Text("Tape expression (e.g. 14' 7 3/8\" - 5' 9 7/8\")") },
+                    label = { Text(Phase1UiCopy.text("TAPE_EXPR_LBL", langCode)) },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = MastermindColors.InputBg,
@@ -401,16 +418,17 @@ fun QuickTapeMathDialog(
                     Button(
                         onClick = {
                             if (!speechAvailable) {
-                                voiceNotice = "Speech recognition is unavailable on this device — use the keypad or type above."
+                                voiceNotice = Phase1UiCopy.text("VOICE_UNAVAILABLE_NOTE", langCode)
                                 return@Button
                             }
                             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                putExtra(RecognizerIntent.EXTRA_PROMPT, "Say e.g. \"14 foot 7 and 3 eighths minus 5 foot 9\"")
+                                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                                putExtra(RecognizerIntent.EXTRA_PROMPT, Phase1UiCopy.text("VOICE_PROMPT_EX", langCode))
                             }
                             runCatching { speechLauncher.launch(intent) }
                                 .onFailure {
-                                    voiceNotice = "Speech service unavailable or requires a connection — use the keypad or type above."
+                                    voiceNotice = Phase1UiCopy.text("VOICE_FAILED_NOTE", langCode)
                                 }
                         },
                         shape = RoundedCornerShape(9.dp),
@@ -423,7 +441,11 @@ fun QuickTapeMathDialog(
                             .defaultMinSize(minHeight = 48.dp)
                             .testTag("quick_tape_voice_btn")
                     ) {
-                        Text("🎙️ Speak Tape Math", fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
+                        Text(
+                            Phase1UiCopy.text("SPEAK_TAPE_BTN", langCode),
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 13.5.sp
+                        )
                     }
                     OutlinedButton(
                         onClick = {
@@ -438,13 +460,17 @@ fun QuickTapeMathDialog(
                     OutlinedButton(
                         onClick = {
                             exprTxt = ""
-                            voiceNotice = null
+                            voiceNotice = if (speechAvailable) Phase1UiCopy.text("VOICE_BEST_EFFORT_NOTE", langCode) else null
                         },
                         shape = RoundedCornerShape(9.dp),
                         border = BorderStroke(1.dp, MastermindColors.CoralError.copy(alpha = 0.6f)),
                         modifier = Modifier.weight(0.7f).defaultMinSize(minHeight = 48.dp)
                     ) {
-                        Text("Clear", color = MastermindColors.CoralError, fontWeight = FontWeight.Bold)
+                        Text(
+                            Phase1UiCopy.text("CLEAR_BTN", langCode),
+                            color = MastermindColors.CoralError,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
 
@@ -456,7 +482,12 @@ fun QuickTapeMathDialog(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 // Gloves-on quick fraction keys
-                Text("COMMON TAPE FRACTIONS", color = MastermindColors.Muted, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                Text(
+                    Phase1UiCopy.text("FRACTIONS_HDR", langCode),
+                    color = MastermindColors.Muted,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
                 Spacer(modifier = Modifier.height(6.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -478,7 +509,12 @@ fun QuickTapeMathDialog(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 // Gloves-on Feet/Inches & Operators
-                Text("FEET, INCHES & OPERATORS", color = MastermindColors.Muted, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                Text(
+                    Phase1UiCopy.text("OPERATORS_HDR", langCode),
+                    color = MastermindColors.Muted,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -510,11 +546,12 @@ fun QuickTapeMathDialog(
                     OutlinedButton(
                         onClick = {
                             if (eval.error == null) {
+                                val titleCopy = Phase1UiCopy.text("TAPE_TITLE", langCode)
                                 PrintAndShare.copyToClipboard(
                                     context,
-                                    "Tape Math Result",
+                                    titleCopy,
                                     "${eval.normalizedExpr} = ${eval.formattedTape} (${eval.formattedDecimalIn})",
-                                    "Copied ${eval.formattedTape}"
+                                    "${Phase1UiCopy.text("COPIED_WORD", langCode)} ${eval.formattedTape}"
                                 )
                             }
                         },
@@ -523,7 +560,11 @@ fun QuickTapeMathDialog(
                         border = BorderStroke(1.dp, MastermindColors.Line),
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                     ) {
-                        Text("📋 Copy Result", color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
+                        Text(
+                            Phase1UiCopy.text("COPY_RESULT_BTN", langCode),
+                            color = MastermindColors.Ink,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
 
                     Button(
@@ -531,9 +572,9 @@ fun QuickTapeMathDialog(
                             if (eval.error == null && eval.valueInches != null) {
                                 onDismiss()
                                 onSendToCrewQr(
-                                    "Tape Cut Check",
-                                    "Cut length: ${eval.formattedTape}\nExpression: ${eval.normalizedExpr} (${eval.formattedDecimalIn})",
-                                    "Generated from Quick Tape & Voice Calculator"
+                                    Phase1UiCopy.text("TAPE_CUT_CHECK", langCode),
+                                    "${eval.formattedTape}\n${eval.normalizedExpr} (${eval.formattedDecimalIn})",
+                                    Phase1UiCopy.text("TAPE_QR_NOTE", langCode)
                                 )
                             }
                         },
@@ -547,7 +588,7 @@ fun QuickTapeMathDialog(
                             .defaultMinSize(minHeight = 48.dp)
                             .testTag("quick_tape_send_qr_btn")
                     ) {
-                        Text("📲 Send Cut to Crew QR", fontWeight = FontWeight.ExtraBold)
+                        Text(Phase1UiCopy.text("SEND_QR_BTN", langCode), fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }
@@ -557,13 +598,41 @@ fun QuickTapeMathDialog(
 
 @Composable
 fun InviteAppQrDialog(
+    mode: InviteQrMode = InviteQrMode.GENERAL,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val langCode = LocalLanguageCode.current
     val shareLink = remember(context) {
         "https://play.google.com/store/apps/details?id=${context.packageName}"
     }
     val qrBmp: Bitmap? = remember(shareLink) { QrCodeUtils.generateQrBitmap(shareLink, 520) }
+
+    val titleTxt = when (mode) {
+        InviteQrMode.CREW -> Phase1UiCopy.text("CREW_QR_INVITE_TITLE", langCode)
+        InviteQrMode.CLASS -> Phase1UiCopy.text("CLASS_QR_INVITE_TITLE", langCode)
+        InviteQrMode.GENERAL -> Phase1UiCopy.text("SHARE_APP_QR_TITLE", langCode)
+    }
+    val subTxt = when (mode) {
+        InviteQrMode.CREW -> Phase1UiCopy.text("CREW_QR_INVITE_SUB", langCode)
+        InviteQrMode.CLASS -> Phase1UiCopy.text("CLASS_QR_INVITE_SUB", langCode)
+        InviteQrMode.GENERAL -> Phase1UiCopy.text("SHARE_APP_QR_SUB", langCode)
+    }
+    val sharePrefix = when (mode) {
+        InviteQrMode.CREW -> Phase1UiCopy.text("CREW_QR_INVITE_SHARE_MSG", langCode)
+        InviteQrMode.CLASS -> Phase1UiCopy.text("CLASS_QR_INVITE_SHARE_MSG", langCode)
+        InviteQrMode.GENERAL -> Phase1UiCopy.text("SHARE_APP_QR_SUB", langCode)
+    }
+    val dialogTag = when (mode) {
+        InviteQrMode.CREW -> "crew_invite_qr_dialog"
+        InviteQrMode.CLASS -> "class_invite_qr_dialog"
+        InviteQrMode.GENERAL -> "invite_app_qr_dialog"
+    }
+    val accentBorder = when (mode) {
+        InviteQrMode.CREW -> MastermindColors.Accent
+        InviteQrMode.CLASS -> MastermindColors.BlueprintBlue
+        InviteQrMode.GENERAL -> MastermindColors.Accent2
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -574,10 +643,10 @@ fun InviteAppQrDialog(
                 .fillMaxWidth()
                 .padding(18.dp)
                 .widthIn(max = 460.dp)
-                .testTag("invite_app_qr_dialog"),
+                .testTag(dialogTag),
             shape = RoundedCornerShape(18.dp),
             color = MastermindColors.Card,
-            border = BorderStroke(1.5.dp, MastermindColors.Accent2)
+            border = BorderStroke(1.5.dp, accentBorder)
         ) {
             Column(
                 modifier = Modifier
@@ -586,16 +655,18 @@ fun InviteAppQrDialog(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    "📲 SHARE MY MASTERMIND",
-                    color = MastermindColors.Accent2,
+                    text = titleTxt,
+                    color = accentBorder,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 18.sp
+                    fontSize = 18.sp,
+                    textAlign = TextAlign.Center
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    "Pass it to your saw crew, apprentices, students, or homeowners — calculators, Blueprint Studios, saved jobs & Crew QR Scan work offline; AI, weather, cloud sync, billing & speech need a connection.",
+                    text = subTxt,
                     color = MastermindColors.Muted,
                     fontSize = 13.sp,
+                    lineHeight = 18.sp,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(14.dp))
@@ -608,7 +679,7 @@ fun InviteAppQrDialog(
                     ) {
                         Image(
                             bitmap = qrBmp.asImageBitmap(),
-                            contentDescription = "QR code to share My Mastermind",
+                            contentDescription = titleTxt,
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.padding(10.dp)
                         )
@@ -619,10 +690,10 @@ fun InviteAppQrDialog(
                 Button(
                     onClick = {
                         val msg = buildString {
-                            appendLine("Check out My Mastermind — construction calculators, Blueprint Studios, Saw Crew QR cut sheets & Trade/X-Y Math Academy (calculators & saved jobs work offline; AI, weather, cloud sync, billing & speech need a connection):")
+                            appendLine(sharePrefix)
                             appendLine(shareLink)
                         }
-                        PrintAndShare.shareText(context, "Share My Mastermind", msg)
+                        PrintAndShare.shareText(context, titleTxt, msg)
                     },
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -634,7 +705,7 @@ fun InviteAppQrDialog(
                         .defaultMinSize(minHeight = 48.dp)
                         .testTag("invite_share_text_btn")
                 ) {
-                    Text("📤 Send App Link via Text / WhatsApp", fontWeight = FontWeight.ExtraBold)
+                    Text(Phase1UiCopy.text("SHARE_APP_TEXT_BTN", langCode), fontWeight = FontWeight.ExtraBold)
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -647,7 +718,7 @@ fun InviteAppQrDialog(
                         .defaultMinSize(minHeight = 48.dp)
                         .testTag("invite_qr_close_btn")
                 ) {
-                    Text("Done", color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
+                    Text(Phase1UiCopy.text("DONE_BTN", langCode), color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
                 }
             }
         }

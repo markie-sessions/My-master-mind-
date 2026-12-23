@@ -82,7 +82,7 @@ fun CloudCrewSyncCard(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Calculators, cut sheets, and saved jobs work offline with zero login. AI, weather, cloud sync, billing, and speech recognition need a connection. Sign in with Google only if you want your saved jobs, expense logs, and cut sheets backed up or synced.",
+                text = "Calculators, cut sheets, and saved jobs work offline with zero login. AI, weather, cloud sync, billing, and speech recognition depend on network or device support. Sign in with Google only if you want your saved jobs, expense logs, and cut sheets backed up or synced.",
                 color = MastermindColors.Muted,
                 fontSize = 13.sp,
                 lineHeight = 18.sp

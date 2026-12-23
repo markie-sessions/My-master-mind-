@@ -50,7 +50,11 @@ object PrintAndShare {
             putExtra(Intent.EXTRA_TEXT, body)
         }
         val chooser = Intent.createChooser(intent, title)
-        context.startActivity(chooser)
+        runCatching {
+            context.startActivity(chooser)
+        }.onFailure {
+            Toast.makeText(context, "No compatible sharing app available on this device.", Toast.LENGTH_SHORT).show()
+        }
     }
 
     fun openUrl(context: Context, url: String) {

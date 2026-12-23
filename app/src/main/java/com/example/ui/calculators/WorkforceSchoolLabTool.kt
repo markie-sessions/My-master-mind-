@@ -212,7 +212,7 @@ fun WorkforceSchoolLabTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = null,
-        noteText = "Built for High School Algebra, Geometry & CTE Shop Classes, Community Colleges, Union Halls & Apprentices. Explore live X-Y coordinate graphs, project QR problem sheets to student phones, or print Student Worksheets + Answer Keys.",
+        noteText = "Built for High School Algebra, Geometry & CTE Shop Classes, Community Colleges, Union Halls & Apprentices. Calculators, X-Y labs & QR sheets work offline; AI, weather, cloud sync, billing & speech depend on network or device support.",
         onAddToBasket = null
     ) {
         FlowRow(
@@ -574,7 +574,7 @@ fun WorkforceSchoolLabTool(
                                       </div>
                                     </div>
                                 """.trimIndent()
-                                PrintAndShare.printHtml(context, "Mastermind_Completion_Certificate", html)
+                                PrintAndShare.printHtml(context, "Mastermind_Completion_Progress_Certificate", html)
                             },
                             enabled = academyProgress.isCertificateEligible,
                             shape = RoundedCornerShape(9.dp),

@@ -117,7 +117,7 @@ fun ProUpgradeDialog(
                         )
                         Text(
                             text = if (isProUnlocked) {
-                                "Active license: ${planLabel.ifBlank { "Pro" }} — calculators & saved jobs work offline; AI, weather, cloud sync, billing & speech need a connection."
+                                "Active license: ${planLabel.ifBlank { "Pro" }} — calculators & saved jobs work offline; AI, weather, cloud sync, billing & speech depend on network or device support."
                             } else {
                                 "All 64 trade & school tools, Digital Level & Crew QR Scan stay free forever. Pro unlocks the complete contractor kit:"
                             },
@@ -257,7 +257,7 @@ fun ProUpgradeDialog(
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = if (billingReady) {
-                            "Billed in your local currency through Google Play. Subscriptions auto-renew unless canceled at least 24 hrs before renewal in Google Play → Subscriptions. Lifetime is a single payment. Calculators & saved jobs work offline; AI, weather, cloud sync, billing & speech need a connection."
+                            "Billed in your local currency through Google Play. Subscriptions auto-renew unless canceled at least 24 hrs before renewal in Google Play → Subscriptions. Lifetime is a single payment. Calculators & saved jobs work offline; AI, weather, cloud sync, billing & speech depend on network or device support."
                         } else {
                             "Connect via Google Play to view local-currency pricing, complete checkout, or restore an existing license. Subscriptions auto-renew unless canceled anytime in Google Play → Subscriptions."
                         },

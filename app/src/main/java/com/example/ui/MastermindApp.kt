@@ -92,7 +92,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.model.FieldUiCopy
+import com.example.model.InviteQrMode
 import com.example.model.Localization
+import com.example.model.Phase1UiCopy
 import com.example.model.ToolId
 import com.example.model.TradeCategory
 import com.example.model.UserRole
@@ -500,7 +502,7 @@ fun MastermindApp(vm: MastermindViewModel = viewModel()) {
                                         }
                                     }
 
-                                    item(key = "build_pulse_and_deck") {
+                                    item(key = "build_pulse") {
                                         Spacer(modifier = Modifier.height(10.dp))
                                         ActiveJobPulseBar(
                                             state = state,
@@ -512,12 +514,6 @@ fun MastermindApp(vm: MastermindViewModel = viewModel()) {
                                                 vm.selectJobHubSection(1)
                                                 vm.setWorkspaceTab(WorkspaceTab.JOB_HUB)
                                             }
-                                        )
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        DailyDeckBar(
-                                            pinnedTools = state.pinnedTools,
-                                            langCode = state.languageCode,
-                                            onJumpToTool = { tool -> vm.jumpToTool(tool) }
                                         )
                                     }
 
@@ -550,9 +546,19 @@ fun MastermindApp(vm: MastermindViewModel = viewModel()) {
                                                     .defaultMinSize(minHeight = 52.dp)
                                                     .testTag("open_quick_tape_btn")
                                             ) {
-                                                Text("📏 Tape", fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
+                                                Text(
+                                                    Phase1UiCopy.text("TAPE_BTN", state.languageCode),
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    fontSize = 13.5.sp
+                                                )
                                             }
                                         }
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        DailyDeckBar(
+                                            pinnedTools = state.pinnedTools,
+                                            langCode = state.languageCode,
+                                            onJumpToTool = { tool -> vm.jumpToTool(tool) }
+                                        )
                                     }
 
                                     item(key = "build_role_trades") {
@@ -843,7 +849,7 @@ fun MastermindApp(vm: MastermindViewModel = viewModel()) {
                                                     fontSize = 15.5.sp
                                                 )
                                                 Text(
-                                                    text = "Plot real X-Y blueprints for algebra & geometry classes, practice apprentice drills, project QR quizzes, and use live level & tape math tools.",
+                                                    text = Phase1UiCopy.text("ACADEMY_BANNER_SUB", state.languageCode),
                                                     color = MastermindColors.Muted,
                                                     fontSize = 12.5.sp
                                                 )
@@ -924,7 +930,7 @@ fun MastermindApp(vm: MastermindViewModel = viewModel()) {
             },
             onOpenInviteQr = {
                 vm.closeSettingsSheet()
-                vm.openInviteQr()
+                vm.openInviteQr(InviteQrMode.GENERAL)
             },
             onDismiss = vm::closeSettingsSheet
         )
@@ -937,8 +943,10 @@ fun MastermindApp(vm: MastermindViewModel = viewModel()) {
         )
     }
 
-    if (state.inviteQrOpen) {
+    val activeInviteMode = state.inviteQrMode
+    if (activeInviteMode != null) {
         InviteAppQrDialog(
+            mode = activeInviteMode,
             onDismiss = vm::closeInviteQr
         )
     }
@@ -1489,12 +1497,28 @@ private fun SettingsAndProDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SelectField(
-                    label = "🌐 Worldwide Language (11 Languages)",
+                    label = Phase1UiCopy.text("SETTINGS_LANG_LBL", state.languageCode),
                     options = Localization.SUPPORTED_LANGUAGES.map { "${it.flag} ${it.nativeName} (${it.name})" },
                     selectedIndex = Localization.SUPPORTED_LANGUAGES.indexOfFirst { it.code == state.languageCode }.coerceAtLeast(0),
                     onSelect = { idx -> onSelectLanguage(Localization.SUPPORTED_LANGUAGES[idx].code) },
                     testTagName = "lang_select_dropdown"
                 )
+                Surface(
+                    shape = RoundedCornerShape(9.dp),
+                    color = MastermindColors.InputBg,
+                    border = BorderStroke(1.dp, MastermindColors.Line),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_capabilities_note")
+                ) {
+                    Text(
+                        text = Phase1UiCopy.text("SETTINGS_OFFLINE_LANG_NOTE", state.languageCode),
+                        color = MastermindColors.Muted,
+                        fontSize = 11.5.sp,
+                        lineHeight = 16.sp,
+                        modifier = Modifier.padding(10.dp)
+                    )
+                }
 
                 OutlinedButton(
                     onClick = onToggleKeepAwake,
@@ -1685,6 +1709,7 @@ private fun RenderTool(
             onQuickAddFromNote = vm::quickAddMaterialsFromNote,
             onClearVoiceStatus = vm::clearVoiceBasketStatus,
             onCycleDeliveryStatus = vm::cycleBasketItemDelivery,
+            onSetDeliveryStatus = vm::setBasketItemDelivery,
             onUpdateDeliveryDetails = vm::updateBasketItemDeliveryDetails,
             onJumpToShortages = { vm.jumpToTool(ToolId.MID_JOB_SHORT) }
         )
@@ -1712,7 +1737,7 @@ private fun RenderTool(
             crewTranslateBusy = state.crewTranslateBusy,
             crewTranslateError = state.crewTranslateError,
             onTranslateSheet = vm::translateActiveCutSheet,
-            onOpenInviteQr = vm::openInviteQr,
+            onOpenInviteQr = vm::openCrewInviteQr,
             onTranslateSheetToLang = { id, code -> vm.translateActiveCutSheet(id, code) }
         )
         ToolId.DIGITAL_LEVEL_PITCH -> DigitalLevelPitchTool(expanded, onToggle, isSpanish)
@@ -1757,7 +1782,7 @@ private fun RenderTool(
             onRemoveRosterRow = vm::removeAcademyRosterRow,
             onUpdateCustomLab = vm::updateAcademyCustomLab,
             onResetAcademyProgress = vm::resetAcademyProgress,
-            onOpenInviteQr = vm::openInviteQr
+            onOpenInviteQr = vm::openClassInviteQr
         )
         ToolId.LABOR_BID -> LaborBidTool(
             expanded = expanded,
@@ -1773,9 +1798,13 @@ private fun RenderTool(
             onCycleInvoiceStatus = vm::cycleProgressInvoiceStatus,
             onDeleteInvoice = vm::deleteProgressInvoice,
             onSaveClientSignature = vm::saveClientSignature,
-            onAddChangeOrder = vm::addChangeOrder,
+            onAddChangeOrder = { title, desc, amt, initials, status, stamp ->
+                vm.addChangeOrder(title, desc, amt, initials, status, stamp)
+            },
             onCycleChangeOrderStatus = vm::cycleChangeOrderStatus,
-            onDeleteChangeOrder = vm::deleteChangeOrder
+            onStampChangeOrderInitials = vm::stampChangeOrderInitials,
+            onDeleteChangeOrder = vm::deleteChangeOrder,
+            onUpdateBaseBid = vm::updateActiveProjectBid
         )
         ToolId.JOB_EXPENSES -> JobExpenseTrackerTool(
             expanded = expanded,
@@ -1804,10 +1833,12 @@ private fun ActiveJobPulseBar(
     onOpenCrewQr: () -> Unit
 ) {
     val items = state.basketItems
-    val delivered = items.count { it.checked || it.deliveryStatus == "delivered" }
+    val delivered = items.count { it.effectiveDeliveryStatus() == "delivered" }
     val activeSheet = state.cutSheets.firstOrNull { it.id == state.activeCutSheetId } ?: state.cutSheets.firstOrNull()
     val cutsDone = activeSheet?.cuts?.count { it.done } ?: 0
     val cutsTotal = activeSheet?.cuts?.size ?: 0
+    val deliveredWord = Phase1UiCopy.text("PULSE_DELIVERED", state.languageCode)
+    val cutsWord = Phase1UiCopy.text("PULSE_CUTS", state.languageCode)
 
     Surface(
         modifier = Modifier
@@ -1820,19 +1851,19 @@ private fun ActiveJobPulseBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .padding(horizontal = 10.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .defaultMinSize(minHeight = 40.dp)
+                    .defaultMinSize(minHeight = 48.dp)
                     .clickable(onClick = onOpenBasket),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "📌 ${state.jobName.ifBlank { "My project" }}: $delivered/${items.size} delivered",
+                    text = "📌 ${state.jobName.ifBlank { "My project" }}: $delivered/${items.size} $deliveredWord",
                     color = MastermindColors.Ink,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
@@ -1846,16 +1877,16 @@ private fun ActiveJobPulseBar(
                     color = MastermindColors.Accent2.copy(alpha = 0.16f),
                     border = BorderStroke(1.dp, MastermindColors.Accent2.copy(alpha = 0.6f)),
                     modifier = Modifier
-                        .defaultMinSize(minHeight = 40.dp)
+                        .defaultMinSize(minHeight = 48.dp)
                         .clickable(onClick = onOpenCrewQr)
                         .testTag("pulse_crew_cuts_pill")
                 ) {
                     Box(
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "🪚 $cutsDone/$cutsTotal cuts",
+                            text = "🪚 $cutsDone/$cutsTotal $cutsWord",
                             color = MastermindColors.Accent2,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 11.5.sp
@@ -1883,7 +1914,11 @@ private fun DailyDeckBar(
     ) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Text(
-                text = if (pinnedTools.isEmpty()) "★ MY DAILY DECK — TAP ☆ ON ANY TOOL TO PIN" else "★ MY DAILY DECK (${pinnedTools.size})",
+                text = if (pinnedTools.isEmpty()) {
+                    Phase1UiCopy.text("DAILY_DECK_EMPTY", langCode)
+                } else {
+                    "${Phase1UiCopy.text("DAILY_DECK_TITLE", langCode)} (${pinnedTools.size})"
+                },
                 color = MastermindColors.Accent,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 10.5.sp,

@@ -10,10 +10,12 @@ import com.example.model.BuildHousePlanState
 import com.example.model.ChangeOrderRecord
 import com.example.model.CrewTimeLog
 import com.example.model.FieldUiCopy
+import com.example.model.InviteQrMode
 import com.example.model.JobPhotoEntry
 import com.example.model.JobsiteChecklists
 import com.example.model.Localization
 import com.example.model.MaterialEstimator
+import com.example.model.Phase1UiCopy
 import com.example.model.PriceBook
 import com.example.model.ProgressInvoice
 import com.example.model.PunchSignOffRecord
@@ -587,5 +589,79 @@ class TradeMathVerificationTest {
         assertEquals(1, proj.punchSignOffs.size)
         assertEquals("CO-003", proj.changeOrders.first().displayCode)
         assertEquals("exif_capture", proj.photoLog.first().timestampSource)
+    }
+
+    @Test
+    fun phase1_copyLocalizedAcross11LanguagesAndModelsPreserveSafeDefaults() {
+        val allLangs = listOf("en", "es", "fr", "de", "pt", "vi", "zh", "tl", "pl", "it", "ja")
+        allLangs.forEach { code ->
+            Phase1UiCopy.ALL_KEYS.forEach { key ->
+                val value = Phase1UiCopy.text(key, code)
+                assertTrue("Phase1UiCopy missing '$key' for $code", value != key && value.isNotBlank())
+                assertFalse("Voice/Phase1 copy must never claim 100% offline ($code/$key)", value.contains("100%"))
+            }
+            val pinDesc = Phase1UiCopy.pinToolDesc("Rafters", isPinned = false, lang = code)
+            assertTrue("Pin desc missing tool title for $code", pinDesc.contains("Rafters"))
+        }
+
+        // BasketItem safe defaults for legacy saved jobs
+        val defaultNeeded = BasketItem(id = 1L, title = "2x4", text = "20 pcs")
+        assertEquals("needed", defaultNeeded.effectiveDeliveryStatus())
+        val legacyChecked = BasketItem(id = 2L, title = "OSB", text = "10 sheets", checked = true)
+        assertEquals("delivered", legacyChecked.effectiveDeliveryStatus())
+        val ordered = BasketItem(id = 3L, title = "Nails", text = "2 boxes", deliveryStatus = "ordered")
+        assertEquals("ordered", ordered.effectiveDeliveryStatus())
+
+        // ChangeOrderRecord preserves timestamped initials default & field record
+        val legacyCo = ChangeOrderRecord(
+            id = 10L,
+            number = 1,
+            dateLabel = "Dec 23, 2026",
+            title = "Deck Beam",
+            description = "Upgrade to triple LVL",
+            amount = 1200.0
+        )
+        assertEquals("", legacyCo.initialsTimestampLabel)
+        val stampedCo = legacyCo.copy(
+            clientInitials = "M.S.",
+            initialsTimestampLabel = "Dec 23, 2026 · 9:50 AM",
+            status = "approved"
+        )
+        assertEquals("M.S.", stampedCo.clientInitials)
+        assertTrue(stampedCo.initialsTimestampLabel.contains("2026"))
+    }
+
+    @Test
+    fun phase2FollowUp_certificateCompletionProgressLabelsAndQrInviteModesAreLocalized() {
+        val allLangs = listOf("en", "es", "fr", "de", "pt", "vi", "zh", "tl", "pl", "it", "ja")
+        allLangs.forEach { code ->
+            val certTitle = FieldUiCopy.text("CERT_TITLE", code)
+            val certSub = FieldUiCopy.text("CERT_SUBTITLE", code)
+            val printCert = FieldUiCopy.text("PRINT_CERT", code)
+            assertFalse("CERT_TITLE must not say certified ($code)", certTitle.contains("certified", ignoreCase = true))
+            assertFalse("CERT_TITLE must not say proficiency ($code)", certTitle.contains("proficiency", ignoreCase = true))
+            assertFalse("CERT_SUBTITLE must not say certified ($code)", certSub.contains("certified", ignoreCase = true))
+            assertFalse("CERT_SUBTITLE must not say proficiency ($code)", certSub.contains("proficiency", ignoreCase = true))
+            assertFalse("PRINT_CERT must not say certified ($code)", printCert.contains("certified", ignoreCase = true))
+            if (code == "en") {
+                assertTrue(certTitle.contains("COMPLETION / PROGRESS", ignoreCase = true))
+                assertTrue(certSub.contains("Certificate of Completion / Progress", ignoreCase = true))
+            }
+
+            // Crew QR Invite & Class QR Invite copy exist and do not claim 100% offline
+            val crewTitle = Phase1UiCopy.text("CREW_QR_INVITE_TITLE", code)
+            val crewSub = Phase1UiCopy.text("CREW_QR_INVITE_SUB", code)
+            val classTitle = Phase1UiCopy.text("CLASS_QR_INVITE_TITLE", code)
+            val classSub = Phase1UiCopy.text("CLASS_QR_INVITE_SUB", code)
+            assertTrue(crewTitle.isNotBlank() && crewSub.length >= 40)
+            assertTrue(classTitle.isNotBlank() && classSub.length >= 40)
+            assertFalse(crewSub.contains("100%"))
+            assertFalse(classSub.contains("100%"))
+        }
+
+        // Verify distinct Crew and Class QR invite modes exist
+        assertEquals(3, InviteQrMode.entries.size)
+        assertTrue(InviteQrMode.CREW in InviteQrMode.entries)
+        assertTrue(InviteQrMode.CLASS in InviteQrMode.entries)
     }
 }

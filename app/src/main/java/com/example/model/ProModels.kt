@@ -177,6 +177,12 @@ fun nextBasketDeliveryStatus(current: String): String = when (current) {
     else -> "needed"
 }
 
+enum class InviteQrMode {
+    GENERAL,
+    CREW,
+    CLASS
+}
+
 object JobsiteChecklists {
     val PHASES = listOf(
         "🧱 Pre-Pour Concrete",
