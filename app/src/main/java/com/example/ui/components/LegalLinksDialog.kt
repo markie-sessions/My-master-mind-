@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.theme.MastermindColors
+import com.example.util.PrintAndShare
 
 enum class LegalDocType {
     PRIVACY,
@@ -75,6 +76,7 @@ fun LegalLinksRow(
 ) {
     val context = LocalContext.current
     var fallbackDoc by remember { mutableStateOf<LegalDocType?>(null) }
+    val supportEmail = remember(context) { context.getString(R.string.support_email).trim() }
 
     FlowRow(
         modifier = modifier.fillMaxWidth(),
@@ -106,12 +108,39 @@ fun LegalLinksRow(
         ) {
             Text("Terms of Service", color = MastermindColors.Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         }
+
+        if (supportEmail.isNotBlank()) {
+            OutlinedButton(
+                onClick = {
+                    val mailIntent = Intent(Intent.ACTION_SENDTO).apply {
+                        data = Uri.parse("mailto:$supportEmail")
+                        putExtra(Intent.EXTRA_SUBJECT, "My Mastermind Support")
+                    }
+                    try {
+                        context.startActivity(mailIntent)
+                    } catch (_: Exception) {
+                        PrintAndShare.copyToClipboard(
+                            context,
+                            "Support Email",
+                            supportEmail,
+                            "Support email copied: $supportEmail"
+                        )
+                    }
+                },
+                shape = RoundedCornerShape(9.dp),
+                border = BorderStroke(1.dp, MastermindColors.Line),
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("${testTagPrefix}_support_btn")
+            ) {
+                Text("✉️ Support", color = MastermindColors.Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            }
+        }
     }
 
     val activeFallback = fallbackDoc
     if (activeFallback != null) {
         val isPrivacy = activeFallback == LegalDocType.PRIVACY
-        val supportEmail = remember(context) { context.getString(R.string.support_email).trim() }
         AlertDialog(
             onDismissRequest = { fallbackDoc = null },
             containerColor = MastermindColors.Card,

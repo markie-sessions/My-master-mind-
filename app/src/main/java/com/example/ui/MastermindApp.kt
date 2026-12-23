@@ -31,8 +31,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Architecture
@@ -166,6 +168,7 @@ import com.example.ui.calculators.UnitConverterTool
 import com.example.ui.calculators.WallSheathingTool
 import com.example.ui.calculators.WorkforceSchoolLabTool
 import com.example.ui.components.InviteAppQrDialog
+import com.example.ui.components.LegalLinksRow
 import com.example.ui.components.LocalLanguageCode
 import com.example.ui.components.LocalPinnedTools
 import com.example.ui.components.LocalPriceBook
@@ -1495,7 +1498,10 @@ private fun SettingsAndProDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 SelectField(
                     label = Phase1UiCopy.text("SETTINGS_LANG_LBL", state.languageCode),
                     options = Localization.SUPPORTED_LANGUAGES.map { "${it.flag} ${it.nativeName} (${it.name})" },
@@ -1590,6 +1596,8 @@ private fun SettingsAndProDialog(
                         fontWeight = FontWeight.ExtraBold
                     )
                 }
+
+                LegalLinksRow(testTagPrefix = "settings_legal")
             }
         },
         confirmButton = {

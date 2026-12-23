@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">My Mastermind</string>
     <!-- Set these to your live HTTPS pages before submitting to Google Play Console -->
-    <string name="privacy_policy_url" translatable="false"></string>
-    <string name="terms_of_service_url" translatable="false"></string>
-    <string name="support_email" translatable="false"></string>
+    <string name="privacy_policy_url" translatable="false">https://markie-sessions.github.io/My-master-mind-/privacy.html</string>
+    <string name="terms_of_service_url" translatable="false">https://markie-sessions.github.io/My-master-mind-/terms.html</string>
+    <string name="support_email" translatable="false">sessionsmarkie@gmail.com</string>
 </resources>
