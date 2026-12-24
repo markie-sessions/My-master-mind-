@@ -158,7 +158,7 @@ enum class ToolId(
     BLUEPRINT_HOUSE(TradeCategory.BLUEPRINT, "Blueprint Studio — House", "Design a whole house: floor plan, all four elevations, roof plan, and a whole-house materials rollup — foundation to finishes.", false),
     BLUEPRINT_LANDSCAPING(TradeCategory.BLUEPRINT, "Blueprint Studio — Landscaping", "Lay out the whole lot: house, driveway, patio, beds and fence on one plan — with the full materials list.", false),
 
-    ROOFING_SHINGLES(TradeCategory.ROOF_SHELL, "Roofing — Shingles", "Squares, bundles, underlayment, ice & water, ridge cap and drip edge — roof drawn to pitch."),
+    ROOFING_SHINGLES(TradeCategory.ROOF_SHELL, "Roofing — Shingles", "Squares, bundles, underlayment, ice & water, ridge cap and drip edge — roof diagram is schematic, not to scale."),
     RAFTER_FRAMING(TradeCategory.ROOF_SHELL, "Rafter & Roof Framing", "Common rafter length with the tail, rafter count, ridge board and ceiling joists — triangle drawn true."),
     HIP_VALLEY_RAFTERS(TradeCategory.ROOF_SHELL, "Hip, Valley & Jack Rafters", "Hip/valley runs, plumb/seat/cheek angles, and every decreasing jack rafter cut length — drawn and ready for Crew QR."),
     WALL_SHEATHING(TradeCategory.ROOF_SHELL, "Wall Sheathing & House Wrap", "Sheets for the outside walls, gables included, plus wrap rolls."),
