@@ -73,6 +73,7 @@ import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
+import com.example.ui.components.tr
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -165,13 +166,13 @@ fun QrScannerDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "📲 Scan Foreman QR",
+                            tr("📲 Scan Foreman QR"),
                             color = MastermindColors.Accent,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 20.sp
                         )
                         Text(
-                            "Point at the foreman's phone or printed blueprint QR",
+                            tr("Point at the foreman's phone or printed blueprint QR"),
                             color = MastermindColors.Muted,
                             fontSize = 13.sp
                         )
@@ -184,7 +185,7 @@ fun QrScannerDialog(
                         shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, MastermindColors.Line)
                     ) {
-                        Text("Close ✕", color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
+                        Text(tr("Close ✕"), color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -283,7 +284,7 @@ fun QrScannerDialog(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                "Camera access lets you snap the foreman's QR code live on the jobsite.",
+                                tr("Camera access lets you snap the foreman's QR code live on the jobsite."),
                                 color = MastermindColors.Ink,
                                 fontSize = 14.5.sp,
                                 textAlign = TextAlign.Center
@@ -298,7 +299,7 @@ fun QrScannerDialog(
                                 ),
                                 shape = RoundedCornerShape(10.dp)
                             ) {
-                                Text("Enable Camera", fontWeight = FontWeight.Bold)
+                                Text(tr("Enable Camera"), fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -357,7 +358,7 @@ fun QrScannerDialog(
                         border = BorderStroke(1.dp, MastermindColors.Accent2)
                     ) {
                         Text(
-                            "🖼️ Scan from Photo",
+                            tr("🖼️ Scan from Photo"),
                             color = MastermindColors.Accent2,
                             fontWeight = FontWeight.Bold
                         )
@@ -371,7 +372,7 @@ fun QrScannerDialog(
                         border = BorderStroke(1.dp, MastermindColors.Line)
                     ) {
                         Text(
-                            "📋 Paste Cut Code",
+                            tr("📋 Paste Cut Code"),
                             color = MastermindColors.Ink,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -390,7 +391,7 @@ fun QrScannerDialog(
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
                             Text(
-                                "Paste a texted MMCUT1 code or cut instructions:",
+                                tr("Paste a texted MMCUT1 code or cut instructions:"),
                                 color = MastermindColors.Muted,
                                 fontSize = 13.sp
                             )
@@ -426,7 +427,7 @@ fun QrScannerDialog(
                                     contentColor = MastermindColors.Accent2DarkInk
                                 )
                             ) {
-                                Text("Load Cuts & Instructions", fontWeight = FontWeight.ExtraBold)
+                                Text(tr("Load Cuts & Instructions"), fontWeight = FontWeight.ExtraBold)
                             }
                         }
                     }
@@ -525,7 +526,7 @@ fun QrZoomDialog(
                         shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, MastermindColors.Line)
                     ) {
-                        Text("Copy Code", color = MastermindColors.Ink, fontWeight = FontWeight.SemiBold)
+                        Text(tr("Copy Code"), color = MastermindColors.Ink, fontWeight = FontWeight.SemiBold)
                     }
                     Button(
                         onClick = onDismiss,
@@ -538,7 +539,7 @@ fun QrZoomDialog(
                             contentColor = MastermindColors.AccentDarkInk
                         )
                     ) {
-                        Text("Done", fontWeight = FontWeight.ExtraBold)
+                        Text(tr("Done"), fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }

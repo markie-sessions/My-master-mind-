@@ -52,6 +52,7 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
+import com.example.ui.components.tr
 
 /* ==================== 1. HIP, VALLEY & JACK RAFTERS ==================== */
 
@@ -118,6 +119,7 @@ fun HipValleyRafterTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Tap \"Send to Crew QR\" below to load every Hip, Common & Jack rafter length straight onto your saw guy's phone and Stock Optimizer.",
         onAddToBasket = onAddToBasket
     ) {
@@ -242,6 +244,7 @@ fun SquareUpRakeTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = if (modeIdx == 0) {
             "Pull corner-to-corner both ways. When both diagonals match to within 1/8\", your forms or walls are dead square."
         } else {
@@ -263,7 +266,7 @@ fun SquareUpRakeTool(
                     contentColor = if (modeIdx == 0) MastermindColors.Accent else MastermindColors.Ink
                 )
             ) {
-                Text("📐 Square-Up 3-4-5", fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                Text(tr("📐 Square-Up 3-4-5"), fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
             }
             OutlinedButton(
                 onClick = { modeIdx = 1 },
@@ -275,7 +278,7 @@ fun SquareUpRakeTool(
                     contentColor = if (modeIdx == 1) MastermindColors.Accent else MastermindColors.Ink
                 )
             ) {
-                Text("🪚 Gable Rake Studs", fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                Text(tr("🪚 Gable Rake Studs"), fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
             }
         }
         Spacer(modifier = Modifier.height(10.dp))
@@ -425,6 +428,7 @@ fun RoundConcreteArchTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Uses true π·r² geometry plus 10% concrete waste. Arch radius formula: R = W²/(8H) + H/2.",
         onAddToBasket = onAddToBasket
     ) {

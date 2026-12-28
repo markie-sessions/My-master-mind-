@@ -67,6 +67,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import com.example.ui.components.tr
 
 private data class HouseStylePreset(
     val id: String,
@@ -201,7 +202,7 @@ private fun drawHousePlan(c: Canvas, d: HouseBpData) {
         val patX = x + w * 0.08f
         c.drawRect(patX, y - patioPx, patX + patW, y, fillPaint(BpPaintColors.amberSoft))
         c.drawRect(patX, y - patioPx, patX + patW, y, strokePaint(BpPaintColors.muted, 2f, dashed = true))
-        c.drawText("REAR PATIO", patX + patW / 2f, y - patioPx / 2f + 4f, textPaint(BpPaintColors.ink, 11.5f))
+        c.drawText(tr("REAR PATIO"), patX + patW / 2f, y - patioPx / 2f + 4f, textPaint(BpPaintColors.ink, 11.5f))
     }
 
     // Main House Box
@@ -216,8 +217,8 @@ private fun drawHousePlan(c: Canvas, d: HouseBpData) {
     c.drawLine(splitX, y, splitX, y + h, pWall)
     c.drawLine(x, y + h * 0.54f, splitX, y + h * 0.54f, pWall)
 
-    c.drawText("LIVING / GREAT RM", x + w * 0.25f, y + h * 0.28f, pRoom)
-    c.drawText("KITCHEN", x + w * 0.25f, y + h * 0.70f, pRoom)
+    c.drawText(tr("LIVING / GREAT RM"), x + w * 0.25f, y + h * 0.28f, pRoom)
+    c.drawText(tr("KITCHEN"), x + w * 0.25f, y + h * 0.70f, pRoom)
     if (d.hasIsland) {
         val islW = (w * 0.50f) * 0.44f
         val islH = max(14f, h * 0.14f)
@@ -225,7 +226,7 @@ private fun drawHousePlan(c: Canvas, d: HouseBpData) {
         val islY = y + h * 0.78f
         c.drawRect(islX, islY, islX + islW, islY + islH, fillPaint(BpPaintColors.blueSoft))
         c.drawRect(islX, islY, islX + islW, islY + islH, strokePaint(BpPaintColors.blue, 2f))
-        c.drawText("ISLAND", islX + islW / 2f, islY + islH * 0.68f, pSub)
+        c.drawText(tr("ISLAND"), islX + islW / 2f, islY + islH * 0.68f, pSub)
     }
 
     // Dynamic Bedrooms (Top/Mid Right) & Bathrooms (Bottom Right)
@@ -262,8 +263,8 @@ private fun drawHousePlan(c: Canvas, d: HouseBpData) {
         val gy = y + h - gh
         c.drawRect(gx, gy, gx + garPx, gy + gh, fillPaint(BpPaintColors.greenSoft))
         c.drawRect(gx, gy, gx + garPx, gy + gh, strokePaint(BpPaintColors.amber, 2.8f))
-        c.drawText("2-CAR GARAGE", gx + garPx / 2f, gy + gh * 0.45f, textPaint(BpPaintColors.ink, 12.5f))
-        c.drawText("22×22 ft", gx + garPx / 2f, gy + gh * 0.62f, pSub)
+        c.drawText(tr("2-CAR GARAGE"), gx + garPx / 2f, gy + gh * 0.45f, textPaint(BpPaintColors.ink, 12.5f))
+        c.drawText(tr("22×22 ft"), gx + garPx / 2f, gy + gh * 0.62f, pSub)
         // Twin overhead garage door markers along front wall
         val doorPaint = strokePaint(BpPaintColors.green, 4f)
         c.drawLine(gx + garPx * 0.12f, gy + gh, gx + garPx * 0.44f, gy + gh, doorPaint)
@@ -276,12 +277,12 @@ private fun drawHousePlan(c: Canvas, d: HouseBpData) {
         val porchX = x + w * 0.08f
         c.drawRect(porchX, y + h, porchX + porchW, y + h + porchPx, fillPaint(BpPaintColors.blueSoft))
         c.drawRect(porchX, y + h, porchX + porchW, y + h + porchPx, strokePaint(BpPaintColors.blue, 2f))
-        c.drawText("COVERED PORCH", porchX + porchW / 2f, y + h + porchPx * 0.62f, textPaint(BpPaintColors.ink, 11f))
+        c.drawText(tr("COVERED PORCH"), porchX + porchW / 2f, y + h + porchPx * 0.62f, textPaint(BpPaintColors.ink, 11f))
     }
 
     // Entry door marker
     c.drawLine(x + w * 0.22f, y + h, x + w * 0.34f, y + h, strokePaint(BpPaintColors.green, 4.5f))
-    c.drawText("ENTRY", x + w * 0.28f, y + h + porchPx + 22f, textPaint(BpPaintColors.green, 12.5f))
+    c.drawText(tr("ENTRY"), x + w * 0.28f, y + h + porchPx + 22f, textPaint(BpPaintColors.green, 12.5f))
 
     // Window blue ticks along top wall
     val nw = max(2, ceilDiv(d.win.toDouble(), 2.0))
@@ -408,12 +409,12 @@ private fun drawHouseSite(c: Canvas, d: HouseBpData) {
         val gh = min(hh, 22f * s)
         c.drawRect(hx + hw, hy + hh - gh, hx + hw + garW, hy + hh, fillPaint(BpPaintColors.greenSoft))
         c.drawRect(hx + hw, hy + hh - gh, hx + hw + garW, hy + hh, strokePaint(BpPaintColors.green, 2.5f))
-        c.drawText("GARAGE", hx + hw + garW / 2f, hy + hh - gh / 2f + 4f, textPaint(BpPaintColors.ink, 11f))
+        c.drawText(tr("GARAGE"), hx + hw + garW / 2f, hy + hh - gh / 2f + 4f, textPaint(BpPaintColors.ink, 11f))
     }
     c.drawText("HOUSE ${d.L.toInt()}×${d.W.toInt()}", hx + hw / 2f, hy + hh / 2f + 5f, textPaint(BpPaintColors.ink, 15f))
     c.drawText("dashed = buildable area inside setbacks (front ${d.setF.toInt()} ft · sides 10 ft · rear 25 ft)", 380f, y + h + 26f, textPaint(BpPaintColors.muted, 13.5f, false))
-    c.drawText("— STREET —", 380f, y + h + 52f, textPaint(BpPaintColors.ink, 17f))
-    c.drawText("N ↑", x + w - 16f, y - 10f, textPaint(BpPaintColors.ink, 16f))
+    c.drawText(tr("— STREET —"), 380f, y + h + 52f, textPaint(BpPaintColors.ink, 17f))
+    c.drawText(tr("N ↑"), x + w - 16f, y - 10f, textPaint(BpPaintColors.ink, 16f))
 }
 
 private fun drawHouseFound(c: Canvas, d: HouseBpData) {
@@ -429,7 +430,7 @@ private fun drawHouseFound(c: Canvas, d: HouseBpData) {
     if (d.hasGarage) {
         val gh = min(h, 22f * s)
         c.drawRect(x + w, y + h - gh, x + w + garPx, y + h, strokePaint(BpPaintColors.green, 2.8f))
-        c.drawText("GARAGE SLAB", x + w + garPx / 2f, y + h - gh / 2f + 4f, textPaint(BpPaintColors.green, 12f))
+        c.drawText(tr("GARAGE SLAB"), x + w + garPx / 2f, y + h - gh / 2f + 4f, textPaint(BpPaintColors.green, 12f))
     }
     val pHatch = strokePaint(BpPaintColors.mutedSoft, 1f)
     var px = x + 14f
@@ -438,7 +439,7 @@ private fun drawHouseFound(c: Canvas, d: HouseBpData) {
         px += 18f
     }
     val pInk = textPaint(BpPaintColors.ink, 15.5f)
-    c.drawText("outer line = footing edge (16 in) · inner line = 8 in wall · slab inside", 380f, y + h + 28f, pInk)
+    c.drawText(tr("outer line = footing edge (16 in) · inner line = 8 in wall · slab inside"), 380f, y + h + 28f, pInk)
     c.drawText("${d.L.toInt()} ft${if (d.hasGarage) " + 22' garage slab" else ""}", x + (w + garPx) / 2f, y - 14f, pInk)
 }
 
@@ -480,8 +481,8 @@ private fun drawHouseSection(c: Canvas, d: HouseBpData) {
     val pLeft = textPaint(BpPaintColors.ink, 14f, true, Paint.Align.LEFT)
     c.drawText("ridge ≈ ${formatNumber(d.wallH + d.rise, 1)} ft", x0 + wPx + 18f, gy - wallPx - risePx + 4f, pLeft)
     c.drawText("walls ${d.wallH.toInt()} ft", x0 + wPx + 18f, gy - wallPx / 2f, pLeft)
-    c.drawText("slab 4 in on grade", x0 + wPx + 18f, gy - 2f, pLeft)
-    c.drawText("footing — below frost", x0 + wPx + 18f, gy + 22f, pLeft)
+    c.drawText(tr("slab 4 in on grade"), x0 + wPx + 18f, gy - 2f, pLeft)
+    c.drawText(tr("footing — below frost"), x0 + wPx + 18f, gy + 22f, pLeft)
     c.drawText("cut through the ${d.W.toInt()} ft width", 380f, 386f, textPaint(BpPaintColors.ink, 15f))
 }
 
@@ -705,10 +706,11 @@ fun BlueprintHouseTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Pick a style preset, dial in Bedrooms/Bathrooms & add-ons, then sync straight to your Project Basket & Crew Cut List.",
         onAddToBasket = null
     ) {
-        Text("1. Choose House Style Preset (tap to apply, customize anything below):", color = MastermindColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("1. Choose House Style Preset (tap to apply, customize anything below):"), color = MastermindColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Spacer(modifier = Modifier.height(6.dp))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -770,7 +772,7 @@ fun BlueprintHouseTool(
                         shape = RoundedCornerShape(8.dp)
                     ) { Text("−", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp) }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("BEDROOMS", color = MastermindColors.Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("BEDROOMS"), color = MastermindColors.Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         Text("$bedrooms", color = MastermindColors.Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
                     }
                     OutlinedButton(
@@ -798,7 +800,7 @@ fun BlueprintHouseTool(
                         shape = RoundedCornerShape(8.dp)
                     ) { Text("−", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp) }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("BATHS", color = MastermindColors.Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("BATHS"), color = MastermindColors.Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         Text("$bathrooms", color = MastermindColors.Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
                     }
                     OutlinedButton(
@@ -921,13 +923,13 @@ fun BlueprintHouseTool(
                 Box(Modifier.weight(1f)) { TapeMeasureField("Front setback (ft)", setFTxt, { setFTxt = it }, isFeetField = true) }
             }
 
-            Text("Site Plan (house on the lot)", style = MaterialTheme.typography.titleMedium, color = MastermindColors.Ink, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+            Text(tr("Site Plan (house on the lot)"), style = MaterialTheme.typography.titleMedium, color = MastermindColors.Ink, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
             NativeBlueprintCanvas(760f / 430f, zoomTitle = "House — Site Plan") { drawHouseSite(it, d) }
 
-            Text("Foundation Plan", style = MaterialTheme.typography.titleMedium, color = MastermindColors.Ink, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+            Text(tr("Foundation Plan"), style = MaterialTheme.typography.titleMedium, color = MastermindColors.Ink, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
             NativeBlueprintCanvas(760f / 380f, zoomTitle = "House — Foundation Plan") { drawHouseFound(it, d) }
 
-            Text("Building Section (cut through the house)", style = MaterialTheme.typography.titleMedium, color = MastermindColors.Ink, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+            Text(tr("Building Section (cut through the house)"), style = MaterialTheme.typography.titleMedium, color = MastermindColors.Ink, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
             NativeBlueprintCanvas(760f / 400f, zoomTitle = "House — Building Section") { drawHouseSection(it, d) }
         }
 
@@ -957,7 +959,7 @@ fun BlueprintHouseTool(
                     contentColor = MastermindColors.AccentDarkInk
                 )
             ) {
-                Text("🧺 Sync Whole House → Basket & Cut List", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                Text(tr("🧺 Sync Whole House → Basket & Cut List"), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
             }
         }
 

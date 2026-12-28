@@ -96,6 +96,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.model.FieldUiCopy
 import com.example.model.InviteQrMode
 import com.example.model.Localization
+import com.example.model.UiLang
 import com.example.model.Phase1UiCopy
 import com.example.model.ToolId
 import com.example.model.TradeCategory
@@ -187,6 +188,7 @@ import com.example.ui.components.SnapMaterialCheckoffDialog
 import com.example.ui.theme.MastermindColors
 import com.example.widget.JobsitePulseWidgetProvider
 import kotlinx.coroutines.launch
+import com.example.ui.components.tr
 
 private sealed interface ListEntry {
     data class TradeSectionHeader(val trade: TradeCategory) : ListEntry
@@ -204,6 +206,7 @@ private fun WorkspaceTab.navIcon(): ImageVector = when (this) {
 @Composable
 fun MastermindApp(vm: MastermindViewModel = viewModel()) {
     val state by vm.uiState.collectAsStateWithLifecycle()
+    UiLang.code = state.languageCode
     val context = LocalContext.current
     val view = LocalView.current
     val listState = rememberLazyListState()
@@ -1096,7 +1099,7 @@ private fun SlimCommandHeader(
                     ) {
                         Icon(
                             imageVector = Icons.Filled.QrCodeScanner,
-                            contentDescription = "Scan Foreman QR",
+                            contentDescription = tr("Scan Foreman QR"),
                             tint = MastermindColors.Accent
                         )
                     }
@@ -1109,7 +1112,7 @@ private fun SlimCommandHeader(
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Settings,
-                            contentDescription = "Language, Screen & Pro Settings",
+                            contentDescription = tr("Language, Screen & Pro Settings"),
                             tint = if (state.isProUnlocked) MastermindColors.Accent2 else MastermindColors.Ink
                         )
                     }
@@ -1254,7 +1257,7 @@ private fun SearchBarWithDropdown(
                 Column {
                     if (searchHits.isEmpty()) {
                         Text(
-                            text = "No tool matches that — try cupboard, house, roof, deck, or math.",
+                            text = tr("No tool matches that — try cupboard, house, roof, deck, or math."),
                             color = MastermindColors.Muted,
                             fontSize = 14.sp,
                             modifier = Modifier.padding(14.dp)
@@ -1323,7 +1326,7 @@ private fun HomeownerQuickStartCard(
                 .padding(14.dp)
         ) {
             Text(
-                text = "HOMEOWNER QUICK START · PLAIN ENGLISH",
+                text = tr("HOMEOWNER QUICK START · PLAIN ENGLISH"),
                 color = MastermindColors.BlueprintBlue,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 10.5.sp,
@@ -1331,7 +1334,7 @@ private fun HomeownerQuickStartCard(
             )
             Spacer(modifier = Modifier.height(3.dp))
             Text(
-                text = "What are you checking or planning today?",
+                text = tr("What are you checking or planning today?"),
                 color = MastermindColors.Ink,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 16.5.sp
@@ -1470,7 +1473,7 @@ private fun MastermindFooter(
                 ),
                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
             ) {
-                Text("⭐ View Mastermind Pro Plans", fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp)
+                Text(tr("⭐ View Mastermind Pro Plans"), fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp)
             }
         }
     }
@@ -1491,7 +1494,7 @@ private fun SettingsAndProDialog(
         containerColor = MastermindColors.Card,
         title = {
             Text(
-                text = "⚙️ Preferences, Language & Pro",
+                text = tr("⚙️ Preferences, Language & Pro"),
                 color = MastermindColors.Ink,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 18.sp
@@ -1573,7 +1576,7 @@ private fun SettingsAndProDialog(
                         .testTag("settings_share_app_qr_btn")
                 ) {
                     Text(
-                        text = "📲 Share My Mastermind (QR + Link)",
+                        text = tr("📲 Share My Mastermind (QR + Link)"),
                         color = MastermindColors.Accent2,
                         fontWeight = FontWeight.Bold
                     )
@@ -1609,7 +1612,7 @@ private fun SettingsAndProDialog(
                 ),
                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
             ) {
-                Text("Done", fontWeight = FontWeight.Bold)
+                Text(tr("Done"), fontWeight = FontWeight.Bold)
             }
         }
     )

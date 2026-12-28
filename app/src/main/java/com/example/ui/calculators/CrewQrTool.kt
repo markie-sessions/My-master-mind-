@@ -84,6 +84,7 @@ import com.example.util.CrewCutSpeech
 import com.example.util.PrintAndShare
 import com.example.util.QrCodeUtils
 import java.util.Locale
+import com.example.ui.components.tr
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -314,7 +315,7 @@ fun CrewQrTool(
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
-                        "No active cut sheet yet.",
+                        tr("No active cut sheet yet."),
                         color = MastermindColors.Ink,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.5.sp
@@ -353,7 +354,7 @@ fun CrewQrTool(
                         contentColor = if (crewSelected) MastermindColors.Accent2 else MastermindColors.Ink
                     )
                 ) {
-                    Text("🪚 Saw Crew Cuts", fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                    Text(tr("🪚 Saw Crew Cuts"), fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
                 }
                 OutlinedButton(
                     onClick = { modeIdx = 1 },
@@ -367,7 +368,7 @@ fun CrewQrTool(
                         contentColor = if (foremanSelected) MastermindColors.Accent else MastermindColors.Ink
                     )
                 ) {
-                    Text("📲 Edit & Show QR", fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                    Text(tr("📲 Edit & Show QR"), fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
                 }
                 OutlinedButton(
                     onClick = { modeIdx = 2 },
@@ -471,7 +472,7 @@ fun CrewQrTool(
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
                             Text(
-                                "📏 STOCK-LENGTH CUT OPTIMIZER [PRO]",
+                                tr("📏 STOCK-LENGTH CUT OPTIMIZER [PRO]"),
                                 color = MastermindColors.Accent,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 14.sp
@@ -496,7 +497,7 @@ fun CrewQrTool(
                                     contentColor = MastermindColors.AccentDarkInk
                                 )
                             ) {
-                                Text("⭐ Unlock Cut Optimizer in Pro", fontWeight = FontWeight.ExtraBold)
+                                Text(tr("⭐ Unlock Cut Optimizer in Pro"), fontWeight = FontWeight.ExtraBold)
                             }
                         }
                     }
@@ -575,7 +576,7 @@ fun CrewQrTool(
                             ) {
                                 Column(modifier = Modifier.padding(10.dp)) {
                                     Text(
-                                        "INSTRUCTIONS:",
+                                        tr("INSTRUCTIONS:"),
                                         color = MastermindColors.Accent,
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.ExtraBold
@@ -597,7 +598,7 @@ fun CrewQrTool(
 
                 if (activeSheet.cuts.isEmpty()) {
                     Text(
-                        "No individual cut lengths listed — follow instructions above or switch to Edit & Show QR to add pieces.",
+                        tr("No individual cut lengths listed — follow instructions above or switch to Edit & Show QR to add pieces."),
                         color = MastermindColors.Muted,
                         fontSize = 13.5.sp
                     )
@@ -877,7 +878,7 @@ fun CrewQrTool(
                                         shape = RoundedCornerShape(8.dp),
                                         border = BorderStroke(1.dp, MastermindColors.Line)
                                     ) {
-                                        Text("Stop", color = MastermindColors.Ink, fontSize = 12.sp)
+                                        Text(tr("Stop"), color = MastermindColors.Ink, fontSize = 12.sp)
                                     }
                                 }
                             }
@@ -1001,7 +1002,7 @@ fun CrewQrTool(
                                 shape = RoundedCornerShape(9.dp),
                                 border = BorderStroke(1.dp, MastermindColors.Accent2)
                             ) {
-                                Text("✓ Check All", color = MastermindColors.Accent2, fontWeight = FontWeight.Bold)
+                                Text(tr("✓ Check All"), color = MastermindColors.Accent2, fontWeight = FontWeight.Bold)
                             }
                         }
                         if (doneCount > 0) {
@@ -1013,7 +1014,7 @@ fun CrewQrTool(
                                 shape = RoundedCornerShape(9.dp),
                                 border = BorderStroke(1.dp, MastermindColors.Line)
                             ) {
-                                Text("↺ Reset Checks", color = MastermindColors.Ink, fontWeight = FontWeight.SemiBold)
+                                Text(tr("↺ Reset Checks"), color = MastermindColors.Ink, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -1034,7 +1035,7 @@ fun CrewQrTool(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            "FOREMAN QR CODE — LET SAW CREW SNAP THIS",
+                            tr("FOREMAN QR CODE — LET SAW CREW SNAP THIS"),
                             color = MastermindColors.Accent,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 12.5.sp
@@ -1073,7 +1074,7 @@ fun CrewQrTool(
                                     contentColor = MastermindColors.AccentDarkInk
                                 )
                             ) {
-                                Text("🔍 Full-Screen QR", fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
+                                Text(tr("🔍 Full-Screen QR"), fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
                             }
                             OutlinedButton(
                                 onClick = {
@@ -1092,7 +1093,7 @@ fun CrewQrTool(
                                 shape = RoundedCornerShape(9.dp),
                                 border = BorderStroke(1.dp, MastermindColors.Line)
                             ) {
-                                Text("📤 Share Text", color = MastermindColors.Ink, fontWeight = FontWeight.SemiBold)
+                                Text(tr("📤 Share Text"), color = MastermindColors.Ink, fontWeight = FontWeight.SemiBold)
                             }
                             OutlinedButton(
                                 onClick = {
@@ -1118,7 +1119,7 @@ fun CrewQrTool(
                                 shape = RoundedCornerShape(9.dp),
                                 border = BorderStroke(1.dp, MastermindColors.Line)
                             ) {
-                                Text("🖨️ Print Cut Sheet", color = MastermindColors.Ink, fontWeight = FontWeight.SemiBold)
+                                Text(tr("🖨️ Print Cut Sheet"), color = MastermindColors.Ink, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -1141,7 +1142,7 @@ fun CrewQrTool(
                 OutlinedTextField(
                     value = activeSheet.title,
                     onValueChange = { onUpdateSheet(activeSheet.copy(title = it)) },
-                    label = { Text("Job / Room Title") },
+                    label = { Text(tr("Job / Room Title")) },
                     singleLine = true,
                     colors = fieldColors,
                     shape = RoundedCornerShape(9.dp),
@@ -1155,7 +1156,7 @@ fun CrewQrTool(
                     OutlinedTextField(
                         value = activeSheet.material,
                         onValueChange = { onUpdateSheet(activeSheet.copy(material = it)) },
-                        label = { Text("Material / Stock") },
+                        label = { Text(tr("Material / Stock")) },
                         singleLine = true,
                         colors = fieldColors,
                         shape = RoundedCornerShape(9.dp),
@@ -1164,7 +1165,7 @@ fun CrewQrTool(
                     OutlinedTextField(
                         value = activeSheet.foreman,
                         onValueChange = { onUpdateSheet(activeSheet.copy(foreman = it)) },
-                        label = { Text("Foreman") },
+                        label = { Text(tr("Foreman")) },
                         singleLine = true,
                         colors = fieldColors,
                         shape = RoundedCornerShape(9.dp),
@@ -1175,7 +1176,7 @@ fun CrewQrTool(
                 OutlinedTextField(
                     value = activeSheet.instructions,
                     onValueChange = { onUpdateSheet(activeSheet.copy(instructions = it)) },
-                    label = { Text("Crew Instructions (gaps, layout direction, blade/notes)") },
+                    label = { Text(tr("Crew Instructions (gaps, layout direction, blade/notes)")) },
                     minLines = 2,
                     maxLines = 4,
                     colors = fieldColors,
@@ -1274,7 +1275,7 @@ fun CrewQrTool(
                     OutlinedTextField(
                         value = newLength,
                         onValueChange = { newLength = it },
-                        label = { Text("Length (e.g. 42 3/8\")") },
+                        label = { Text(tr("Length (e.g. 42 3/8\")")) },
                         singleLine = true,
                         colors = fieldColors,
                         shape = RoundedCornerShape(9.dp),
@@ -1283,7 +1284,7 @@ fun CrewQrTool(
                     OutlinedTextField(
                         value = newQty,
                         onValueChange = { newQty = it.filter { ch -> ch.isDigit() } },
-                        label = { Text("Qty") },
+                        label = { Text(tr("Qty")) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         colors = fieldColors,
@@ -1307,7 +1308,7 @@ fun CrewQrTool(
                     OutlinedTextField(
                         value = newLabel,
                         onValueChange = { newLabel = it },
-                        label = { Text("Piece Label") },
+                        label = { Text(tr("Piece Label")) },
                         singleLine = true,
                         colors = fieldColors,
                         shape = RoundedCornerShape(9.dp),
@@ -1318,7 +1319,7 @@ fun CrewQrTool(
                 OutlinedTextField(
                     value = newNote,
                     onValueChange = { newNote = it },
-                    label = { Text("Note (optional, e.g. Left corner)") },
+                    label = { Text(tr("Note (optional, e.g. Left corner)")) },
                     singleLine = true,
                     colors = fieldColors,
                     shape = RoundedCornerShape(9.dp),
@@ -1358,7 +1359,7 @@ fun CrewQrTool(
                             contentColor = MastermindColors.Accent2DarkInk
                         )
                     ) {
-                        Text("+ Add Cut", fontWeight = FontWeight.ExtraBold)
+                        Text(tr("+ Add Cut"), fontWeight = FontWeight.ExtraBold)
                     }
                     OutlinedButton(
                         onClick = { onDeleteSheet(activeSheet.id) },
@@ -1366,7 +1367,7 @@ fun CrewQrTool(
                         shape = RoundedCornerShape(9.dp),
                         border = BorderStroke(1.dp, MastermindColors.CoralError)
                     ) {
-                        Text("Delete Sheet", color = MastermindColors.CoralError, fontWeight = FontWeight.SemiBold)
+                        Text(tr("Delete Sheet"), color = MastermindColors.CoralError, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -1402,14 +1403,14 @@ private fun StockOptimizerPanel(
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(
-                "📏 STOCK-LENGTH CUT OPTIMIZER",
+                tr("📏 STOCK-LENGTH CUT OPTIMIZER"),
                 color = MastermindColors.Accent,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 13.sp
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                "Groups your cut lengths onto standard 8', 10', 12', and 16' lumber to minimize scrap at the miter saw.",
+                tr("Groups your cut lengths onto standard 8', 10', 12', and 16' lumber to minimize scrap at the miter saw."),
                 color = MastermindColors.Muted,
                 fontSize = 12.5.sp
             )
@@ -1544,7 +1545,7 @@ private fun StockOptimizerPanel(
                         contentColor = MastermindColors.Accent2DarkInk
                     )
                 ) {
-                    Text("📲 Put Stock Plan into Crew QR", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                    Text(tr("📲 Put Stock Plan into Crew QR"), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                 }
             }
         }

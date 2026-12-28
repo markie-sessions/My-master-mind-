@@ -36,6 +36,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import com.example.ui.components.tr
 
 @Composable
 fun ConcreteSlabTool(
@@ -74,6 +75,7 @@ fun ConcreteSlabTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Includes 10% extra for waste and uneven ground.",
         onAddToBasket = onAddToBasket
     ) {
@@ -148,6 +150,7 @@ fun ConcreteWallTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Includes 10% extra. Rebar not included — figure separately by your local code.",
         onAddToBasket = onAddToBasket
     ) {
@@ -222,6 +225,7 @@ fun BlockWallTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Standard 8×8×16 block with ⅜ in mortar joints — 1.125 blocks per sq ft of wall, plus 5% breakage. Mortar figured on 80 lb premix bags at ~13 blocks a bag.",
         onAddToBasket = onAddToBasket
     ) {
@@ -254,7 +258,7 @@ fun BlockWallTool(
                         px += bl2
                     }
                     val p = makeTextPaint(android.graphics.Color.parseColor("#F2F0EB"), 17f, true)
-                    drawContext.canvas.nativeCanvas.drawText("running bond — courses at 8 in, joints staggered", 380f, 240f, p)
+                    drawContext.canvas.nativeCanvas.drawText(tr("running bond — courses at 8 in, joints staggered"), 380f, 240f, p)
                 }
             }
         }
@@ -306,6 +310,7 @@ fun RebarGridTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Computed on clear slab dimensions (minus 3 in. each edge). Sticks figured at 20 ft with 5% for laps and cuts — verify Class B lap tables for structural slabs. Chairs/dobies are separate.",
         onAddToBasket = onAddToBasket
     ) {
@@ -416,6 +421,7 @@ fun FenceRunTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Posts = sections + 1. Pre-built panels include their own rails (0 extra rails). Pickets deduct 3.5 in. actual 4×4 post width and size the last short section separately. Concrete: 2 bags (24 in), 4 bags (36 in frost), or 5 bags (42 in MI frost, MRC R403.1.4).",
         onAddToBasket = onAddToBasket
     ) {
@@ -509,6 +515,7 @@ fun MulchGravelTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Depth guide: 3 in mulch over fabric, 4 in gravel drives, 2 in topsoil topdress.",
         onAddToBasket = onAddToBasket
     ) {
@@ -582,6 +589,7 @@ fun SodTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Pallet figured at 450 sq ft. Includes 7% extra for cuts and edges.",
         onAddToBasket = onAddToBasket
     ) {
@@ -629,6 +637,7 @@ fun PaverPatioTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Base: 4 in compacted gravel + 1 in bedding sand. Pavers include 10% for cuts and breakage.",
         onAddToBasket = onAddToBasket
     ) {
@@ -709,6 +718,7 @@ fun ExcavationTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Bank yards are what's in the ground; loose yards are what's on the truck — the difference is swell.",
         onAddToBasket = onAddToBasket
     ) {
@@ -800,6 +810,7 @@ fun DeckBuilderTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "5/4 decking at 5.5 in wide with a ⅛ in gap. Footings: 12 in holes (42 in Michigan statewide frost depth per MRC R403.1.4 takes 5×80-lb bags). Railing (36 in residential) figured when deck > 30 in high.",
         onAddToBasket = onAddToBasket
     ) {
@@ -890,6 +901,7 @@ fun DrivewayTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Gravel includes 10% for settling and spread. Asphalt tons at ~110 lb per sq YARD per inch of thickness (≈12 lb per sq ft per inch).",
         onAddToBasket = onAddToBasket
     ) {

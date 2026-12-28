@@ -11,7 +11,7 @@
   `64 offline construction calculators, Crew QR cut sheets & Trade Academy labs.`
 
 - **Full Description:**
-  My Mastermind puts 64 offline-first construction calculators, blueprint planners, crew handoff tools, and trade school labs in one fast pocket app. Built for framers, concrete crews, roofers, electricians, estimators, remodelers, and CTE/trade school classrooms.
+  My Mastermind puts 64 offline-first construction calculators, blueprint planners, crew handoff tools, and trade school labs in one fast pocket app. Built for framers, concrete crews, roofers, electricians, estimators, remodelers, and CTE/trade school classrooms. The in-app language switcher covers the whole workspace in 11 languages, including calculator screens, Job Hub paperwork, Plans studios, and Academy labs.
 
   **64 Trade & Estimating Calculators**
   - Concrete slabs, footings, round piers, gravel, asphalt, pavers & rebar
@@ -27,7 +27,7 @@
   - Crew QR Cut Sheets: send cut lists phone-to-phone with zero cell signal
   - Spoken tape-measure math & hands-free Read-Next-Cut mode
   - Digital Level & Equal Spacer helper
-  - 11 languages supported across tools, safety talks, quizzes & classroom labs
+  - Full 11-language UI (EN, ES, FR, DE, PT, VI, ZH, TL, PL, IT, JA): tool titles & subtitles, calculator labels and results, Job Hub, Plans, Academy, safety talks, quizzes & classroom labs — works offline
   - Cure & readiness timers (concrete, thinset, paint) with weather alerts
   - Daily OSHA/MIOSHA tailgate briefings with crew sign-offs
 

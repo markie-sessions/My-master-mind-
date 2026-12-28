@@ -5,3 +5,5 @@ firebase-debug.log
 build/
 app/build/
 .kotlin/
+local.properties
+debug.keystore

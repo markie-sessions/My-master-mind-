@@ -37,6 +37,7 @@ import com.example.model.CrewCutSheet
 import com.example.model.SavedProject
 import com.example.ui.components.LegalLinksRow
 import com.example.ui.theme.MastermindColors
+import com.example.ui.components.tr
 
 data class CloudSyncUiState(
     val signedInUid: String? = null,
@@ -75,14 +76,14 @@ fun CloudCrewSyncCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "☁️ Opt-In Cloud Crew Backup & Device Sync",
+                text = tr("☁️ Opt-In Cloud Crew Backup & Device Sync"),
                 color = MastermindColors.BlueprintBlue,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 17.sp
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Calculators, cut sheets, and saved jobs work offline with zero login. AI, weather, cloud sync, billing, and speech recognition depend on network or device support. Sign in with Google only if you want your saved jobs, expense logs, and cut sheets backed up or synced.",
+                text = tr("Calculators, cut sheets, and saved jobs work offline with zero login. AI, weather, cloud sync, billing, and speech recognition depend on network or device support. Sign in with Google only if you want your saved jobs, expense logs, and cut sheets backed up or synced."),
                 color = MastermindColors.Muted,
                 fontSize = 13.sp,
                 lineHeight = 18.sp
@@ -175,7 +176,7 @@ fun CloudCrewSyncCard(
                                 )
                             } else {
                                 Text(
-                                    text = "Sign in with Google for Cloud Sync",
+                                    text = tr("Sign in with Google for Cloud Sync"),
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 14.5.sp
                                 )
@@ -217,7 +218,7 @@ fun CloudCrewSyncCard(
                                     .testTag("cloud_signout_btn"),
                                 border = BorderStroke(1.dp, MastermindColors.Line)
                             ) {
-                                Text("Sign Out", color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
+                                Text(tr("Sign Out"), color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
                             }
                         }
 
@@ -255,7 +256,7 @@ fun CloudCrewSyncCard(
                                     .testTag("cloud_pull_btn")
                             ) {
                                 Text(
-                                    text = "⬇️ Merge Cloud → Device",
+                                    text = tr("⬇️ Merge Cloud → Device"),
                                     color = MastermindColors.BlueprintBlue,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp
@@ -268,7 +269,7 @@ fun CloudCrewSyncCard(
                             HorizontalDivider(color = MastermindColors.Line)
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Synced in Your Cloud Vault",
+                                text = tr("Synced in Your Cloud Vault"),
                                 color = MastermindColors.Ink,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp
@@ -304,7 +305,7 @@ fun CloudCrewSyncCard(
                                 .testTag("cloud_delete_account_btn")
                         ) {
                             Text(
-                                text = "Delete Account & Cloud Data",
+                                text = tr("Delete Account & Cloud Data"),
                                 color = MastermindColors.CoralError,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.5.sp
@@ -327,14 +328,14 @@ fun CloudCrewSyncCard(
             containerColor = MastermindColors.Card,
             title = {
                 Text(
-                    text = "Delete Cloud Account & Data?",
+                    text = tr("Delete Cloud Account & Data?"),
                     color = MastermindColors.CoralError,
                     fontWeight = FontWeight.ExtraBold
                 )
             },
             text = {
                 Text(
-                    text = "This permanently deletes your Google-linked cloud account profile and all backed-up jobs and cut sheets stored in Firebase Firestore.\n\nCopies saved locally on this device will remain untouched offline.",
+                    text = tr("This permanently deletes your Google-linked cloud account profile and all backed-up jobs and cut sheets stored in Firebase Firestore.\n\nCopies saved locally on this device will remain untouched offline."),
                     color = MastermindColors.Ink,
                     fontSize = 13.5.sp,
                     lineHeight = 19.sp
@@ -354,7 +355,7 @@ fun CloudCrewSyncCard(
                         .defaultMinSize(minHeight = 48.dp)
                         .testTag("cloud_delete_confirm_btn")
                 ) {
-                    Text("Delete Permanently", fontWeight = FontWeight.ExtraBold)
+                    Text(tr("Delete Permanently"), fontWeight = FontWeight.ExtraBold)
                 }
             },
             dismissButton = {
@@ -363,7 +364,7 @@ fun CloudCrewSyncCard(
                     border = BorderStroke(1.dp, MastermindColors.Line),
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
-                    Text("Cancel", color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
+                    Text(tr("Cancel"), color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
                 }
             }
         )

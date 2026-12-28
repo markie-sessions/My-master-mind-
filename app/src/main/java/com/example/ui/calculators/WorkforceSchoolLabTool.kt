@@ -56,6 +56,7 @@ import com.example.util.PrintAndShare
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.example.ui.components.tr
 
 internal const val MAX_QR_TITLE_LEN = 80
 internal const val MAX_QR_FOREMAN_LEN = 40
@@ -422,11 +423,11 @@ fun WorkforceSchoolLabTool(
                                     fontSize = 14.5.sp
                                 )
                                 if (answered && examMode && isPicked) {
-                                    Text("RECORDED ✓", color = MastermindColors.Accent, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                                    Text(tr("RECORDED ✓"), color = MastermindColors.Accent, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                                 } else if (answered && !examMode && isCorrect) {
-                                    Text("✓ CORRECT", color = MastermindColors.Accent2, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                                    Text(tr("✓ CORRECT"), color = MastermindColors.Accent2, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                                 } else if (answered && !examMode && isPicked) {
-                                    Text("✕ CHECK MATH", color = MastermindColors.CoralError, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                                    Text(tr("✕ CHECK MATH"), color = MastermindColors.CoralError, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                                 }
                             }
                         }
@@ -885,7 +886,7 @@ fun WorkforceSchoolLabTool(
                 )
 
                 Text(
-                    text = "Quick-Load Lesson Starter (or edit anything below):",
+                    text = tr("Quick-Load Lesson Starter (or edit anything below):"),
                     color = MastermindColors.Muted,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
@@ -914,7 +915,7 @@ fun WorkforceSchoolLabTool(
                         border = BorderStroke(1.dp, MastermindColors.BlueprintBlue),
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                     ) {
-                        Text("📐 Algebra X-Y Slope", color = MastermindColors.BlueprintBlue, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                        Text(tr("📐 Algebra X-Y Slope"), color = MastermindColors.BlueprintBlue, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                     }
 
                     OutlinedButton(
@@ -935,7 +936,7 @@ fun WorkforceSchoolLabTool(
                         border = BorderStroke(1.dp, MastermindColors.Accent),
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                     ) {
-                        Text("🔨 Framing & Tape", color = MastermindColors.Accent, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                        Text(tr("🔨 Framing & Tape"), color = MastermindColors.Accent, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                     }
 
                     OutlinedButton(
@@ -953,7 +954,7 @@ fun WorkforceSchoolLabTool(
                         border = BorderStroke(1.dp, MastermindColors.Line),
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                     ) {
-                        Text("📝 Blank 3-Set", color = MastermindColors.Ink, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                        Text(tr("📝 Blank 3-Set"), color = MastermindColors.Ink, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                     }
                 }
 
@@ -964,7 +965,7 @@ fun WorkforceSchoolLabTool(
                         customQrError = null
                         onUpdateCustomLab(it, customScenarioTxt, customEncodedProblems)
                     },
-                    label = { Text("Assignment Title", color = MastermindColors.Muted) },
+                    label = { Text(tr("Assignment Title"), color = MastermindColors.Muted) },
                     singleLine = true,
                     colors = fieldColors,
                     shape = RoundedCornerShape(9.dp),
@@ -977,7 +978,7 @@ fun WorkforceSchoolLabTool(
                         customQrError = null
                         onUpdateCustomLab(customTitleTxt, it, customEncodedProblems)
                     },
-                    label = { Text("Instructions / Scenario for Students", color = MastermindColors.Muted) },
+                    label = { Text(tr("Instructions / Scenario for Students"), color = MastermindColors.Muted) },
                     colors = fieldColors,
                     shape = RoundedCornerShape(9.dp),
                     modifier = Modifier.fillMaxWidth().testTag("custom_assignment_scenario_input")
@@ -1012,7 +1013,7 @@ fun WorkforceSchoolLabTool(
                                         border = BorderStroke(1.dp, MastermindColors.CoralError.copy(alpha = 0.6f)),
                                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                     ) {
-                                        Text("Remove", color = MastermindColors.CoralError, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        Text(tr("Remove"), color = MastermindColors.CoralError, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -1148,7 +1149,7 @@ fun WorkforceSchoolLabTool(
                             .defaultMinSize(minHeight = 48.dp)
                             .testTag("custom_qr_project_btn")
                     ) {
-                        Text("📲 Project Custom QR to Class", fontWeight = FontWeight.ExtraBold)
+                        Text(tr("📲 Project Custom QR to Class"), fontWeight = FontWeight.ExtraBold)
                     }
 
                     OutlinedButton(
@@ -1182,7 +1183,7 @@ fun WorkforceSchoolLabTool(
                             .defaultMinSize(minHeight = 48.dp)
                             .testTag("custom_print_student_btn")
                     ) {
-                        Text("🖨️ Print Student Worksheet", color = MastermindColors.Accent2, fontWeight = FontWeight.Bold)
+                        Text(tr("🖨️ Print Student Worksheet"), color = MastermindColors.Accent2, fontWeight = FontWeight.Bold)
                     }
 
                     OutlinedButton(

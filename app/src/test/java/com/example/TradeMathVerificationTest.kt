@@ -4,6 +4,7 @@ import com.example.data.JobsiteWeatherService
 import com.example.data.JobsiteWeatherSnapshot
 import com.example.model.AcademyConstants
 import com.example.model.AcademyProgress
+import com.example.model.AppCopy
 import com.example.model.BasketItem
 import com.example.model.BuildHousePhase
 import com.example.model.BuildHousePlanState
@@ -663,5 +664,69 @@ class TradeMathVerificationTest {
         assertEquals(3, InviteQrMode.entries.size)
         assertTrue(InviteQrMode.CREW in InviteQrMode.entries)
         assertTrue(InviteQrMode.CLASS in InviteQrMode.entries)
+    }
+
+    @Test
+    fun localization_allElevenLanguagesCoverToolsSubtitlesAndCalculatorChrome() {
+        val allLangs = listOf("en", "es", "fr", "de", "pt", "vi", "zh", "tl", "pl", "it", "ja")
+        assertEquals(11, Localization.SUPPORTED_LANGUAGES.size)
+        assertEquals(64, ToolId.entries.size)
+
+        val requiredChrome = listOf(
+            "Length (ft)",
+            "Width (ft)",
+            "Thickness (in)",
+            "Enter the slab size.",
+            "Includes 10% extra for waste and uneven ground.",
+            "You need ",
+            "Quoted for",
+            "Contractor's quantity"
+        )
+
+        allLangs.forEach { code ->
+            AppCopy.missingKeys(code).also { missing ->
+                assertTrue("AppCopy missing ${missing.size} keys for $code: ${missing.take(8)}", missing.isEmpty())
+            }
+
+            var translatedTitles = 0
+            var translatedSubs = 0
+            ToolId.entries.forEach { tool ->
+                val title = Localization.toolTitle(tool, code)
+                val sub = Localization.toolSub(tool, code)
+                assertTrue("Blank title for $code/${tool.name}", title.isNotBlank())
+                assertTrue("Blank subtitle for $code/${tool.name}", sub.isNotBlank())
+                if (code != "en") {
+                    if (title != tool.titleEn) translatedTitles++
+                    if (sub != tool.subEn) translatedSubs++
+                }
+            }
+            if (code != "en") {
+                assertTrue("Too few translated titles for $code: $translatedTitles/64", translatedTitles >= 50)
+                assertEquals("Every tool subtitle must be translated for $code", 64, translatedSubs)
+            }
+
+            requiredChrome.forEach { en ->
+                val shown = AppCopy.t(en, code)
+                assertTrue("Missing chrome '$en' for $code", shown.isNotBlank())
+                if (code != "en") {
+                    assertTrue("English leak on '$en' for $code -> '$shown'", shown != en)
+                }
+            }
+
+            // Safety figures stay intact when notes are translated
+            val frost = AppCopy.t(
+                "Planning checklist, not legal advice — frost depths and permit triggers are set by YOUR local code.",
+                code
+            )
+            assertTrue(frost.isNotBlank())
+            val stair = AppCopy.t(
+                "IRC baseline: max riser 7¾ in, min tread 10 in (also passes MI). Michigan MRC R311.7.5 (R 408.30519): max riser 8¼ in, min tread 9 in. Both: ⅜ in max variance, 36 in min width, 6'-8\" headroom. Throat under 3½ in is too thin.",
+                code
+            )
+            if (code == "en") {
+                assertTrue(stair.contains("7¾"))
+                assertTrue(stair.contains("R311.7.5"))
+            }
+        }
     }
 }

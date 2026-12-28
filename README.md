@@ -1,6 +1,6 @@
 # My Mastermind — Construction Calculator, Blueprint Studio & Trade Academy (Android)
 
-Native Android application (Kotlin + Jetpack Compose + Material 3) built for contractors, crews, homeowners, and college/trade classrooms (`markie-sessions/my-mastermind`) across **11 languages** (`EN, ES, FR, DE, PT, VI, ZH, TL, PL, IT, JA`).
+Native Android application (Kotlin + Jetpack Compose + Material 3) built for contractors, crews, homeowners, and college/trade classrooms (`markie-sessions/my-mastermind`) across **11 languages** (`EN, ES, FR, DE, PT, VI, ZH, TL, PL, IT, JA`). The language switcher localizes the full app UI offline: all 64 tool titles and subtitles, calculator labels/results/notes, Job Hub, Plans, Academy, and printable packets.
 
 ## Architecture & Role-Switchable 4-Tab Workspace
 - **Role Switcher (`Builder & Crew` / `Homeowner` / `School & Math`)**: Adapts curated trade decks and entry flows cleanly without crowding the screen.

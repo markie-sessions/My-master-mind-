@@ -13,13 +13,15 @@ import android.util.Base64
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import com.example.model.AppCopy
 import com.example.model.CompanyProfile
+import com.example.model.UiLang
 import java.io.ByteArrayOutputStream
 
 object PrintAndShare {
     fun letterheadHtml(profile: CompanyProfile?, isPro: Boolean): String {
         if (!isPro || profile == null || !profile.hasAnyInfo()) return ""
-        val name = escapeHtml(profile.businessName.trim()).ifBlank { "Licensed Contractor" }
+        val name = escapeHtml(profile.businessName.trim()).ifBlank { AppCopy.t("Licensed Contractor", UiLang.code) }
         val metaParts = listOfNotNull(
             profile.phone.trim().takeIf { it.isNotBlank() }?.let { escapeHtml(it) },
             profile.emailOrWeb.trim().takeIf { it.isNotBlank() }?.let { escapeHtml(it) },
@@ -154,7 +156,7 @@ object PrintAndShare {
               </style>
             </head>
             <body>
-              $htmlBody
+              ${AppCopy.t(htmlBody, UiLang.code)}
             </body>
             </html>
         """.trimIndent()

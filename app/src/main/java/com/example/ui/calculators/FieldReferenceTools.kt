@@ -143,6 +143,7 @@ fun UnitConverterTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Reads both metric specs (like Euro cabinets/tile in mm) and American tape-measure fractions cleanly to 1/16\".",
         onAddToBasket = null
     ) {

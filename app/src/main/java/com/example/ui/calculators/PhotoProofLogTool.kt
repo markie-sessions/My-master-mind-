@@ -73,6 +73,7 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
+import com.example.ui.components.tr
 
 private val PHOTO_PHASE_TAGS = listOf(
     "🧱 Pre-Pour / Rebar",
@@ -191,7 +192,7 @@ fun PhotoProofLogTool(
         )
         Spacer(modifier = Modifier.height(8.dp))
 
-        Text("Phase / Inspection Tag:", color = MastermindColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("Phase / Inspection Tag:"), color = MastermindColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Spacer(modifier = Modifier.height(6.dp))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -330,7 +331,7 @@ fun PhotoProofLogTool(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         CircularProgressIndicator(modifier = Modifier.defaultMinSize(minWidth = 22.dp, minHeight = 22.dp), color = MastermindColors.Accent, strokeWidth = 2.5.dp)
-                        Text("🤖 Running IRC/NEC pre-inspection review on your photo…", color = MastermindColors.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tr("🤖 Running IRC/NEC pre-inspection review on your photo…"), color = MastermindColors.Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -349,7 +350,7 @@ fun PhotoProofLogTool(
                     ) {
                         Text(fieldInspectState.message, color = MastermindColors.CoralError, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
                         OutlinedButton(onClick = onClearAiPreInspect, modifier = Modifier.defaultMinSize(minHeight = 40.dp)) {
-                            Text("Dismiss", fontSize = 11.5.sp)
+                            Text(tr("Dismiss"), fontSize = 11.5.sp)
                         }
                     }
                 }
@@ -390,14 +391,14 @@ fun PhotoProofLogTool(
                         Text(res.summary, color = MastermindColors.Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                         if (res.flags.isNotEmpty()) {
                             Spacer(modifier = Modifier.height(6.dp))
-                            Text("Verify / Watch For:", color = MastermindColors.Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(tr("Verify / Watch For:"), color = MastermindColors.Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             res.flags.forEach { flag ->
                                 Text("• $flag", color = MastermindColors.Ink, fontSize = 12.5.sp, lineHeight = 17.sp)
                             }
                         }
                         if (res.passedItems.isNotEmpty()) {
                             Spacer(modifier = Modifier.height(6.dp))
-                            Text("Looks Good:", color = MastermindColors.Accent2, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(tr("Looks Good:"), color = MastermindColors.Accent2, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             res.passedItems.forEach { ok ->
                                 Text("✓ $ok", color = MastermindColors.Muted, fontSize = 12.sp, lineHeight = 17.sp)
                             }
@@ -410,7 +411,7 @@ fun PhotoProofLogTool(
         if (photos.isEmpty()) {
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = "No proof photos saved on this job yet. Snap rebar, nail plates, waterproofing, or pre-existing conditions before closing up.",
+                text = tr("No proof photos saved on this job yet. Snap rebar, nail plates, waterproofing, or pre-existing conditions before closing up."),
                 color = MastermindColors.Muted,
                 fontSize = 13.5.sp
             )
@@ -447,7 +448,7 @@ fun PhotoProofLogTool(
                                 border = BorderStroke(1.dp, MastermindColors.Line),
                                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                             ) {
-                                Text("✕ Delete", color = MastermindColors.CoralError, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text(tr("✕ Delete"), color = MastermindColors.CoralError, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                         if (bmp != null) {

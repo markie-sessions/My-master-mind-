@@ -72,6 +72,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
+import com.example.ui.components.tr
 
 /* ==================== 1. DIGITAL LEVEL, PLUMB & ROOF PITCH FINDER ==================== */
 
@@ -185,6 +186,7 @@ fun DigitalLevelPitchTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Set the bottom or side edge of your phone flat on a rafter, fascia, beam, or drain pipe. Tap Zero to match any existing slope.",
         onAddToBasket = null
     ) {
@@ -385,6 +387,7 @@ fun TapeMathSpacerTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = if (modeIdx == 0) {
             "Enter feet-inches like 14' 7 5/8\" or plain inches like 43 3/16\". Rounds readout cleanly to the nearest 1/16\" mark on your tape."
         } else {
@@ -406,7 +409,7 @@ fun TapeMathSpacerTool(
                     contentColor = if (modeIdx == 0) MastermindColors.Accent else MastermindColors.Ink
                 )
             ) {
-                Text("📏 Tape Math", fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                Text(tr("📏 Tape Math"), fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
             }
             OutlinedButton(
                 onClick = { modeIdx = 1 },
@@ -418,7 +421,7 @@ fun TapeMathSpacerTool(
                     contentColor = if (modeIdx == 1) MastermindColors.Accent else MastermindColors.Ink
                 )
             ) {
-                Text("📐 Equal Spacer", fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                Text(tr("📐 Equal Spacer"), fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
             }
         }
         Spacer(modifier = Modifier.height(10.dp))

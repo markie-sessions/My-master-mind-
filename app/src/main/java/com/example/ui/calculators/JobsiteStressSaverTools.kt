@@ -79,6 +79,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.example.ui.components.tr
 
 /* ==================== 1. JOBSITE INSPECTION & PUNCH-LIST SIGN-OFF ==================== */
 
@@ -136,7 +137,7 @@ fun JobsiteChecklistTool(
         onAddToBasket = null
     ) {
         Text(
-            text = "Active Job: ${jobName.ifBlank { "My project" }}",
+            text = "${tr("Active Job:")} ${jobName.ifBlank { tr("My project") }}",
             color = MastermindColors.Accent,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 13.sp,
@@ -163,7 +164,7 @@ fun JobsiteChecklistTool(
                         contentColor = if (sel) MastermindColors.Accent else MastermindColors.Ink
                     )
                 ) {
-                    Text("$label ($pDone/${pItems.size})", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("${tr(label)} ($pDone/${pItems.size})", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             }
         }
@@ -227,7 +228,7 @@ fun JobsiteChecklistTool(
                         )
                     )
                     Text(
-                        text = item.text,
+                        text = tr(item.text),
                         color = if (item.done) MastermindColors.Muted else MastermindColors.Ink,
                         fontSize = 13.5.sp,
                         lineHeight = 18.sp,
@@ -355,7 +356,7 @@ fun JobsiteChecklistTool(
                 OutlinedTextField(
                     value = signerNameTxt,
                     onValueChange = { signerNameTxt = it },
-                    label = { Text("Signer Name (Lead / Foreman / Inspector)") },
+                    label = { Text(tr("Signer Name (Lead / Foreman / Inspector)")) },
                     singleLine = true,
                     colors = fieldColors,
                     shape = RoundedCornerShape(9.dp),
@@ -387,7 +388,7 @@ fun JobsiteChecklistTool(
                             shape = RoundedCornerShape(9.dp),
                             border = BorderStroke(1.dp, MastermindColors.Line)
                         ) {
-                            Text("Clear", color = MastermindColors.Muted, fontSize = 12.sp)
+                            Text(tr("Clear"), color = MastermindColors.Muted, fontSize = 12.sp)
                         }
                     }
                 }
@@ -542,8 +543,8 @@ fun JobExpenseTrackerTool(
                 val cleaned = raw.filter { it.isDigit() || it == '.' }
                 onBidAmountChange(cleaned)
             },
-            label = { Text("Quoted Customer Bid Price ($)") },
-            placeholder = { Text("e.g. 6500", color = MastermindColors.Muted) },
+            label = { Text(tr("Quoted Customer Bid Price ($)")) },
+            placeholder = { Text(tr("e.g. 6500"), color = MastermindColors.Muted) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             colors = fieldColors,
@@ -567,7 +568,7 @@ fun JobExpenseTrackerTool(
             border = BorderStroke(1.2.dp, profitColor)
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
-                Text("📊 PROFIT PULSE", color = profitColor, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                Text(tr("📊 PROFIT PULSE"), color = profitColor, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = if (bidVal > 0.0) {
@@ -749,7 +750,7 @@ fun JobExpenseTrackerTool(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         CircularProgressIndicator(modifier = Modifier.defaultMinSize(minWidth = 20.dp, minHeight = 20.dp), color = MastermindColors.Accent, strokeWidth = 2.5.dp)
-                        Text("🤖 Reading receipt vendor, category & total…", color = MastermindColors.Ink, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tr("🤖 Reading receipt vendor, category & total…"), color = MastermindColors.Ink, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -801,7 +802,7 @@ fun JobExpenseTrackerTool(
                     ) {
                         Text(receiptScanState.message, color = MastermindColors.CoralError, fontSize = 12.sp, modifier = Modifier.weight(1f))
                         OutlinedButton(onClick = onClearReceiptScanState, modifier = Modifier.defaultMinSize(minHeight = 40.dp)) {
-                            Text("Dismiss", fontSize = 11.5.sp)
+                            Text(tr("Dismiss"), fontSize = 11.5.sp)
                         }
                     }
                 }
@@ -816,7 +817,7 @@ fun JobExpenseTrackerTool(
             OutlinedTextField(
                 value = vendorTxt,
                 onValueChange = { vendorTxt = it },
-                label = { Text("Vendor / Item (e.g. Menards)") },
+                label = { Text(tr("Vendor / Item (e.g. Menards)")) },
                 singleLine = true,
                 colors = fieldColors,
                 shape = RoundedCornerShape(9.dp),
@@ -825,7 +826,7 @@ fun JobExpenseTrackerTool(
             OutlinedTextField(
                 value = amountTxt,
                 onValueChange = { amountTxt = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                label = { Text("Amount ($)") },
+                label = { Text(tr("Amount ($)")) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 colors = fieldColors,
@@ -873,7 +874,7 @@ fun JobExpenseTrackerTool(
         Spacer(modifier = Modifier.height(10.dp))
 
         Text(
-            "⏱️ Daily Crew Hours Log (feeds live profit margin)",
+            tr("⏱️ Daily Crew Hours Log (feeds live profit margin)"),
             color = MastermindColors.Accent,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 13.5.sp
@@ -886,7 +887,7 @@ fun JobExpenseTrackerTool(
             OutlinedTextField(
                 value = workersTxt,
                 onValueChange = { workersTxt = it.filter { ch -> ch.isDigit() } },
-                label = { Text("Workers") },
+                label = { Text(tr("Workers")) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 colors = fieldColors,
@@ -896,7 +897,7 @@ fun JobExpenseTrackerTool(
             OutlinedTextField(
                 value = hoursTxt,
                 onValueChange = { hoursTxt = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                label = { Text("Hrs each") },
+                label = { Text(tr("Hrs each")) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 colors = fieldColors,
@@ -906,7 +907,7 @@ fun JobExpenseTrackerTool(
             OutlinedTextField(
                 value = rateTxt,
                 onValueChange = { rateTxt = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                label = { Text("Loaded $/hr") },
+                label = { Text(tr("Loaded $/hr")) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 colors = fieldColors,
@@ -923,7 +924,7 @@ fun JobExpenseTrackerTool(
             OutlinedTextField(
                 value = crewNoteTxt,
                 onValueChange = { crewNoteTxt = it },
-                label = { Text("Phase / Task Note (optional)") },
+                label = { Text(tr("Phase / Task Note (optional)")) },
                 placeholder = { Text(crewLabelTxt, color = MastermindColors.Muted) },
                 singleLine = true,
                 colors = fieldColors,
@@ -947,7 +948,7 @@ fun JobExpenseTrackerTool(
                     .defaultMinSize(minHeight = 52.dp)
                     .testTag("add_crew_shift_btn")
             ) {
-                Text("+ Log Shift", fontWeight = FontWeight.ExtraBold)
+                Text(tr("+ Log Shift"), fontWeight = FontWeight.ExtraBold)
             }
         }
 

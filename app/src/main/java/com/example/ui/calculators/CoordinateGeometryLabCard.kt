@@ -51,6 +51,7 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import com.example.ui.components.tr
 
 private data class GridChallenge(
     val title: String,
@@ -304,8 +305,8 @@ fun CoordinateGeometryLabCard(
                         textSize = (w * 0.034f).coerceAtLeast(22f)
                         isFakeBoldText = true
                     }
-                    c.drawText("X", w - pad + 10f, zeroY + 6f, axisTagPaint)
-                    c.drawText("Y", zeroX + 10f, pad - 6f, axisTagPaint)
+                    c.drawText(tr("X"), w - pad + 10f, zeroY + 6f, axisTagPaint)
+                    c.drawText(tr("Y"), zeroX + 10f, pad - 6f, axisTagPaint)
 
                     val px1 = toPxX(x1)
                     val py1 = toPxY(y1)
@@ -420,7 +421,7 @@ fun CoordinateGeometryLabCard(
         ) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(
-                    text = "LIVE MATH ↔ CONSTRUCTION READOUT",
+                    text = tr("LIVE MATH ↔ CONSTRUCTION READOUT"),
                     color = MastermindColors.Accent2,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold
@@ -499,7 +500,7 @@ fun CoordinateGeometryLabCard(
                 border = BorderStroke(1.dp, MastermindColors.Accent2),
                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
             ) {
-                Text("🖨️ Print X-Y Worksheet", color = MastermindColors.Accent2, fontWeight = FontWeight.Bold)
+                Text(tr("🖨️ Print X-Y Worksheet"), color = MastermindColors.Accent2, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -552,7 +553,7 @@ fun CoordinateGeometryLabCard(
                             ),
                             modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                         ) {
-                            Text("Check My Graph", fontWeight = FontWeight.ExtraBold)
+                            Text(tr("Check My Graph"), fontWeight = FontWeight.ExtraBold)
                         }
                         OutlinedButton(
                             onClick = {
@@ -562,7 +563,7 @@ fun CoordinateGeometryLabCard(
                             shape = RoundedCornerShape(9.dp),
                             modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                         ) {
-                            Text("Next Challenge →", color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
+                            Text(tr("Next Challenge →"), color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
                         }
                     }
                     if (challengeFeedback != null) {
@@ -598,12 +599,12 @@ private fun PointStepperBox(
         Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, color = accent, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("X:", color = MastermindColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(tr("X:"), color = MastermindColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 OutlinedButton(onClick = onDecX, shape = RoundedCornerShape(7.dp), modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)) { Text("−", fontWeight = FontWeight.Bold) }
                 OutlinedButton(onClick = onIncX, shape = RoundedCornerShape(7.dp), modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)) { Text("+", fontWeight = FontWeight.Bold) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Y:", color = MastermindColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Y:"), color = MastermindColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 OutlinedButton(onClick = onDecY, shape = RoundedCornerShape(7.dp), modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)) { Text("−", fontWeight = FontWeight.Bold) }
                 OutlinedButton(onClick = onIncY, shape = RoundedCornerShape(7.dp), modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)) { Text("+", fontWeight = FontWeight.Bold) }
             }

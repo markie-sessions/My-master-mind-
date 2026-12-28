@@ -82,6 +82,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import com.example.ui.components.tr
 
 // Colors for native Canvas drawing (shared between Compose live view & PDF print export)
 internal object BpPaintColors {
@@ -252,7 +253,7 @@ internal fun PacketSurface(
                         .clickable { pro.onRequirePro() }
                 ) {
                     Text(
-                        "🏢 Add your Company Letterhead to this PDF + Pinch-to-Zoom Blueprints · ⭐ Unlock in Pro",
+                        tr("🏢 Add your Company Letterhead to this PDF + Pinch-to-Zoom Blueprints · ⭐ Unlock in Pro"),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = MastermindColors.PaperInk,
@@ -318,7 +319,7 @@ internal fun PacketSurface(
                 )
             }
 
-            Text("Complete Materials List", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MastermindColors.PaperInk)
+            Text(tr("Complete Materials List"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MastermindColors.PaperInk)
             Spacer(modifier = Modifier.height(6.dp))
             rows.forEach { (k, v) ->
                 Row(
@@ -352,14 +353,14 @@ internal fun PacketSurface(
                         )
                         Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
                             Text(
-                                "📲 FOREMAN CREW QR",
+                                tr("📲 FOREMAN CREW QR"),
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = MastermindColors.PaperInk
                             )
                             Spacer(modifier = Modifier.height(3.dp))
                             Text(
-                                "Have your saw crew snap this QR (on screen or printed paper) with My Mastermind to receive cuts & instructions instantly.",
+                                tr("Have your saw crew snap this QR (on screen or printed paper) with My Mastermind to receive cuts & instructions instantly."),
                                 fontSize = 12.sp,
                                 color = MastermindColors.PaperMuted,
                                 lineHeight = 16.sp
@@ -379,7 +380,7 @@ internal fun PacketSurface(
                     shape = RoundedCornerShape(10.dp),
                     border = BorderStroke(1.5.dp, MastermindColors.PaperInk)
                 ) {
-                    Text("📲 Open / Edit Cuts in Crew QR", fontWeight = FontWeight.ExtraBold, color = MastermindColors.PaperInk, fontSize = 15.sp)
+                    Text(tr("📲 Open / Edit Cuts in Crew QR"), fontWeight = FontWeight.ExtraBold, color = MastermindColors.PaperInk, fontSize = 15.sp)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
             }
@@ -447,7 +448,7 @@ private fun drawPolePlan(c: Canvas, d: PoleBpData) {
     c.rotate(-90f)
     c.drawText("${d.W.toInt()} ft", 0f, 0f, pInk)
     c.restore()
-    c.drawText("posts shown as squares · front (door) side at bottom", 380f, 416f, textPaint(BpPaintColors.muted, 15f, false))
+    c.drawText(tr("posts shown as squares · front (door) side at bottom"), 380f, 416f, textPaint(BpPaintColors.muted, 15f, false))
 }
 
 private fun drawPoleFront(c: Canvas, d: PoleBpData) {
@@ -616,6 +617,7 @@ fun BlueprintPoleBuildingTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Materials are a planning list: posts set 4 ft deep, girts every 2 ft, purlins every 2 ft up the slope, metal in 3-ft coverage.",
         onAddToBasket = null
     ) {
@@ -631,16 +633,16 @@ fun BlueprintPoleBuildingTool(
         }
 
         if (valid) {
-            Text("Floor Plan (top view)", style = MaterialTheme.typography.titleMedium, color = MastermindColors.Ink, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+            Text(tr("Floor Plan (top view)"), style = MaterialTheme.typography.titleMedium, color = MastermindColors.Ink, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
             NativeBlueprintCanvas(760f / 430f, zoomTitle = "Pole Building — Floor Plan") { drawPolePlan(it, data) }
 
-            Text("Front Elevation (gable end)", style = MaterialTheme.typography.titleMedium, color = MastermindColors.Ink, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+            Text(tr("Front Elevation (gable end)"), style = MaterialTheme.typography.titleMedium, color = MastermindColors.Ink, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
             NativeBlueprintCanvas(760f / 360f, zoomTitle = "Pole Building — Front Elevation") { drawPoleFront(it, data) }
 
-            Text("Side Elevation", style = MaterialTheme.typography.titleMedium, color = MastermindColors.Ink, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+            Text(tr("Side Elevation"), style = MaterialTheme.typography.titleMedium, color = MastermindColors.Ink, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
             NativeBlueprintCanvas(760f / 330f, zoomTitle = "Pole Building — Side Elevation") { drawPoleSide(it, data) }
 
-            Text("Roof Plan", style = MaterialTheme.typography.titleMedium, color = MastermindColors.Ink, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+            Text(tr("Roof Plan"), style = MaterialTheme.typography.titleMedium, color = MastermindColors.Ink, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
             NativeBlueprintCanvas(760f / 330f, zoomTitle = "Pole Building — Roof Plan") { drawPoleRoof(it, data) }
         }
 
@@ -674,7 +676,7 @@ fun BlueprintPoleBuildingTool(
                     contentColor = MastermindColors.AccentDarkInk
                 )
             ) {
-                Text("🧺 Sync Pole Building → Basket & Cut List", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                Text(tr("🧺 Sync Pole Building → Basket & Cut List"), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
             }
         }
 
@@ -782,18 +784,18 @@ private fun drawLsPlan(c: Canvas, d: LsBpData) {
         c.drawRect(x + 3f, y + 3f, x + w - 3f, y + h - 3f, strokePaint(BpPaintColors.ink, 2f, dashed = true))
     }
 
-    c.drawText("HOUSE", hx + hw / 2f, hy + hh / 2f + 5f, textPaint(BpPaintColors.ink, 15f))
-    c.drawText("PATIO", hx + hw / 2f, hy - ph / 2f + 4f, textPaint(BpPaintColors.ink, 13f))
+    c.drawText(tr("HOUSE"), hx + hw / 2f, hy + hh / 2f + 5f, textPaint(BpPaintColors.ink, 15f))
+    c.drawText(tr("PATIO"), hx + hw / 2f, hy - ph / 2f + 4f, textPaint(BpPaintColors.ink, 13f))
     c.save()
     c.translate(dx + dw / 2f, (hy + hh + y + h) / 2f)
     c.rotate(-90f)
-    c.drawText("DRIVEWAY", 0f, 4f, textPaint(BpPaintColors.ink, 12.5f))
+    c.drawText(tr("DRIVEWAY"), 0f, 4f, textPaint(BpPaintColors.ink, 12.5f))
     c.restore()
     c.drawText(
         "brown = beds · grey = driveway · dashed = fence · green = lawn (${formatInt(d.sodA.roundToInt())} sq ft of sod)",
         380f, y + h + 24f, textPaint(BpPaintColors.muted, 13f, false)
     )
-    c.drawText("— STREET —", 380f, y + h + 46f, textPaint(BpPaintColors.ink, 16f))
+    c.drawText(tr("— STREET —"), 380f, y + h + 46f, textPaint(BpPaintColors.ink, 16f))
 }
 
 @Composable
@@ -871,6 +873,7 @@ fun BlueprintLandscapingTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "House sits centered side-to-side with a 25 ft front setback; driveway runs up the left side; patio sits behind; beds hug front and back walls.",
         onAddToBasket = null
     ) {
@@ -891,7 +894,7 @@ fun BlueprintLandscapingTool(
         }
 
         if (valid) {
-            Text("Lot Plan (top view)", style = MaterialTheme.typography.titleMedium, color = MastermindColors.Ink, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+            Text(tr("Lot Plan (top view)"), style = MaterialTheme.typography.titleMedium, color = MastermindColors.Ink, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
             NativeBlueprintCanvas(760f / 460f, zoomTitle = "Landscaping — Lot Plan") { drawLsPlan(it, d) }
         }
 
@@ -924,7 +927,7 @@ fun BlueprintLandscapingTool(
                     contentColor = MastermindColors.AccentDarkInk
                 )
             ) {
-                Text("🧺 Sync Landscaping → Basket & Cut List", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                Text(tr("🧺 Sync Landscaping → Basket & Cut List"), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
             }
         }
 

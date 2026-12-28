@@ -17,6 +17,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import com.example.ui.components.tr
 
 internal data class BuildHousePresetSpec(
     val id: String,
@@ -572,16 +573,16 @@ private fun drawBuildPhaseSitePermits(c: Canvas, d: BuildCanvasCtx) {
         val gh = min(hh, 22f * s)
         c.drawRect(hx + hw, hy + hh - gh, hx + hw + garW, hy + hh, fillPaint(BpPaintColors.greenSoft))
         c.drawRect(hx + hw, hy + hh - gh, hx + hw + garW, hy + hh, strokePaint(BpPaintColors.green, 2.5f))
-        c.drawText("GARAGE", hx + hw + garW / 2f, hy + hh - gh / 2f + 4f, textPaint(BpPaintColors.ink, 11f))
+        c.drawText(tr("GARAGE"), hx + hw + garW / 2f, hy + hh - gh / 2f + 4f, textPaint(BpPaintColors.ink, 11f))
     }
     // 811 Utility Corridor line from street
     val ux = hx + hw * 0.25f
     c.drawLine(ux, y + h, ux, hy + hh, strokePaint(BpPaintColors.blue, 3f, dashed = true))
-    c.drawText("811 UTIL", ux + 32f, (hy + hh + y + h) / 2f, textPaint(BpPaintColors.blue, 11f))
+    c.drawText(tr("811 UTIL"), ux + 32f, (hy + hh + y + h) / 2f, textPaint(BpPaintColors.blue, 11f))
     c.drawText("${d.L.toInt()}×${d.W.toInt()} FT", hx + hw / 2f, hy + hh / 2f + 5f, textPaint(BpPaintColors.ink, 14f))
     c.drawText("Lot ${d.lotL.toInt()}×${d.lotW.toInt()} ft · Front setback ${d.setF.toInt()} ft · Sides 10 ft · Rear 25 ft", 380f, y + h + 26f, textPaint(BpPaintColors.muted, 13f, false))
-    c.drawText("— STREET & 811 SERVICE —", 380f, y + h + 52f, textPaint(BpPaintColors.ink, 15.5f))
-    c.drawText("N ↑", x + w - 16f, y - 10f, textPaint(BpPaintColors.ink, 15f))
+    c.drawText(tr("— STREET & 811 SERVICE —"), 380f, y + h + 52f, textPaint(BpPaintColors.ink, 15.5f))
+    c.drawText(tr("N ↑"), x + w - 16f, y - 10f, textPaint(BpPaintColors.ink, 15f))
 }
 
 private fun drawBuildPhaseFoundation(c: Canvas, d: BuildCanvasCtx) {
@@ -610,9 +611,9 @@ private fun drawBuildPhaseFoundation(c: Canvas, d: BuildCanvasCtx) {
         val gh = min(h, 22f * s)
         c.drawRect(x + w, y + h - gh, x + w + garPx, y + h, fillPaint(BpPaintColors.greenSoft))
         c.drawRect(x + w, y + h - gh, x + w + garPx, y + h, strokePaint(BpPaintColors.green, 2.8f))
-        c.drawText("GARAGE SLAB", x + w + garPx / 2f, y + h - gh / 2f + 4f, textPaint(BpPaintColors.green, 11.5f))
+        c.drawText(tr("GARAGE SLAB"), x + w + garPx / 2f, y + h - gh / 2f + 4f, textPaint(BpPaintColors.green, 11.5f))
     }
-    c.drawText("16\" Perimeter Footing · 4\" Slab · #4 Rebar Grid (18\" o.c.)", 380f, y + h + 30f, textPaint(BpPaintColors.ink, 14.5f))
+    c.drawText(tr("16\" Perimeter Footing · 4\" Slab · #4 Rebar Grid (18\" o.c.)"), 380f, y + h + 30f, textPaint(BpPaintColors.ink, 14.5f))
     c.drawText("${d.L.toInt()}×${d.W.toInt()} ft${if (d.hasGarage) " + 22×22 garage" else ""} · Anchor J-bolts @ 4 ft o.c.", x + (w + garPx) / 2f, y - 14f, textPaint(BpPaintColors.blue, 14f))
 }
 
@@ -655,7 +656,7 @@ private fun drawBuildPhaseFraming(c: Canvas, d: BuildCanvasCtx) {
     val pLeft = textPaint(BpPaintColors.ink, 13.5f, true, Paint.Align.LEFT)
     c.drawText("ridge ≈ ${formatNumber(d.wallH + d.rise, 1)} ft (${d.pitch.toInt()}/12)", x0 + wPx + 16f, gy - wallPx - risePx + 4f, pLeft)
     c.drawText("${d.stories} story walls = ${d.wallH.toInt()} ft", x0 + wPx + 16f, gy - wallPx / 2f, pLeft)
-    c.drawText("sheathing + house wrap", x0 + wPx + 16f, gy - 6f, textPaint(BpPaintColors.blue, 13f, true, Paint.Align.LEFT))
+    c.drawText(tr("sheathing + house wrap"), x0 + wPx + 16f, gy - 6f, textPaint(BpPaintColors.blue, 13f, true, Paint.Align.LEFT))
     c.drawText("Structural Section (${d.W.toInt()} ft span) · 16\" o.c. framing", 380f, 368f, textPaint(BpPaintColors.ink, 14.5f))
 }
 
@@ -726,7 +727,7 @@ private fun drawBuildPhaseMepRoughIn(c: Canvas, d: BuildCanvasCtx) {
     val pPlumb = strokePaint(BpPaintColors.blue, 3.5f)
     c.drawLine(x + w * 0.25f, wetY, x + w * 0.88f, wetY, pPlumb)
     c.drawCircle(x + w * 0.25f, wetY, 6f, fillPaint(BpPaintColors.blue))
-    c.drawText("KIT WET", x + w * 0.25f, wetY - 11f, textPaint(BpPaintColors.blue, 10.5f))
+    c.drawText(tr("KIT WET"), x + w * 0.25f, wetY - 11f, textPaint(BpPaintColors.blue, 10.5f))
     c.drawText("BATHS (${d.dfu} DFU · ${d.mainDrain})", x + w * 0.72f, wetY - 11f, textPaint(BpPaintColors.blue, 10.5f))
 
     // HVAC Central Trunk & Drops (Green)
@@ -762,14 +763,14 @@ private fun drawBuildPhaseInteriorFinishes(c: Canvas, d: BuildCanvasCtx) {
     val splitX = x + w * 0.50f
     c.drawLine(splitX, y, splitX, y + h, pWall)
     c.drawLine(x, y + h * 0.54f, splitX, y + h * 0.54f, pWall)
-    c.drawText("LIVING (DRYWALL / FLOOR)", x + w * 0.25f, y + h * 0.28f, textPaint(BpPaintColors.ink, 11.5f))
-    c.drawText("KITCHEN & CABINETS", x + w * 0.25f, y + h * 0.70f, textPaint(BpPaintColors.ink, 11.5f))
+    c.drawText(tr("LIVING (DRYWALL / FLOOR)"), x + w * 0.25f, y + h * 0.28f, textPaint(BpPaintColors.ink, 11.5f))
+    c.drawText(tr("KITCHEN & CABINETS"), x + w * 0.25f, y + h * 0.70f, textPaint(BpPaintColors.ink, 11.5f))
     if (d.hasIsland) {
         val islW = w * 0.22f
         val islH = max(14f, h * 0.14f)
         c.drawRect(x + w * 0.25f - islW / 2f, y + h * 0.78f, x + w * 0.25f + islW / 2f, y + h * 0.78f + islH, fillPaint(BpPaintColors.blueSoft))
         c.drawRect(x + w * 0.25f - islW / 2f, y + h * 0.78f, x + w * 0.25f + islW / 2f, y + h * 0.78f + islH, strokePaint(BpPaintColors.blue, 2f))
-        c.drawText("ISLAND", x + w * 0.25f, y + h * 0.78f + islH * 0.68f, textPaint(BpPaintColors.blue, 10f))
+        c.drawText(tr("ISLAND"), x + w * 0.25f, y + h * 0.78f + islH * 0.68f, textPaint(BpPaintColors.blue, 10f))
     }
     val bedAreaH = h * 0.64f
     c.drawLine(splitX, y + bedAreaH, x + w, y + bedAreaH, pWall)
@@ -825,7 +826,7 @@ private fun drawBuildPhaseFinalGrading(c: Canvas, d: BuildCanvasCtx) {
     // House footprint
     c.drawRect(hx, hy, hx + hw + garW, hy + hh, fillPaint(BpPaintColors.amberSoft))
     c.drawRect(hx, hy, hx + hw + garW, hy + hh, strokePaint(BpPaintColors.amber, 3f))
-    c.drawText("HOUSE", hx + hw / 2f, hy + hh / 2f + 5f, textPaint(BpPaintColors.ink, 13.5f))
+    c.drawText(tr("HOUSE"), hx + hw / 2f, hy + hh / 2f + 5f, textPaint(BpPaintColors.ink, 13.5f))
 
     // Positive drainage slope arrows pointing AWAY from all 4 foundation sides
     val pSlope = strokePaint(BpPaintColors.blue, 2.5f)
@@ -833,7 +834,7 @@ private fun drawBuildPhaseFinalGrading(c: Canvas, d: BuildCanvasCtx) {
     val midY = hy + hh / 2f
     // North/Rear arrow
     c.drawLine(midX, hy - bw - 4f, midX, hy - bw - 22f, pSlope)
-    c.drawText("↑ 6\" FALL", midX, hy - bw - 26f, textPaint(BpPaintColors.blue, 10.5f))
+    c.drawText(tr("↑ 6\" FALL"), midX, hy - bw - 26f, textPaint(BpPaintColors.blue, 10.5f))
     // West/Left arrow
     c.drawLine(hx - 6f, midY, hx - 26f, midY, pSlope)
     c.drawText("←", hx - 32f, midY + 4f, textPaint(BpPaintColors.blue, 13f))
@@ -847,5 +848,5 @@ private fun drawBuildPhaseFinalGrading(c: Canvas, d: BuildCanvasCtx) {
         y + h + 26f,
         textPaint(BpPaintColors.muted, 12.5f, false)
     )
-    c.drawText("— STREET & DRIVEWAY APRON —", 380f, y + h + 50f, textPaint(BpPaintColors.ink, 15.5f))
+    c.drawText(tr("— STREET & DRIVEWAY APRON —"), 380f, y + h + 50f, textPaint(BpPaintColors.ink, 15.5f))
 }
