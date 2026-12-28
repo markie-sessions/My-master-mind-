@@ -1426,14 +1426,22 @@ object Localization {
 
     fun toolTitle(tool: ToolId, langCode: String): String {
         if (langCode == "en") return tool.titleEn
-        return H2_MAPS[langCode]?.get(tool.titleEn) ?: tool.titleEn
+        ToolCopy.title(tool.titleEn, langCode)?.let { return it }
+        H2_MAPS[langCode]?.get(tool.titleEn)?.let { return it }
+        val copied = AppCopy.t(tool.titleEn, langCode)
+        return if (copied != tool.titleEn) copied else tool.titleEn
     }
 
     fun toolSub(tool: ToolId, isSpanish: Boolean): String =
         if (isSpanish) ES_SUB[tool.titleEn] ?: tool.subEn else tool.subEn
 
-    fun toolSub(tool: ToolId, langCode: String): String =
-        if (langCode == "es") ES_SUB[tool.titleEn] ?: tool.subEn else tool.subEn
+    fun toolSub(tool: ToolId, langCode: String): String {
+        if (langCode == "en") return tool.subEn
+        ToolCopy.subtitle(tool.titleEn, tool.subEn, langCode)?.let { return it }
+        if (langCode == "es") return ES_SUB[tool.titleEn] ?: tool.subEn
+        val copied = AppCopy.t(tool.subEn, langCode)
+        return if (copied != tool.subEn) copied else tool.subEn
+    }
 
     fun btn(labelEn: String, isSpanish: Boolean): String =
         if (isSpanish) ES_BTN[labelEn] ?: labelEn else labelEn

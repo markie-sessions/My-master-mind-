@@ -13,8 +13,8 @@ android {
         applicationId = "com.aistudio.mymastermind.krmqvx"
         minSdk = 24
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.2"
+        versionCode = 5
+        versionName = "1.3"
     }
 
     signingConfigs {
@@ -54,6 +54,12 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    sourceSets {
+        getByName("test") {
+            resources.srcDir("src/main/resources")
+        }
     }
 }
 

@@ -79,6 +79,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
+import com.example.ui.components.tr
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -391,7 +392,7 @@ fun BuildAHouseTool(
                         border = BorderStroke(1.dp, MastermindColors.BlueprintBlue),
                         modifier = Modifier.defaultMinSize(minHeight = 40.dp)
                     ) {
-                        Text("Edit P1", color = MastermindColors.BlueprintBlue, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Edit P1"), color = MastermindColors.BlueprintBlue, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -407,13 +408,13 @@ fun BuildAHouseTool(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "${activeReport.phase.emoji} ${activeReport.phase.fullTitle}",
+                    text = "${activeReport.phase.emoji} ${tr(activeReport.phase.fullTitle)}",
                     color = MastermindColors.Accent,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 16.5.sp
                 )
                 Text(
-                    text = activeReport.phase.summaryHint,
+                    text = tr(activeReport.phase.summaryHint),
                     color = MastermindColors.Muted,
                     fontSize = 12.sp,
                     lineHeight = 16.sp
@@ -553,7 +554,7 @@ fun BuildAHouseTool(
         ) {
             Column(modifier = Modifier.padding(11.dp)) {
                 Text(
-                    text = "Materials & Quantities (derived from Phase 1 inputs)",
+                    text = tr("Materials & Quantities (derived from Phase 1 inputs)"),
                     color = MastermindColors.Accent,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 12.5.sp
@@ -568,14 +569,14 @@ fun BuildAHouseTool(
                         verticalAlignment = Alignment.Top
                     ) {
                         Text(
-                            text = k,
+                            text = tr(k),
                             color = MastermindColors.Muted,
                             fontSize = 12.5.sp,
                             modifier = Modifier.weight(1f)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = v,
+                            text = tr(v),
                             color = MastermindColors.Ink,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.5.sp
@@ -616,7 +617,7 @@ fun BuildAHouseTool(
                                 .defaultMinSize(minHeight = 48.dp)
                                 .testTag("build_house_add_phase_basket_btn")
                         ) {
-                            Text("🧺 Add Phase to Basket", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                            Text(tr("🧺 Add Phase to Basket"), fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
                         }
                     }
                     if (activeReport.crewCutSheet != null && sendCutSheet != null) {
@@ -626,7 +627,7 @@ fun BuildAHouseTool(
                             border = BorderStroke(1.dp, MastermindColors.Accent2),
                             modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                         ) {
-                            Text("📲 Send Cuts to Crew QR", color = MastermindColors.Accent2, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(tr("📲 Send Cuts to Crew QR"), color = MastermindColors.Accent2, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
                     }
                 }
@@ -693,7 +694,7 @@ fun BuildAHouseTool(
                             border = BorderStroke(1.dp, MastermindColors.Line),
                             modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                         ) {
-                            Text("Reset", color = MastermindColors.Muted, fontSize = 12.sp)
+                            Text(tr("Reset"), color = MastermindColors.Muted, fontSize = 12.sp)
                         }
                     }
                 }
@@ -778,7 +779,7 @@ fun BuildAHouseTool(
                             .defaultMinSize(minHeight = 48.dp)
                             .testTag("build_house_snap_photo_btn")
                     ) {
-                        Text("📸 Snap Photo", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                        Text(tr("📸 Snap Photo"), fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
                     }
                     OutlinedButton(
                         onClick = {
@@ -792,7 +793,7 @@ fun BuildAHouseTool(
                             .defaultMinSize(minHeight = 48.dp)
                             .testTag("build_house_pick_photo_btn")
                     ) {
-                        Text("🖼️ Pick Photo", color = MastermindColors.Accent2, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(tr("🖼️ Pick Photo"), color = MastermindColors.Accent2, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
                 if (!photoError.isNullOrBlank()) {
@@ -949,7 +950,7 @@ fun BuildAHouseTool(
                 .defaultMinSize(minHeight = 50.dp)
                 .testTag("build_house_print_packet_btn")
         ) {
-            Text("🖨️ Print Full 7-Phase House Packet PDF", fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp)
+            Text(tr("🖨️ Print Full 7-Phase House Packet PDF"), fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp)
         }
     }
 }
@@ -961,7 +962,7 @@ private fun PhaseOneFootprintPermitInputs(
     onUpdateHouseState: ((BuildHousePlanState) -> BuildHousePlanState) -> Unit,
     onTogglePermitCheck: (String) -> Unit
 ) {
-    Text("1A. House Preset & Layout (feeds all 7 phases):", color = MastermindColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    Text(tr("1A. House Preset & Layout (feeds all 7 phases):"), color = MastermindColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     Spacer(modifier = Modifier.height(6.dp))
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1126,7 +1127,7 @@ private fun PhaseOneFootprintPermitInputs(
     )
 
     Spacer(modifier = Modifier.height(8.dp))
-    Text("1B. Permits, Setbacks & 811 Locate Checklist (NO tree work):", color = MastermindColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+    Text(tr("1B. Permits, Setbacks & 811 Locate Checklist (NO tree work):"), color = MastermindColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
     Spacer(modifier = Modifier.height(4.dp))
     BuildHousePermitChecks.ITEMS.forEach { (checkId, text) ->
         val checked = checkId in houseState.permitChecksDone

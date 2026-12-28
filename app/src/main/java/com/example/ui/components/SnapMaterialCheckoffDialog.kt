@@ -77,6 +77,7 @@ import com.example.data.SnapScanUiState
 import com.example.model.BasketItem
 import com.example.ui.theme.MastermindColors
 import kotlin.math.max
+import com.example.ui.components.tr
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -168,7 +169,7 @@ fun SnapMaterialCheckoffDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "📸 Snap-to-Checkoff",
+                            text = tr("📸 Snap-to-Checkoff"),
                             color = MastermindColors.Accent,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 20.sp
@@ -187,7 +188,7 @@ fun SnapMaterialCheckoffDialog(
                         shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, MastermindColors.Line)
                     ) {
-                        Text("Done ✕", color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
+                        Text(tr("Done ✕"), color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -216,13 +217,13 @@ fun SnapMaterialCheckoffDialog(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "📦 Single Item",
+                                text = tr("📦 Single Item"),
                                 color = if (isSingle) MastermindColors.AccentDarkInk else MastermindColors.Ink,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 14.sp
                             )
                             Text(
-                                text = "Snap each item as you grab it",
+                                text = tr("Snap each item as you grab it"),
                                 color = if (isSingle) MastermindColors.AccentDarkInk.copy(alpha = 0.85f) else MastermindColors.Muted,
                                 fontSize = 11.sp,
                                 textAlign = TextAlign.Center
@@ -246,13 +247,13 @@ fun SnapMaterialCheckoffDialog(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "🚚 Full Spread",
+                                text = tr("🚚 Full Spread"),
                                 color = if (isSpread) MastermindColors.Accent2DarkInk else MastermindColors.Ink,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 14.sp
                             )
                             Text(
-                                text = "Mark whole pile/cart at once",
+                                text = tr("Mark whole pile/cart at once"),
                                 color = if (isSpread) MastermindColors.Accent2DarkInk.copy(alpha = 0.85f) else MastermindColors.Muted,
                                 fontSize = 11.sp,
                                 textAlign = TextAlign.Center
@@ -293,7 +294,7 @@ fun SnapMaterialCheckoffDialog(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "⚡ Auto-Check High-Confidence Matches",
+                                text = tr("⚡ Auto-Check High-Confidence Matches"),
                                 color = MastermindColors.Ink,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.5.sp
@@ -327,14 +328,14 @@ fun SnapMaterialCheckoffDialog(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "✅ Cart 100% Loaded!",
+                                text = tr("✅ Cart 100% Loaded!"),
                                 color = MastermindColors.Accent2,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 18.sp
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "Every material on this project is already checked off.",
+                                text = tr("Every material on this project is already checked off."),
                                 color = MastermindColors.Ink,
                                 fontSize = 14.sp,
                                 textAlign = TextAlign.Center
@@ -484,7 +485,7 @@ fun SnapMaterialCheckoffDialog(
                                     shape = RoundedCornerShape(10.dp),
                                     border = BorderStroke(1.dp, MastermindColors.Accent2)
                                 ) {
-                                    Text("🖼️ Pick Photo", color = MastermindColors.Accent2, fontWeight = FontWeight.Bold)
+                                    Text(tr("🖼️ Pick Photo"), color = MastermindColors.Accent2, fontWeight = FontWeight.Bold)
                                 }
                             }
                         } else {
@@ -501,7 +502,7 @@ fun SnapMaterialCheckoffDialog(
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
-                                        text = "Camera access lets you snap lumber, bags, and full carts right in the aisle.",
+                                        text = tr("Camera access lets you snap lumber, bags, and full carts right in the aisle."),
                                         color = MastermindColors.Ink,
                                         fontSize = 14.sp,
                                         textAlign = TextAlign.Center
@@ -520,7 +521,7 @@ fun SnapMaterialCheckoffDialog(
                                                 contentColor = MastermindColors.AccentDarkInk
                                             )
                                         ) {
-                                            Text("Enable Camera", fontWeight = FontWeight.ExtraBold)
+                                            Text(tr("Enable Camera"), fontWeight = FontWeight.ExtraBold)
                                         }
                                         OutlinedButton(
                                             onClick = {
@@ -532,7 +533,7 @@ fun SnapMaterialCheckoffDialog(
                                             shape = RoundedCornerShape(10.dp),
                                             border = BorderStroke(1.dp, MastermindColors.Accent2)
                                         ) {
-                                            Text("🖼️ Pick Photo", color = MastermindColors.Accent2, fontWeight = FontWeight.Bold)
+                                            Text(tr("🖼️ Pick Photo"), color = MastermindColors.Accent2, fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 }
@@ -543,7 +544,7 @@ fun SnapMaterialCheckoffDialog(
                         previewBitmap?.let { bmp ->
                             Image(
                                 bitmap = bmp.asImageBitmap(),
-                                contentDescription = "Captured supply photo for cart checkoff",
+                                contentDescription = tr("Captured supply photo for cart checkoff"),
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -623,7 +624,7 @@ fun SnapMaterialCheckoffDialog(
                             ) {
                                 Column(modifier = Modifier.padding(14.dp)) {
                                     Text(
-                                        text = "Could Not Read Materials",
+                                        text = tr("Could Not Read Materials"),
                                         color = MastermindColors.CoralError,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 15.sp
@@ -648,7 +649,7 @@ fun SnapMaterialCheckoffDialog(
                                                 contentColor = MastermindColors.AccentDarkInk
                                             )
                                         ) {
-                                            Text("↻ Retry Scan", fontWeight = FontWeight.Bold)
+                                            Text(tr("↻ Retry Scan"), fontWeight = FontWeight.Bold)
                                         }
                                         OutlinedButton(
                                             onClick = {
@@ -659,7 +660,7 @@ fun SnapMaterialCheckoffDialog(
                                             shape = RoundedCornerShape(9.dp),
                                             border = BorderStroke(1.dp, MastermindColors.Line)
                                         ) {
-                                            Text("📷 New Shot", color = MastermindColors.Ink, fontWeight = FontWeight.SemiBold)
+                                            Text(tr("📷 New Shot"), color = MastermindColors.Ink, fontWeight = FontWeight.SemiBold)
                                         }
                                     }
                                 }
@@ -722,7 +723,7 @@ fun SnapMaterialCheckoffDialog(
                                                     shape = RoundedCornerShape(8.dp),
                                                     border = BorderStroke(1.dp, MastermindColors.Accent2)
                                                 ) {
-                                                    Text("↺ Undo", color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
+                                                    Text(tr("↺ Undo"), color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
                                                 }
                                             }
                                         }
@@ -830,7 +831,7 @@ fun SnapMaterialCheckoffDialog(
                                                 contentColor = MastermindColors.AccentDarkInk
                                             )
                                         ) {
-                                            Text("📸 Snap Next", fontWeight = FontWeight.ExtraBold)
+                                            Text(tr("📸 Snap Next"), fontWeight = FontWeight.ExtraBold)
                                         }
                                         OutlinedButton(
                                             onClick = onDismiss,
@@ -840,7 +841,7 @@ fun SnapMaterialCheckoffDialog(
                                             shape = RoundedCornerShape(10.dp),
                                             border = BorderStroke(1.dp, MastermindColors.Line)
                                         ) {
-                                            Text("Back to Cart", color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
+                                            Text(tr("Back to Cart"), color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 }

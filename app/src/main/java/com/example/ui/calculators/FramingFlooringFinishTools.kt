@@ -39,6 +39,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import com.example.ui.components.tr
 
 @Composable
 fun StudWallTool(
@@ -81,6 +82,7 @@ fun StudWallTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Adds 15% extra studs for corners, cripples, and the inevitable bent ones. Openings (doors/windows) not deducted.",
         onAddToBasket = onAddToBasket
     ) {
@@ -191,6 +193,7 @@ fun StairStringerTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "IRC baseline: max riser 7¾ in, min tread 10 in (also passes MI). Michigan MRC R311.7.5 (R 408.30519): max riser 8¼ in, min tread 9 in. Both: ⅜ in max variance, 36 in min width, 6'-8\" headroom. Throat under 3½ in is too thin.",
         onAddToBasket = onAddToBasket
     ) {
@@ -295,6 +298,7 @@ fun BoardFeetTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         onAddToBasket = onAddToBasket
     ) {
         InputRow {
@@ -382,6 +386,7 @@ fun FloorFramingTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Span limits are planning figures for #2 SPF at 40 psf live / 10 psf dead load (IRC Table R502.3.1(2)). When the span is too long, a center beam splits it.",
         onAddToBasket = onAddToBasket
     ) {
@@ -462,6 +467,7 @@ fun FlooringLayoutTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Straight lay at 10% waste. Diagonal runs closer to 15% — use On The 45 below.",
         onAddToBasket = onAddToBasket
     ) {
@@ -545,6 +551,7 @@ fun OnThe45Tool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Diagonal waste figured at 15% — the corner cuts are real, and this counts them.",
         onAddToBasket = onAddToBasket
     ) {
@@ -626,6 +633,7 @@ fun TileTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Tiles include 10% for cuts. Thinset: ~60 sq ft/bag standard (45 sq ft for large format). Grout: ~40–150 sq ft/bag depending on tile size.",
         onAddToBasket = onAddToBasket
     ) {
@@ -702,6 +710,7 @@ fun KitchenCabinetsTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Counts are planning numbers — real kitchens mix widths, fillers, a sink base, and corner cabinets.",
         onAddToBasket = onAddToBasket
     ) {
@@ -747,7 +756,7 @@ fun KitchenCabinetsTool(
                     }
                 }
                 val p = makeTextPaint(android.graphics.Color.parseColor("#F2F0EB"), 17f, true)
-                drawContext.canvas.nativeCanvas.drawText("wall cabinets above · base cabinets + countertop below", 380f, 282f, p)
+                drawContext.canvas.nativeCanvas.drawText(tr("wall cabinets above · base cabinets + countertop below"), 380f, 282f, p)
             }
         }
         AnswerDisplay(ans)
@@ -811,6 +820,7 @@ fun TrimTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Baseboard: full perimeter minus 3 ft per door. Casing: ~17 linear ft per door for ONE side. Adds 10% for miter mistakes.",
         onAddToBasket = onAddToBasket
     ) {
@@ -864,6 +874,7 @@ fun PaintTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "One gallon covers ~350 sq ft per coat. Doors and windows not deducted — it comes out in the wash with cutting-in waste.",
         onAddToBasket = onAddToBasket
     ) {
@@ -921,6 +932,7 @@ fun DrywallTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Walls + ceiling, 5% extra for breakage and bad cuts. Mud and tape at a Level 4 finish: ~1 bucket per 12–14 sheets, one 250-ft tape roll per ~20 sheets.",
         onAddToBasket = onAddToBasket
     ) {
@@ -970,6 +982,7 @@ fun BacksplashTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Tiles include 10% for cuts around outlets. Standard splash height is 18 in (counter to wall cabinet).",
         onAddToBasket = onAddToBasket
     ) {
@@ -1050,6 +1063,7 @@ fun ShowerSurroundTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Walls only — add floor with Tile tool if shower pan. Includes 12% waste. Backer board figured at 3×5 ft sheets.",
         onAddToBasket = onAddToBasket
     ) {
@@ -1081,9 +1095,9 @@ fun ShowerSurroundTool(
                     drawRect(MastermindColors.Accent, Offset(x + wSide, y), Size(wBack, rh), style = Stroke(2f))
                     drawRect(MastermindColors.Accent, Offset(x + wSide + wBack, y), Size(wSide, rh), style = Stroke(2f))
                     val p = makeTextPaint(android.graphics.Color.parseColor("#F2F0EB"), 15f, true)
-                    drawContext.canvas.nativeCanvas.drawText("side", x + wSide / 2f, y + rh + 22f, p)
+                    drawContext.canvas.nativeCanvas.drawText(tr("side"), x + wSide / 2f, y + rh + 22f, p)
                     drawContext.canvas.nativeCanvas.drawText("back wall $bwTxt ft", x + wSide + wBack / 2f, y + rh + 22f, p)
-                    drawContext.canvas.nativeCanvas.drawText("side", x + wSide + wBack + wSide / 2f, y + rh + 22f, p)
+                    drawContext.canvas.nativeCanvas.drawText(tr("side"), x + wSide + wBack + wSide / 2f, y + rh + 22f, p)
                     drawContext.canvas.nativeCanvas.drawText("unfolded surround · tile height $hTxt ft", 380f, y + rh + 48f, p)
                 }
             }
@@ -1131,6 +1145,7 @@ fun BathFloorVanityTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Vanity footprint deducted from floor tile. Vanity top = vanity width + 1 in overhang, 22 in deep standard.",
         onAddToBasket = onAddToBasket
     ) {

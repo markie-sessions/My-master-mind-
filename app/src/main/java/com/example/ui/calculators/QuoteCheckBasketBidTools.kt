@@ -99,6 +99,7 @@ import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import com.example.ui.components.tr
 
 /* ==================== 1. QUOTE CHECK — FOR HOMEOWNERS ==================== */
 
@@ -312,7 +313,7 @@ fun QuoteCheckHomeownerTool(
 
         if (!hasValid) {
             Text(
-                "Enter the measurements and the contractor quantity.",
+                tr("Enter the measurements and the contractor quantity."),
                 color = MastermindColors.Muted,
                 modifier = Modifier.padding(top = 12.dp)
             )
@@ -350,7 +351,7 @@ fun QuoteCheckHomeownerTool(
                         .border(1.dp, MastermindColors.Line, RoundedCornerShape(10.dp))
                         .padding(14.dp)
                 ) {
-                    Text("THE QUESTION TO ASK:", fontSize = 12.sp, color = MastermindColors.Muted, fontWeight = FontWeight.Bold)
+                    Text(tr("THE QUESTION TO ASK:"), fontSize = 12.sp, color = MastermindColors.Muted, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text("“$askQuestion”", fontSize = 15.5.sp, color = MastermindColors.Ink)
                     Spacer(modifier = Modifier.height(10.dp))
@@ -558,7 +559,7 @@ fun ProjectBasketTool(
                     border = BorderStroke(1.dp, MastermindColors.CoralError),
                     modifier = Modifier.defaultMinSize(minHeight = 52.dp)
                 ) {
-                    Text("Delete Job", color = MastermindColors.CoralError, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(tr("Delete Job"), color = MastermindColors.CoralError, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 }
             }
         }
@@ -584,7 +585,7 @@ fun ProjectBasketTool(
                 ) {
                     Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                         Text(
-                            text = "👤 Client & Site Address",
+                            text = tr("👤 Client & Site Address"),
                             color = MastermindColors.Accent,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 13.5.sp
@@ -633,7 +634,7 @@ fun ProjectBasketTool(
                                     .defaultMinSize(minHeight = 48.dp)
                                     .testTag("client_call_btn")
                             ) {
-                                Text("📞 Call", color = MastermindColors.Accent2, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                                Text(tr("📞 Call"), color = MastermindColors.Accent2, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                             }
                             OutlinedButton(
                                 onClick = {
@@ -646,7 +647,7 @@ fun ProjectBasketTool(
                                     .defaultMinSize(minHeight = 48.dp)
                                     .testTag("client_sms_btn")
                             ) {
-                                Text("💬 Text", color = MastermindColors.Accent, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                                Text(tr("💬 Text"), color = MastermindColors.Accent, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                             }
                         }
                         if (activeProject.jobAddress.isNotBlank()) {
@@ -658,7 +659,7 @@ fun ProjectBasketTool(
                                     .defaultMinSize(minHeight = 48.dp)
                                     .testTag("client_maps_btn")
                             ) {
-                                Text("📍 Maps", color = MastermindColors.BlueprintBlue, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                                Text(tr("📍 Maps"), color = MastermindColors.BlueprintBlue, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                             }
                         }
                     }
@@ -685,7 +686,7 @@ fun ProjectBasketTool(
                                 onValueChange = {
                                     onUpdateClientInfo(it, activeProject.clientPhone, activeProject.jobAddress, activeProject.gateNote)
                                 },
-                                label = { Text("Client Name") },
+                                label = { Text(tr("Client Name")) },
                                 singleLine = true,
                                 colors = clientFieldColors,
                                 shape = RoundedCornerShape(8.dp),
@@ -696,7 +697,7 @@ fun ProjectBasketTool(
                                 onValueChange = {
                                     onUpdateClientInfo(activeProject.clientName, it, activeProject.jobAddress, activeProject.gateNote)
                                 },
-                                label = { Text("Phone") },
+                                label = { Text(tr("Phone")) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                                 colors = clientFieldColors,
@@ -709,7 +710,7 @@ fun ProjectBasketTool(
                             onValueChange = {
                                 onUpdateClientInfo(activeProject.clientName, activeProject.clientPhone, it, activeProject.gateNote)
                             },
-                            label = { Text("Jobsite Street Address (for Maps, Delivery & Invoices)") },
+                            label = { Text(tr("Jobsite Street Address (for Maps, Delivery & Invoices)")) },
                             singleLine = true,
                             colors = clientFieldColors,
                             shape = RoundedCornerShape(8.dp),
@@ -720,8 +721,8 @@ fun ProjectBasketTool(
                             onValueChange = {
                                 onUpdateClientInfo(activeProject.clientName, activeProject.clientPhone, activeProject.jobAddress, it)
                             },
-                            label = { Text("Gate / Lockbox / Drop Instructions (optional)") },
-                            placeholder = { Text("e.g. Gate 4821 · Drop pallets left of driveway", color = MastermindColors.Muted) },
+                            label = { Text(tr("Gate / Lockbox / Drop Instructions (optional)")) },
+                            placeholder = { Text(tr("e.g. Gate 4821 · Drop pallets left of driveway"), color = MastermindColors.Muted) },
                             singleLine = true,
                             colors = clientFieldColors,
                             shape = RoundedCornerShape(8.dp),
@@ -747,7 +748,7 @@ fun ProjectBasketTool(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "🎙️ Voice / Quick-Add Materials",
+                        text = tr("🎙️ Voice / Quick-Add Materials"),
                         color = MastermindColors.Accent2,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 13.5.sp
@@ -772,7 +773,7 @@ fun ProjectBasketTool(
                 AnimatedVisibility(visible = showQuickAdd) {
                     Column(modifier = Modifier.padding(top = 8.dp)) {
                         Text(
-                            text = "Say or type what you need (e.g. \"20 2x4x8 studs, 6 bags 80lb concrete, 2 boxes 3 inch deck screws\"):",
+                            text = tr("Say or type what you need (e.g. \"20 2x4x8 studs, 6 bags 80lb concrete, 2 boxes 3 inch deck screws\"):"),
                             color = MastermindColors.Muted,
                             fontSize = 12.sp
                         )
@@ -782,7 +783,7 @@ fun ProjectBasketTool(
                             onValueChange = { quickNoteTxt = it },
                             minLines = 2,
                             maxLines = 4,
-                            placeholder = { Text("30 sheets 5/8 drywall, 4 buckets mud...", color = MastermindColors.Muted) },
+                            placeholder = { Text(tr("30 sheets 5/8 drywall, 4 buckets mud..."), color = MastermindColors.Muted) },
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = MastermindColors.Card,
                                 unfocusedContainerColor = MastermindColors.Card,
@@ -819,7 +820,7 @@ fun ProjectBasketTool(
                                     .defaultMinSize(minHeight = 48.dp)
                                     .testTag("basket_speak_mic_btn")
                             ) {
-                                Text("🎙️ Speak List", color = MastermindColors.Accent, fontWeight = FontWeight.Bold)
+                                Text(tr("🎙️ Speak List"), color = MastermindColors.Accent, fontWeight = FontWeight.Bold)
                             }
                             Button(
                                 onClick = {
@@ -1115,7 +1116,7 @@ fun ProjectBasketTool(
                                         OutlinedTextField(
                                             value = item.vendor,
                                             onValueChange = { v -> onUpdateDeliveryDetails(item.id, v, item.etaLabel, item.deliveryNote) },
-                                            label = { Text("Vendor / Supplier") },
+                                            label = { Text(tr("Vendor / Supplier")) },
                                             singleLine = true,
                                             colors = delivColors,
                                             modifier = Modifier.weight(1f)
@@ -1123,8 +1124,8 @@ fun ProjectBasketTool(
                                         OutlinedTextField(
                                             value = item.etaLabel,
                                             onValueChange = { e -> onUpdateDeliveryDetails(item.id, item.vendor, e, item.deliveryNote) },
-                                            label = { Text("ETA Date / Time") },
-                                            placeholder = { Text("e.g. Fri 8 AM", color = MastermindColors.Muted) },
+                                            label = { Text(tr("ETA Date / Time")) },
+                                            placeholder = { Text(tr("e.g. Fri 8 AM"), color = MastermindColors.Muted) },
                                             singleLine = true,
                                             colors = delivColors,
                                             modifier = Modifier.weight(1f)
@@ -1133,7 +1134,7 @@ fun ProjectBasketTool(
                                     OutlinedTextField(
                                         value = item.deliveryNote,
                                         onValueChange = { n -> onUpdateDeliveryDetails(item.id, item.vendor, item.etaLabel, n) },
-                                        label = { Text("Delivery Notes (PO #, drop spot, forklift)") },
+                                        label = { Text(tr("Delivery Notes (PO #, drop spot, forklift)")) },
                                         singleLine = true,
                                         colors = delivColors,
                                         modifier = Modifier.fillMaxWidth()
@@ -1199,7 +1200,7 @@ fun ProjectBasketTool(
                         .defaultMinSize(minHeight = 48.dp)
                         .testTag("basket_text_supplier_order_btn")
                 ) {
-                    Text("📲 Text Order to Supplier", fontWeight = FontWeight.ExtraBold)
+                    Text(tr("📲 Text Order to Supplier"), fontWeight = FontWeight.ExtraBold)
                 }
 
                 OutlinedButton(
@@ -1232,7 +1233,7 @@ fun ProjectBasketTool(
                         .defaultMinSize(minHeight = 48.dp)
                         .testTag("basket_morning_crew_brief_btn")
                 ) {
-                    Text("☀️ Morning Crew Brief", color = MastermindColors.Accent2, fontWeight = FontWeight.ExtraBold)
+                    Text(tr("☀️ Morning Crew Brief"), color = MastermindColors.Accent2, fontWeight = FontWeight.ExtraBold)
                 }
             }
 
@@ -1466,6 +1467,7 @@ fun MidJobShortTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         onAddToBasket = null
     ) {
         InputRow {
@@ -1579,6 +1581,7 @@ fun LaborBidTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Production rates are planning figures from trade practice. Burden (workers' comp, payroll taxes, insurance) typically adds 35–55%.",
         onAddToBasket = null
     ) {
@@ -1631,7 +1634,7 @@ fun LaborBidTool(
                     .defaultMinSize(minHeight = 48.dp)
                     .testTag("toggle_customer_quote_btn")
             ) {
-                Text("📄 Customer Quote PDF", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                Text(tr("📄 Customer Quote PDF"), fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -1810,7 +1813,7 @@ fun LaborBidTool(
             ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "💳 1-TAP PROGRESS INVOICES & DRAW REQUESTS",
+                        tr("💳 1-TAP PROGRESS INVOICES & DRAW REQUESTS"),
                         color = MastermindColors.BlueprintBlue,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 12.5.sp
@@ -1858,7 +1861,7 @@ fun LaborBidTool(
                         OutlinedTextField(
                             value = invTitleTxt,
                             onValueChange = { invTitleTxt = it },
-                            label = { Text("Draw / Invoice Title") },
+                            label = { Text(tr("Draw / Invoice Title")) },
                             singleLine = true,
                             colors = invFieldColors,
                             shape = RoundedCornerShape(8.dp),
@@ -1867,7 +1870,7 @@ fun LaborBidTool(
                         OutlinedTextField(
                             value = invAmountTxt.ifBlank { (baseInvoiceBid * 0.30).roundToInt().toString() },
                             onValueChange = { invAmountTxt = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                            label = { Text("Amount ($)") },
+                            label = { Text(tr("Amount ($)")) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             colors = invFieldColors,
@@ -1882,7 +1885,7 @@ fun LaborBidTool(
                         OutlinedTextField(
                             value = invDueTxt,
                             onValueChange = { invDueTxt = it },
-                            label = { Text("Terms / Due") },
+                            label = { Text(tr("Terms / Due")) },
                             singleLine = true,
                             colors = invFieldColors,
                             shape = RoundedCornerShape(8.dp),
@@ -1903,7 +1906,7 @@ fun LaborBidTool(
                                 .defaultMinSize(minHeight = 52.dp)
                                 .testTag("create_progress_invoice_btn")
                         ) {
-                            Text("+ Save Draw", fontWeight = FontWeight.ExtraBold)
+                            Text(tr("+ Save Draw"), fontWeight = FontWeight.ExtraBold)
                         }
                     }
 
@@ -2195,7 +2198,7 @@ fun LaborBidTool(
                         Column(modifier = Modifier.padding(10.dp)) {
                             if (pro.isProUnlocked) {
                                 Text(
-                                    "🏢 COMPANY LETTERHEAD (STAMPED ON ALL PDFS)",
+                                    tr("🏢 COMPANY LETTERHEAD (STAMPED ON ALL PDFS)"),
                                     color = MastermindColors.Accent2,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 11.5.sp
@@ -2204,7 +2207,7 @@ fun LaborBidTool(
                                 OutlinedTextField(
                                     value = companyProfile.businessName,
                                     onValueChange = { onCompanyProfileChange(companyProfile.copy(businessName = it)) },
-                                    label = { Text("Business / Contractor Name") },
+                                    label = { Text(tr("Business / Contractor Name")) },
                                     singleLine = true,
                                     colors = fieldColors,
                                     shape = RoundedCornerShape(8.dp),
@@ -2218,7 +2221,7 @@ fun LaborBidTool(
                                     OutlinedTextField(
                                         value = companyProfile.phone,
                                         onValueChange = { onCompanyProfileChange(companyProfile.copy(phone = it)) },
-                                        label = { Text("Phone") },
+                                        label = { Text(tr("Phone")) },
                                         singleLine = true,
                                         colors = fieldColors,
                                         shape = RoundedCornerShape(8.dp),
@@ -2227,7 +2230,7 @@ fun LaborBidTool(
                                     OutlinedTextField(
                                         value = companyProfile.licenseNumber,
                                         onValueChange = { onCompanyProfileChange(companyProfile.copy(licenseNumber = it)) },
-                                        label = { Text("License #") },
+                                        label = { Text(tr("License #")) },
                                         singleLine = true,
                                         colors = fieldColors,
                                         shape = RoundedCornerShape(8.dp),
@@ -2242,7 +2245,7 @@ fun LaborBidTool(
                                     OutlinedTextField(
                                         value = companyProfile.emailOrWeb,
                                         onValueChange = { onCompanyProfileChange(companyProfile.copy(emailOrWeb = it)) },
-                                        label = { Text("Email or Website") },
+                                        label = { Text(tr("Email or Website")) },
                                         singleLine = true,
                                         colors = fieldColors,
                                         shape = RoundedCornerShape(8.dp),
@@ -2251,7 +2254,7 @@ fun LaborBidTool(
                                     OutlinedTextField(
                                         value = companyProfile.tagline,
                                         onValueChange = { onCompanyProfileChange(companyProfile.copy(tagline = it)) },
-                                        label = { Text("Tagline (optional)") },
+                                        label = { Text(tr("Tagline (optional)")) },
                                         singleLine = true,
                                         colors = fieldColors,
                                         shape = RoundedCornerShape(8.dp),
@@ -2266,13 +2269,13 @@ fun LaborBidTool(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            "🏢 Company Letterhead on All PDFs [PRO]",
+                                            tr("🏢 Company Letterhead on All PDFs [PRO]"),
                                             color = MastermindColors.Accent,
                                             fontWeight = FontWeight.ExtraBold,
                                             fontSize = 12.5.sp
                                         )
                                         Text(
-                                            "Stamp your business name, phone, website & license # on every quote, change order & blueprint.",
+                                            tr("Stamp your business name, phone, website & license # on every quote, change order & blueprint."),
                                             color = MastermindColors.Muted,
                                             fontSize = 11.5.sp,
                                             lineHeight = 15.sp
@@ -2286,7 +2289,7 @@ fun LaborBidTool(
                                         shape = RoundedCornerShape(8.dp),
                                         border = BorderStroke(1.dp, MastermindColors.Accent)
                                     ) {
-                                        Text("⭐ Pro", color = MastermindColors.Accent, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
+                                        Text(tr("⭐ Pro"), color = MastermindColors.Accent, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
                                     }
                                 }
                             }
@@ -2296,7 +2299,7 @@ fun LaborBidTool(
                     OutlinedTextField(
                         value = customerName,
                         onValueChange = { customerName = it },
-                        label = { Text("Customer Name (optional)") },
+                        label = { Text(tr("Customer Name (optional)")) },
                         singleLine = true,
                         colors = fieldColors,
                         shape = RoundedCornerShape(9.dp),
@@ -2306,7 +2309,7 @@ fun LaborBidTool(
                     OutlinedTextField(
                         value = quoteTitle,
                         onValueChange = { quoteTitle = it },
-                        label = { Text("Project Title") },
+                        label = { Text(tr("Project Title")) },
                         singleLine = true,
                         colors = fieldColors,
                         shape = RoundedCornerShape(9.dp),
@@ -2426,7 +2429,7 @@ fun LaborBidTool(
                     OutlinedTextField(
                         value = scopeTerms,
                         onValueChange = { scopeTerms = it },
-                        label = { Text("Scope & Payment Terms") },
+                        label = { Text(tr("Scope & Payment Terms")) },
                         minLines = 2,
                         maxLines = 4,
                         colors = fieldColors,
@@ -2449,7 +2452,7 @@ fun LaborBidTool(
                             )
                         )
                         Text(
-                            "Hide internal markup % & wage burden on customer PDF",
+                            tr("Hide internal markup % & wage burden on customer PDF"),
                             color = MastermindColors.Ink,
                             fontSize = 13.sp
                         )
@@ -2875,6 +2878,7 @@ fun ShortLoadPackTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Fees and pack sizes are typical US figures — yards vary. The point is knowing the question to ask before the truck is loaded.",
         onAddToBasket = null
     ) {
@@ -2958,6 +2962,7 @@ fun PermitFrost811Tool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Planning checklist, not legal advice — frost depths and permit triggers are set by YOUR local code.",
         onAddToBasket = null
     ) {

@@ -55,6 +55,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.model.CompanyProfile
 import com.example.model.ProOfferPlan
 import com.example.ui.theme.MastermindColors
+import com.example.ui.components.tr
 
 data class ProAppAccess(
     val isProUnlocked: Boolean = false,
@@ -133,7 +134,7 @@ fun ProUpgradeDialog(
                         shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, MastermindColors.Line)
                     ) {
-                        Text("Close ✕", color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
+                        Text(tr("Close ✕"), color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -278,7 +279,7 @@ fun ProUpgradeDialog(
                     shape = RoundedCornerShape(10.dp),
                     border = BorderStroke(1.dp, MastermindColors.Line)
                 ) {
-                    Text("🔄 Restore Google Play Purchase", color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
+                    Text(tr("🔄 Restore Google Play Purchase"), color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 LegalLinksRow(testTagPrefix = "paywall_legal")
@@ -350,7 +351,7 @@ fun BlueprintZoomDialog(
                         shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, MastermindColors.Line)
                     ) {
-                        Text("Close ✕", color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
+                        Text(tr("Close ✕"), color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -430,7 +431,7 @@ fun BlueprintZoomDialog(
                         shape = RoundedCornerShape(9.dp),
                         border = BorderStroke(1.dp, MastermindColors.Line)
                     ) {
-                        Text("− Zoom Out", color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
+                        Text(tr("− Zoom Out"), color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(
                         onClick = {
@@ -442,7 +443,7 @@ fun BlueprintZoomDialog(
                         shape = RoundedCornerShape(9.dp),
                         border = BorderStroke(1.dp, MastermindColors.Accent)
                     ) {
-                        Text("Reset 1×", color = MastermindColors.Accent, fontWeight = FontWeight.Bold)
+                        Text(tr("Reset 1×"), color = MastermindColors.Accent, fontWeight = FontWeight.Bold)
                     }
                     Button(
                         onClick = { scale = (scale + 0.6f).coerceIn(1f, 6f) },
@@ -453,7 +454,7 @@ fun BlueprintZoomDialog(
                             contentColor = MastermindColors.Accent2DarkInk
                         )
                     ) {
-                        Text("+ Zoom In", fontWeight = FontWeight.ExtraBold)
+                        Text(tr("+ Zoom In"), fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }

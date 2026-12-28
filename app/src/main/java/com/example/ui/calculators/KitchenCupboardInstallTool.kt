@@ -55,6 +55,7 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
+import com.example.ui.components.tr
 
 private fun fmtIn(inches: Double): String {
     val total16 = (kotlin.math.abs(inches) * 16.0).roundToInt()
@@ -200,10 +201,11 @@ fun KitchenCupboardInstallTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Pro Installer Tip: Find the HIGHEST spot on the floor first and level your base cupboards from there with shims. Screw a straight 1×4 ledger board along the 54\" laser line so wall cupboards rest level while you drive 3\" washer-head screws into studs.",
         onAddToBasket = onAddToBasket
     ) {
-        Text("Kitchen Cupboard Layout Shape:", color = MastermindColors.Muted, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("Kitchen Cupboard Layout Shape:"), color = MastermindColors.Muted, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
         Spacer(modifier = Modifier.height(6.dp))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -327,7 +329,7 @@ fun KitchenCupboardInstallTool(
 
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-            text = "Main Wall Installation Elevation — 54\" Ledger & Stud Anchor Grid",
+            text = tr("Main Wall Installation Elevation — 54\" Ledger & Stud Anchor Grid"),
             color = MastermindColors.Muted,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
@@ -445,7 +447,7 @@ fun KitchenCupboardInstallTool(
                     textSize = 12f
                     isFakeBoldText = true
                 }
-                c.drawText("54\" LEDGER", 4f, yLedger + 4f, lblLeft)
+                c.drawText(tr("54\" LEDGER"), 4f, yLedger + 4f, lblLeft)
                 c.drawText("36\"", 16f, yCounterTop + 4f, lblDim)
                 c.drawText("CEIL ${ceilInches.toInt()}\"", 6f, yCeil + 12f, lblDim)
                 c.drawText("TOP ${upperTopH.toInt()}\"", 6f, yUpperTop + 10f, lblDim)
@@ -503,7 +505,7 @@ fun KitchenCupboardInstallTool(
                         .defaultMinSize(minHeight = 48.dp)
                         .testTag("cupboard_sync_basket_btn")
                 ) {
-                    Text("🧺 Sync Cupboards → Basket + QR", fontWeight = FontWeight.ExtraBold)
+                    Text(tr("🧺 Sync Cupboards → Basket + QR"), fontWeight = FontWeight.ExtraBold)
                 }
             }
 
@@ -518,7 +520,7 @@ fun KitchenCupboardInstallTool(
                     .defaultMinSize(minHeight = 48.dp)
                     .testTag("cupboard_send_qr_btn")
             ) {
-                Text("📲 Send Stud Marks to Crew QR", fontWeight = FontWeight.ExtraBold)
+                Text(tr("📲 Send Stud Marks to Crew QR"), fontWeight = FontWeight.ExtraBold)
             }
         }
     }

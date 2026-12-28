@@ -65,6 +65,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import com.example.model.AppCopy
 import com.example.model.CrewCutSheet
 import com.example.model.Localization
 import com.example.model.MaterialEstimator
@@ -72,6 +73,7 @@ import com.example.model.Phase1UiCopy
 import com.example.model.PriceBook
 import com.example.model.TapeMeasureParser
 import com.example.model.ToolId
+import com.example.model.UiLang
 import com.example.ui.theme.MastermindColors
 import com.example.util.PrintAndShare
 import kotlinx.coroutines.delay
@@ -87,58 +89,78 @@ val LocalLanguageCode = compositionLocalOf { "en" }
 
 data class StyledAnswer(
     val styled: AnnotatedString,
-    val plain: String
+    val plain: String,
+    val canonicalPlain: String = plain
 )
 
 class AnswerBuilder {
     private val builder = AnnotatedString.Builder()
     private val plainSb = StringBuilder()
+    private val canonicalSb = StringBuilder()
+    private val lang = UiLang.code
+
+    private fun localized(str: String): String = AppCopy.t(str, lang)
 
     fun text(str: String): AnswerBuilder {
-        builder.append(str)
-        plainSb.append(str)
+        val shown = localized(str)
+        builder.append(shown)
+        plainSb.append(shown)
+        canonicalSb.append(str)
         return this
     }
 
     fun bold(str: String): AnswerBuilder {
+        val shown = localized(str)
         builder.withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = MastermindColors.Ink)) {
-            append(str)
+            append(shown)
         }
-        plainSb.append(str)
+        plainSb.append(shown)
+        canonicalSb.append(str)
         return this
     }
 
     fun accent(str: String): AnswerBuilder {
+        val shown = localized(str)
         builder.withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = MastermindColors.Accent, fontSize = 19.sp)) {
-            append(str)
+            append(shown)
         }
-        plainSb.append(str)
+        plainSb.append(shown)
+        canonicalSb.append(str)
         return this
     }
 
     fun alt(str: String): AnswerBuilder {
+        val shown = localized(str)
         builder.withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = MastermindColors.Accent2)) {
-            append(str)
+            append(shown)
         }
-        plainSb.append(str)
+        plainSb.append(shown)
+        canonicalSb.append(str)
         return this
     }
 
     fun warn(str: String): AnswerBuilder {
+        val shown = localized(str)
         builder.withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = MastermindColors.CoralError)) {
-            append(str)
+            append(shown)
         }
-        plainSb.append(str)
+        plainSb.append(shown)
+        canonicalSb.append(str)
         return this
     }
 
     fun newline(): AnswerBuilder {
         builder.append("\n")
         plainSb.append("\n")
+        canonicalSb.append("\n")
         return this
     }
 
-    fun build(): StyledAnswer = StyledAnswer(builder.toAnnotatedString(), plainSb.toString().trim())
+    fun build(): StyledAnswer = StyledAnswer(
+        builder.toAnnotatedString(),
+        plainSb.toString().trim(),
+        canonicalSb.toString().trim()
+    )
 }
 
 fun styledAnswer(block: AnswerBuilder.() -> Unit): StyledAnswer = AnswerBuilder().apply(block).build()
@@ -152,6 +174,7 @@ fun ToolCard(
     isSpanish: Boolean,
     answerPlain: String? = null,
     noteText: String? = null,
+    canonicalAnswerPlain: String? = answerPlain,
     onAddToBasket: ((String, String) -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -250,7 +273,7 @@ fun ToolCard(
                             OutlinedButton(
                                 onClick = {
                                     val txt = "$title — My Mastermind\n$answerPlain"
-                                    PrintAndShare.copyToClipboard(context, title, txt, "Copied — ready to text")
+                                    PrintAndShare.copyToClipboard(context, title, txt, AppCopy.t("Copied — ready to text", langCode))
                                     copiedFlag = true
                                 },
                                 modifier = Modifier
@@ -264,7 +287,7 @@ fun ToolCard(
                                 )
                             ) {
                                 Text(
-                                    text = if (copiedFlag) "✅ Copied — ready to text" else Localization.btn("📋 Copy list to text", langCode),
+                                    text = if (copiedFlag) AppCopy.t("✅ Copied — ready to text", langCode) else Localization.btn("📋 Copy list to text", langCode),
                                     fontSize = 13.5.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -273,7 +296,7 @@ fun ToolCard(
                             if (tool.supportsBasketAndCheck && onAddToBasket != null) {
                                 OutlinedButton(
                                     onClick = {
-                                        onAddToBasket(tool.titleEn, answerPlain)
+                                        onAddToBasket(tool.titleEn, canonicalAnswerPlain ?: answerPlain)
                                         addedFlag = true
                                     },
                                     modifier = Modifier
@@ -287,7 +310,7 @@ fun ToolCard(
                                     )
                                 ) {
                                     Text(
-                                        text = if (addedFlag) "✅ In the basket" else Localization.btn("🧺 Add to Basket", langCode),
+                                        text = if (addedFlag) AppCopy.t("✅ In the basket", langCode) else Localization.btn("🧺 Add to Basket", langCode),
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.SemiBold
                                     )
@@ -315,7 +338,7 @@ fun ToolCard(
 
                             if (tool != ToolId.CREW_QR && sendToCrewQr != null) {
                                 OutlinedButton(
-                                    onClick = { sendToCrewQr(tool.titleEn, answerPlain, noteText) },
+                                    onClick = { sendToCrewQr(tool.titleEn, canonicalAnswerPlain ?: answerPlain, noteText) },
                                     modifier = Modifier
                                         .defaultMinSize(minHeight = 48.dp)
                                         .testTag("crew_qr_send_${tool.name.lowercase()}"),
@@ -336,14 +359,14 @@ fun ToolCard(
                         }
 
                         AnimatedVisibility(visible = showInlineCheck && tool.supportsBasketAndCheck) {
-                            InlineQuoteCheckPanel(answerPlain = answerPlain)
+                            InlineQuoteCheckPanel(answerPlain = canonicalAnswerPlain ?: answerPlain)
                         }
                     }
 
                     if (!noteText.isNullOrBlank()) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = noteText,
+                            text = AppCopy.t(noteText, langCode),
                             style = MaterialTheme.typography.bodySmall,
                             color = MastermindColors.Muted
                         )
@@ -370,7 +393,7 @@ private fun InlineQuoteCheckPanel(answerPlain: String) {
             .padding(12.dp)
     ) {
         if (pairs.isEmpty()) {
-            Text("Run the tool first to compare quantities.", color = MastermindColors.Muted, fontSize = 14.sp)
+            Text(AppCopy.t("Run the tool first to compare quantities.", LocalLanguageCode.current), color = MastermindColors.Muted, fontSize = 14.sp)
         } else {
             val chosen = pairs.getOrElse(selectedIdx) { pairs.first() }
             Row(
@@ -379,18 +402,18 @@ private fun InlineQuoteCheckPanel(answerPlain: String) {
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     SelectField(
-                        label = "Quoted for",
-                        options = pairs.map { "${formatCleanNum(it.qty)} ${it.unit} (our math)" },
+                        label = AppCopy.t("Quoted for", LocalLanguageCode.current),
+                        options = pairs.map { "${formatCleanNum(it.qty)} ${it.unit} ${AppCopy.t("(our math)", LocalLanguageCode.current)}" },
                         selectedIndex = selectedIdx.coerceIn(0, pairs.lastIndex),
                         onSelect = { selectedIdx = it }
                     )
                 }
                 Box(modifier = Modifier.weight(1f)) {
                     TapeMeasureField(
-                        label = "Contractor's quantity",
+                        label = AppCopy.t("Contractor's quantity", LocalLanguageCode.current),
                         value = quotedText,
                         onValueChange = { quotedText = it },
-                        placeholder = "what he quoted",
+                        placeholder = AppCopy.t("what he quoted", LocalLanguageCode.current),
                         isFeetField = false
                     )
                 }
@@ -407,12 +430,12 @@ private fun InlineQuoteCheckPanel(answerPlain: String) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = buildAnnotatedString {
-                        withStyle(SpanStyle(color = color, fontWeight = FontWeight.Bold)) { append(status) }
-                        append(" — he quoted ")
+                        withStyle(SpanStyle(color = color, fontWeight = FontWeight.Bold)) { append(AppCopy.t(status, LocalLanguageCode.current)) }
+                        append(AppCopy.t(" — he quoted ", LocalLanguageCode.current))
                         withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("${formatCleanNum(qVal)} ${chosen.unit}") }
-                        append("; our math says ")
+                        append(AppCopy.t("; our math says ", LocalLanguageCode.current))
                         withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("${formatCleanNum(chosen.qty)} ${chosen.unit}") }
-                        append(" with waste figured in (fair top ≈ ${formatCleanNum(top)}).")
+                        append(AppCopy.t(" with waste figured in (fair top ≈ ", LocalLanguageCode.current) + "${formatCleanNum(top)}).")
                     },
                     color = MastermindColors.Ink,
                     fontSize = 14.5.sp
@@ -460,8 +483,9 @@ fun TapeMeasureField(
     testTagName: String = ""
 ) {
     Column(modifier = modifier.widthIn(min = 110.dp)) {
+        val langCode = LocalLanguageCode.current
         Text(
-            text = label,
+            text = AppCopy.t(label, langCode),
             style = MaterialTheme.typography.labelSmall,
             color = MastermindColors.Muted,
             modifier = Modifier.padding(bottom = 4.dp)
@@ -473,7 +497,7 @@ fun TapeMeasureField(
             },
             singleLine = true,
             placeholder = if (placeholder.isNotEmpty()) {
-                { Text(placeholder, color = MastermindColors.Muted.copy(alpha = 0.6f), fontSize = 14.sp) }
+                { Text(AppCopy.t(placeholder, langCode), color = MastermindColors.Muted.copy(alpha = 0.6f), fontSize = 14.sp) }
             } else null,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Text,
@@ -526,8 +550,9 @@ fun SelectField(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Column(modifier = modifier.widthIn(min = 130.dp)) {
+        val langCode = LocalLanguageCode.current
         Text(
-            text = label,
+            text = AppCopy.t(label, langCode),
             style = MaterialTheme.typography.labelSmall,
             color = MastermindColors.Muted,
             modifier = Modifier.padding(bottom = 4.dp)
@@ -547,7 +572,7 @@ fun SelectField(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = options.getOrElse(selectedIndex) { "" },
+                    text = AppCopy.t(options.getOrElse(selectedIndex) { "" }, langCode),
                     color = MastermindColors.Ink,
                     fontSize = 15.sp,
                     modifier = Modifier.weight(1f)
@@ -563,7 +588,7 @@ fun SelectField(
                     DropdownMenuItem(
                         text = {
                             Text(
-                                text = opt,
+                                text = AppCopy.t(opt, langCode),
                                 color = if (idx == selectedIndex) MastermindColors.Accent else MastermindColors.Ink,
                                 fontWeight = if (idx == selectedIndex) FontWeight.Bold else FontWeight.Normal
                             )

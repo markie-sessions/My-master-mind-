@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.theme.MastermindColors
 import com.example.util.PrintAndShare
+import com.example.ui.components.tr
 
 enum class LegalDocType {
     PRIVACY,
@@ -93,7 +94,7 @@ fun LegalLinksRow(
                 .defaultMinSize(minHeight = 48.dp)
                 .testTag("${testTagPrefix}_privacy_policy_btn")
         ) {
-            Text("Privacy Policy", color = MastermindColors.Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Text(tr("Privacy Policy"), color = MastermindColors.Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         }
 
         OutlinedButton(
@@ -106,7 +107,7 @@ fun LegalLinksRow(
                 .defaultMinSize(minHeight = 48.dp)
                 .testTag("${testTagPrefix}_terms_btn")
         ) {
-            Text("Terms of Service", color = MastermindColors.Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Text(tr("Terms of Service"), color = MastermindColors.Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         }
 
         if (supportEmail.isNotBlank()) {
@@ -133,7 +134,7 @@ fun LegalLinksRow(
                     .defaultMinSize(minHeight = 48.dp)
                     .testTag("${testTagPrefix}_support_btn")
             ) {
-                Text("✉️ Support", color = MastermindColors.Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text(tr("✉️ Support"), color = MastermindColors.Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             }
         }
     }
@@ -155,14 +156,14 @@ fun LegalLinksRow(
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     if (isPrivacy) {
                         Text(
-                            text = "My Mastermind stores your saved jobs, checklists, cut sheets, and local preferences on your device by default.",
+                            text = tr("My Mastermind stores your saved jobs, checklists, cut sheets, and local preferences on your device by default."),
                             color = MastermindColors.Ink,
                             fontSize = 13.5.sp,
                             lineHeight = 19.sp
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "• Optional Cloud Sync (Google Sign-In / Firebase): Only when you sign in are your saved jobs and cut sheets stored in Firebase Firestore under your account. You can permanently delete your cloud account and synced data anytime via \"Delete Account & Cloud Data\" in the Cloud Sync panel.\n" +
+                            text = tr("• Optional Cloud Sync (Google Sign-In / Firebase): Only when you sign in are your saved jobs and cut sheets stored in Firebase Firestore under your account. You can permanently delete your cloud account and synced data anytime via \"Delete Account & Cloud Data\" in the Cloud Sync panel.\n") +
                                 "• Camera & Photos: Used only when you scan QR codes, capture job photos, or request AI receipt/pre-inspection reviews.\n" +
                                 "• AI Features: Photos or prompts sent to AI tools are processed securely online through Firebase AI Logic.\n" +
                                 "• Weather Lookups: City/ZIP queries are sent to Open-Meteo to fetch local jobsite forecasts.\n" +
@@ -174,14 +175,14 @@ fun LegalLinksRow(
                         )
                     } else {
                         Text(
-                            text = "My Mastermind provides field planning calculators, reference notes, educational labs, and AI-assisted estimates for convenience only.",
+                            text = tr("My Mastermind provides field planning calculators, reference notes, educational labs, and AI-assisted estimates for convenience only."),
                             color = MastermindColors.Ink,
                             fontSize = 13.5.sp,
                             lineHeight = 19.sp
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "• Verify Codes & Engineering: Always confirm structural spans, electrical loads, plumbing/mechanical sizing, permits, and safety procedures with licensed professionals and your local building authority (AHJ).\n" +
+                            text = tr("• Verify Codes & Engineering: Always confirm structural spans, electrical loads, plumbing/mechanical sizing, permits, and safety procedures with licensed professionals and your local building authority (AHJ).\n") +
                                 "• Subscriptions: Auto-renew through Google Play unless canceled at least 24 hours before renewal in Google Play → Subscriptions.\n" +
                                 "• No Warranty: Material counts, costs, and AI photo reviews are estimates and should be field-verified before ordering or construction.",
                             color = MastermindColors.Muted,
@@ -209,7 +210,7 @@ fun LegalLinksRow(
                     ),
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
-                    Text("Close", fontWeight = FontWeight.Bold)
+                    Text(tr("Close"), fontWeight = FontWeight.Bold)
                 }
             }
         )

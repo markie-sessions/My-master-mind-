@@ -36,6 +36,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import com.example.ui.components.tr
 
 @Composable
 fun PoleBarnTool(
@@ -85,6 +86,7 @@ fun PoleBarnTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Planning estimate only — trusses, headers, doors, and local snow-load code change the real list. Metal figured as 3-ft-wide panels.",
         onAddToBasket = onAddToBasket
     ) {
@@ -186,6 +188,7 @@ fun RoofingShinglesTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Gable roof figured. 3 bundles per square. Synthetic underlayment at ~900 sq ft/roll. Ice & water shield covers eave to 24 in inside wall line.",
         onAddToBasket = onAddToBasket
     ) {
@@ -229,7 +232,7 @@ fun RoofingShinglesTool(
                     )
                     val p = makeTextPaint(android.graphics.Color.parseColor("#F2F0EB"), 17f, true)
                     drawContext.canvas.nativeCanvas.drawText("$pitchTxt/12 true pitch · slope ${formatNumber(slopeLen, 1)} ft", 380f, 282f, p)
-                    drawContext.canvas.nativeCanvas.drawText("ridge", bx + bw / 2f, by - bh - 12f, p)
+                    drawContext.canvas.nativeCanvas.drawText(tr("ridge"), bx + bw / 2f, by - bh - 12f, p)
                 }
             }
         }
@@ -284,6 +287,7 @@ fun RafterFramingTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Rafter length is the line length — plumb cut to tail. Subtract half the ridge thickness (¾ in of run) at layout. Stock rounded up to even 2 ft.",
         onAddToBasket = onAddToBasket
     ) {
@@ -373,6 +377,7 @@ fun WallSheathingTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "4×8 sheets, openings not deducted (they come back as waste and blocking). House wrap figured on a 9×100 ft roll at ~850 sq ft real coverage.",
         onAddToBasket = onAddToBasket
     ) {
@@ -486,6 +491,7 @@ fun SidingSoffitTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Windows figured at 15 sq ft, doors at 21. Vinyl: ~2 squares per box. Soffit figured on a 12 in eave.",
         onAddToBasket = onAddToBasket
     ) {
@@ -589,6 +595,7 @@ fun InsulationTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Wall batts figured on 15 in rolls covering ~40 sq ft each. Blown-in bags figured for cellulose (~23 sq ft/bag at R-38).",
         onAddToBasket = onAddToBasket
     ) {
@@ -667,6 +674,7 @@ fun MetalRoofingTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Panels figured at 3 ft coverage. Order panels cut to the slope length — eave to ridge, overhang included.",
         onAddToBasket = onAddToBasket
     ) {
@@ -747,6 +755,7 @@ fun GuttersTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Downspouts figured about every 35 ft of gutter, 3 elbows each (2 at top, 1 at shoe). Hangers every 2 ft. 10 ft gutter sections.",
         onAddToBasket = onAddToBasket
     ) {
@@ -827,6 +836,7 @@ fun ElectricalLoadTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Simplified planning estimate (3 VA/sq ft general lighting + kitchen/laundry + appliance allowances) — not a full NEC 220.42/220.82/220.53 worksheet. A licensed electrician's load calc governs.",
         onAddToBasket = onAddToBasket
     ) {
@@ -892,6 +902,7 @@ fun PlumbingDfuTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Private-use fixture units (IPC-style): toilet 3 DFU, tub/shower 2, lav 1, kitchen sink 2, dishwasher 2, washer 2.",
         onAddToBasket = onAddToBasket
     ) {
@@ -965,6 +976,7 @@ fun HvacSizeTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Heating at zone BTU/sq ft, cooling by sq ft/ton, adjusted for ceiling height and tightness. When in doubt, Manual J wins.",
         onAddToBasket = onAddToBasket
     ) {
@@ -1015,6 +1027,7 @@ fun SepticTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Flow figured at 150 gallons a day per bedroom. Field sized by soil application rate over 3 ft wide trenches. Never skip the perc test.",
         onAddToBasket = onAddToBasket
     ) {
@@ -1081,6 +1094,7 @@ fun BudgetEstimatorTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "2026 national planning ranges — your zip code can swing these 30% either way, and land, well/septic and utility hookups are NOT in this number.",
         onAddToBasket = onAddToBasket
     ) {

@@ -53,6 +53,7 @@ import com.example.ui.theme.MastermindColors
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
+import com.example.ui.components.tr
 
 private fun fmtFracInches(inches: Double): String {
     val neg = inches < 0.0
@@ -179,6 +180,7 @@ fun ConduitBendOffsetTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Standard bender take-ups: 1/2\"=5\", 3/4\"=6\", 1\"=8\", 1-1/4\"=11\". Always double-check arrow direction before pulling.",
         onAddToBasket = onAddToBasket
     ) {
@@ -385,7 +387,7 @@ fun ConduitBendOffsetTool(
                 .defaultMinSize(minHeight = 48.dp)
                 .testTag("conduit_send_qr_btn")
         ) {
-            Text("📲 Send Bend Marks to Crew QR", fontWeight = FontWeight.ExtraBold)
+            Text(tr("📲 Send Bend Marks to Crew QR"), fontWeight = FontWeight.ExtraBold)
         }
     }
 }
@@ -467,6 +469,7 @@ fun LaserGradeCutFillTool(
         onToggleExpand = onToggle,
         isSpanish = isSpanish,
         answerPlain = ans.plain,
+        canonicalAnswerPlain = ans.canonicalPlain,
         noteText = "Laser transit rule: BIGGER number on the rod = ground is LOWER (needs FILL). SMALLER number on the rod = ground is HIGH (needs CUT).",
         onAddToBasket = onAddToBasket
     ) {
@@ -477,7 +480,7 @@ fun LaserGradeCutFillTool(
         }
 
         Spacer(modifier = Modifier.height(6.dp))
-        Text("Station Rod Readings (decimal ft or 4' 6\"):", color = MastermindColors.Muted, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("Station Rod Readings (decimal ft or 4' 6\"):"), color = MastermindColors.Muted, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
         Spacer(modifier = Modifier.height(6.dp))
 
         evaluated.forEachIndexed { idx, (st, diffIn, status) ->
@@ -560,7 +563,7 @@ fun LaserGradeCutFillTool(
                     .defaultMinSize(minHeight = 52.dp)
                     .testTag("laser_add_station_btn")
             ) {
-                Text("+ Station", color = MastermindColors.Accent2, fontWeight = FontWeight.Bold)
+                Text(tr("+ Station"), color = MastermindColors.Accent2, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -568,7 +571,7 @@ fun LaserGradeCutFillTool(
 
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-            text = "Pad Cut / Fill Elevation Map",
+            text = tr("Pad Cut / Fill Elevation Map"),
             color = MastermindColors.Muted,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,

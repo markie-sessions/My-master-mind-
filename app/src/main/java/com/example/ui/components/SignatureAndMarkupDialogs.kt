@@ -70,6 +70,7 @@ import com.example.model.Localization
 import com.example.ui.theme.MastermindColors
 import java.io.ByteArrayOutputStream
 import kotlin.math.max
+import com.example.ui.components.tr
 
 private data class NormalizedStroke(
     val points: List<Offset>, // normalized 0f..1f coordinates
@@ -119,7 +120,7 @@ fun ClientSignatureDialog(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Have the homeowner or GC sign with their finger below. Automatically embeds into Quotes, Change Orders, Invoices & Closeout PDFs.",
+                    text = tr("Have the homeowner or GC sign with their finger below. Automatically embeds into Quotes, Change Orders, Invoices & Closeout PDFs."),
                     color = MastermindColors.Muted,
                     fontSize = 12.5.sp
                 )
@@ -167,7 +168,7 @@ fun ClientSignatureDialog(
                     if (existingBitmap != null && strokes.isEmpty() && activeStroke.isEmpty()) {
                         Image(
                             bitmap = existingBitmap.asImageBitmap(),
-                            contentDescription = "Saved client signature",
+                            contentDescription = tr("Saved client signature"),
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .fillMaxSize()
@@ -207,7 +208,7 @@ fun ClientSignatureDialog(
                         }
                         if (strokes.isEmpty() && activeStroke.isEmpty()) {
                             Text(
-                                text = "Sign here with finger",
+                                text = tr("Sign here with finger"),
                                 color = Color(0xFF9CA3AF),
                                 fontSize = 13.sp,
                                 modifier = Modifier
@@ -234,7 +235,7 @@ fun ClientSignatureDialog(
                         border = BorderStroke(1.dp, MastermindColors.Line),
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                     ) {
-                        Text("Clear", color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
+                        Text(tr("Clear"), color = MastermindColors.Ink, fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(
                         onClick = onDismiss,
@@ -242,7 +243,7 @@ fun ClientSignatureDialog(
                         border = BorderStroke(1.dp, MastermindColors.Line),
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                     ) {
-                        Text("Close", color = MastermindColors.Muted)
+                        Text(tr("Close"), color = MastermindColors.Muted)
                     }
                     Button(
                         onClick = {
@@ -344,7 +345,7 @@ fun PhotoMarkupDialog(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Circle issues, trace wiring/pipes, or add a stamp label before saving to the Proof Log.",
+                    text = tr("Circle issues, trace wiring/pipes, or add a stamp label before saving to the Proof Log."),
                     color = MastermindColors.Muted,
                     fontSize = 12.sp
                 )
@@ -387,7 +388,7 @@ fun PhotoMarkupDialog(
                 ) {
                     Image(
                         bitmap = sourceBitmap.asImageBitmap(),
-                        contentDescription = "Photo to redline",
+                        contentDescription = tr("Photo to redline"),
                         contentScale = ContentScale.FillBounds,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -485,7 +486,7 @@ fun PhotoMarkupDialog(
                 OutlinedTextField(
                     value = stampText,
                     onValueChange = { stampText = it },
-                    label = { Text("Stamp / Callout Label (optional)") },
+                    label = { Text(tr("Stamp / Callout Label (optional)")) },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = MastermindColors.Accent,
@@ -511,7 +512,7 @@ fun PhotoMarkupDialog(
                         border = BorderStroke(1.dp, MastermindColors.Line),
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                     ) {
-                        Text("Undo", color = MastermindColors.Ink)
+                        Text(tr("Undo"), color = MastermindColors.Ink)
                     }
                     OutlinedButton(
                         onClick = onDismiss,
@@ -519,7 +520,7 @@ fun PhotoMarkupDialog(
                         border = BorderStroke(1.dp, MastermindColors.Line),
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                     ) {
-                        Text("Cancel", color = MastermindColors.Muted)
+                        Text(tr("Cancel"), color = MastermindColors.Muted)
                     }
                     Button(
                         onClick = {
